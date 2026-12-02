@@ -1,6 +1,6 @@
-{{-- Breadcrumbs above the page title. $items: list of ['label' => string, 'url' => ?string]; the last is the current page. --}}
+{{-- A lone crumb only repeats the page title, so it renders nothing. Breadcrumbs above the page title. $items: list of ['label' => string, 'url' => ?string]; the last is the current page. --}}
 @props(['items' => []])
-@if (count($items))
+@if (count($items) > 1)
     <nav class="breadcrumbs" aria-label="Breadcrumb">
         <ol>
             @foreach ($items as $item)
