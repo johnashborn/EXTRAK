@@ -255,6 +255,18 @@ The deadline is the end of January 2027 (section 1.3). That leaves about 11 work
 - If a university item is late, building continues against the placeholder in section 1.2, and connecting the real item moves to weeks 6 to 7. Anything not received by **Jan 15** ships with the placeholder and is listed as pending in the handover.
 - The prototype is not reworked separately. Time goes into the production build, which reuses the prototype's screen designs, map and report layouts.
 
+### 11.3 Planned features
+
+These features are agreed in principle but are not yet in the build plan. Each one needs the answers listed with it.
+
+**Scan with a phone (QR code).** When the uploader marks the report as a scanned copy, EXTRACK shows a QR code on the computer screen. The uploader scans it with their phone, photographs the paper report page by page, and the pages go to that record.
+
+- The phone is not signed in, so the QR code holds a short-lived, single-use link tied to that uploader and that record, like the invite links.
+- The photographed pages are joined into one PDF, so the record still has a single report file.
+- A draft cannot be saved without a report file today, so the QR code has to work before the record exists, through a temporary scanning session.
+- The phone has to reach the server. This works on the BISU server. In a local demo, the phone and the laptop must be on the same Wi-Fi.
+- **[Open]** why the campuses need it (for example, no scanner on hand); whether it covers only the report or also attendance sheets and photos; and whether the browser should clean up the photos (crop, straighten, black and white). To be asked on 2026-12-03.
+
 ## 12. Open questions
 
 1. Roles: keep the Campus Director and the Extension Director's Assistant? Who publishes a record? Does the President do account work personally or delegate it?
@@ -295,3 +307,4 @@ The deadline is the end of January 2027 (section 1.3). That leaves about 11 work
 | 2026-11-09 | **Scaled down to a repository of completed services.** Removed extension requests, the approval workflow, request statuses, the overlap check before approval, campus budgets and approval notifications. Added document storage, record states (Draft, Published), the activity log and data model v2. The University President is the super admin and the System Admin role is removed. Listed the open questions for this week's meeting | Proposal defense panel |
 | 2026-11-09 | The university provides the fonts, colours, API and database (section 1.2). Deadline set: finished by the end of January 2027, presented to the director in February 2027. Added the schedule (section 11.2). The prototype will not be reworked separately | Told to the team after the defense |
 | 2026-11-17 | Added the BISU Software and Integration Standardization (section 1.4): MVC, REST API naming, invite-only sign-in through Zitadel or Clerk, role-based access, standard JSON responses, Postman, university colours, header, footer, left sidebar, application shell and motion.dev loading states. Accounts now sign in through the identity provider (section 2.1). The UI stack is reopened for architecture planning | BISU standards document |
+| 2026-12-02 | Added section 11.3, Planned features, with scanning the report by phone through a QR code. It is not in the build plan yet | Requested by the user |

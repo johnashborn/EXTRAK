@@ -9,13 +9,21 @@ if (form) {
     const percentLabel = progressBox?.querySelector('[data-upload-percent]');
     const errorBox = document.querySelector('[data-upload-errors]');
     let busy = false;
+    let loadingButton = null;
 
     const setLoading = (on, button) => {
         form.setAttribute('aria-busy', on ? 'true' : 'false');
         form.querySelectorAll('button[type="submit"]').forEach((b) => { b.disabled = on; });
         if (progressBox) progressBox.hidden = !on;
-        // Task 7 adds Motion helpers on window.extrack; use them when they exist.
-        if (on && button && window.extrack?.loading) window.extrack.loading(button);
+        // Motion loading state from app.js (window.extrack); ended again when the upload fails.
+        if (!window.extrack?.loading) return;
+        if (on && button) {
+            loadingButton = button;
+            window.extrack.loading(button);
+        } else if (!on && loadingButton) {
+            window.extrack.loading(loadingButton, false);
+            loadingButton = null;
+        }
     };
 
     const showErrors = (message, errors = {}) => {

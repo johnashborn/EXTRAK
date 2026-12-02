@@ -1,0 +1,68 @@
+<?php
+
+namespace App\View\Components\Shell;
+
+use App\Models\User;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+use Illuminate\View\Component;
+
+/**
+ * Sidebar links, shown by ability (config('extrack.permissions')), never by role name.
+ * A link whose route does not exist yet renders as a disabled item, so later pages light up on their own.
+ */
+class Sidebar extends Component
+{
+    /** @var list<array{label: string, icon: string, route: string, active: list<string>, ability?: string, group?: string}> */
+    private const LINKS = [
+        ['label' => 'Dashboard', 'icon' => 'dashboard', 'route' => 'dashboard', 'active' => ['dashboard']],
+        ['label' => 'Repository', 'icon' => 'archive', 'route' => 'services.index', 'active' => ['services.index', 'services.show', 'services.edit']],
+        ['label' => 'Map', 'icon' => 'map', 'route' => 'map.index', 'active' => ['map.*']],
+        ['label' => 'Users', 'icon' => 'users', 'route' => 'users.index', 'active' => ['users.*'], 'ability' => 'manage_users', 'group' => 'Administration'],
+        ['label' => 'Reference data', 'icon' => 'database', 'route' => 'settings.index', 'active' => ['settings.*'], 'ability' => 'manage_reference', 'group' => 'Administration'],
+        ['label' => 'Activity log', 'icon' => 'history', 'route' => 'activity.index', 'active' => ['activity.*'], 'ability' => 'view_activity', 'group' => 'Administration'],
+    ];
+
+    /** @var array<string, list<array{label: string, icon: string, url: ?string, active: bool}>> */
+    public array $groups = [];
+
+    /** @var array{label: string, url: ?string, active: bool}|null */
+    public ?array $addService = null;
+
+    public string $scope;
+
+    public function __construct(Request $request)
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        foreach (self::LINKS as $link) {
+            if (isset($link['ability']) && ! $user->hasAbility($link['ability'])) {
+                continue;
+            }
+
+            $this->groups[$link['group'] ?? ''][] = [
+                'label' => $link['label'],
+                'icon' => $link['icon'],
+                'url' => Route::has($link['route']) ? route($link['route']) : null,
+                'active' => $request->routeIs(...$link['active']),
+            ];
+        }
+
+        if ($user->hasAbility('create')) {
+            $this->addService = [
+                'label' => 'Add completed service',
+                'url' => Route::has('services.create') ? route('services.create') : null,
+                'active' => $request->routeIs('services.create'),
+            ];
+        }
+
+        $this->scope = $user->campus ? "{$user->campus->name} Campus" : 'All campuses';
+    }
+
+    public function render(): View
+    {
+        return view('components.shell.sidebar');
+    }
+}

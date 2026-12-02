@@ -6,6 +6,7 @@ use App\Auth\Authenticator;
 use App\Auth\LocalAuthenticator;
 use App\Services\ReportReading\NullReportReader;
 use App\Services\ReportReading\ReportReader;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;
 
@@ -44,6 +45,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Plain-HTML pagination (ul.pagination), styled by resources/css/app.css; the app has no Tailwind.
+        Paginator::defaultView('pagination::default');
+        Paginator::defaultSimpleView('pagination::simple-default');
     }
 }
