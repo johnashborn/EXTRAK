@@ -1,0 +1,120 @@
+/* EXTRACK design tokens.
+   University colours from the BISU Software and Integration Standardization. The grey scale, type,
+   spacing and radii are the builder's call until BISU publishes its own.
+   Rule: the secondary yellow (#FFCC00) is for fills, accents, the gem and active markers, or text on
+   the primary purple. It is never used as text on white (about 1.5:1 contrast).
+   Light theme only for the prototype; components use the semantic names so a dark theme can return. */
+:root {
+    /* university colours */
+    --color-primary: #330066;
+    --color-secondary: #FFCC00;
+    --color-accent: #FFFFFF;
+
+    /* primary tints and shades */
+    --color-primary-950: #1C0038;
+    --color-primary-800: #28004F;
+    --color-primary-600: #4A1A80;
+    --color-primary-300: #B9A5D1;
+    --color-primary-200: #DCD0EA;
+    --color-primary-100: #EDE6F5;
+    --color-primary-50: #F7F3FB;
+
+    /* secondary tints and shades (fills only) */
+    --color-secondary-600: #E6B800;
+    --color-secondary-200: #FFEB99;
+    --color-secondary-100: #FFF6D1;
+    --color-secondary-ink: #5C4700; /* text on a secondary-100 fill */
+
+    /* neutral grey */
+    --gray-50: #F7F7F9;
+    --gray-100: #EFEFF3;
+    --gray-200: #E3E2E8;
+    --gray-300: #CDCCD6;
+    --gray-400: #A5A3B2;
+    --gray-500: #737183; /* lightest grey that passes 4.5:1 on white */
+    --gray-600: #5A5869;
+    --gray-700: #444251;
+    --gray-800: #2D2B37;
+    --gray-900: #19181F;
+
+    /* status: reserved for state, never decoration */
+    --color-success: #0E7350;
+    --color-success-soft: #E3F3EB;
+    --color-warning: #94510A;
+    --color-warning-soft: #FDF0DC;
+    --color-danger: #B42318;
+    --color-danger-soft: #FDECEA;
+    --color-info: #2B5CAB;
+    --color-info-soft: #E8EEF8;
+
+    /* semantic roles */
+    --page: var(--gray-50);
+    --surface: var(--color-accent);
+    --surface-muted: var(--gray-50);
+    --surface-hover: var(--gray-100);
+    --ink: var(--gray-900);
+    --ink-muted: var(--gray-600);
+    --ink-subtle: var(--gray-500);
+    --ink-on-primary: var(--color-accent);
+    --line: var(--gray-200);
+    --line-strong: var(--gray-300);
+    --focus: var(--color-primary);
+    --focus-halo: var(--color-secondary);
+
+    /* type */
+    --font-display: 'Montserrat', 'Segoe UI', system-ui, sans-serif;
+    --font-body: 'Public Sans', 'Segoe UI', system-ui, sans-serif;
+    --text-xs: 0.75rem;    /* 12px: small labels */
+    --text-sm: 0.875rem;   /* 14px: secondary text, tables */
+    --text-base: 1rem;     /* 16px: body */
+    --text-lg: 1.125rem;   /* 18px: panel titles */
+    --text-xl: 1.25rem;    /* 20px: section titles */
+    --text-2xl: 1.5rem;    /* 24px: page titles on phones */
+    --text-3xl: 1.875rem;  /* 30px: page titles, key figures */
+    --leading-tight: 1.2;
+    --leading-normal: 1.55;
+    --weight-regular: 400;
+    --weight-medium: 500;
+    --weight-semibold: 600;
+    --weight-bold: 700;
+    --weight-heavy: 800;
+
+    /* spacing on a 4px grid */
+    --space-1: 0.25rem;  /* 4 */
+    --space-2: 0.5rem;   /* 8 */
+    --space-3: 0.75rem;  /* 12 */
+    --space-4: 1rem;     /* 16 */
+    --space-5: 1.25rem;  /* 20 */
+    --space-6: 1.5rem;   /* 24 */
+    --space-8: 2rem;     /* 32 */
+    --space-10: 2.5rem;  /* 40 */
+    --space-12: 3rem;    /* 48 */
+    --space-16: 4rem;    /* 64 */
+
+    /* corners */
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-full: 999px;
+
+    /* elevation: only floating things (menus, dialogs, toasts) get a shadow */
+    --shadow-sm: 0 1px 2px rgba(25, 24, 31, 0.06);
+    --shadow-md: 0 12px 32px -12px rgba(28, 0, 56, 0.28), 0 2px 6px rgba(25, 24, 31, 0.06);
+
+    /* motion */
+    --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+    --duration-fast: 120ms;
+    --duration-base: 200ms;
+
+    /* layout */
+    --header-height: 64px;
+    --sidebar-width: 256px;
+    --content-max: 1200px;
+    --z-header: 30;
+    --z-sidebar: 40;
+    --z-popover: 50;
+    --z-dialog: 60;
+    --z-toast: 70;
+
+    color-scheme: light;
+}

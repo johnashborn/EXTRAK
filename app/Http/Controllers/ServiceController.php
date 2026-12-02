@@ -1,0 +1,191 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Actions\Services\CreateService;
+use App\Actions\Services\DeleteService;
+use App\Actions\Services\DiscardDraft;
+use App\Actions\Services\PublishService;
+use App\Actions\Services\UpdateService;
+use App\Enums\DocumentKind;
+use App\Enums\ServiceState;
+use App\Http\Requests\DeleteServiceRequest;
+use App\Http\Requests\RepositoryFiltersRequest;
+use App\Http\Requests\SaveServiceRequest;
+use App\Models\Barangay;
+use App\Models\BeneficiarySector;
+use App\Models\ActivityLog;
+use App\Models\Campus;
+use App\Models\Category;
+use App\Models\Municipality;
+use App\Models\Service;
+use App\Services\ApiResponse;
+use App\Services\RepositoryQuery;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+
+/**
+ * Adding, editing, publishing and discarding records. Every rule is checked here on the server;
+ * the upload script only adds a progress bar, and a plain form post works the same way.
+ */
+class ServiceController extends Controller
+{
+    public function index(RepositoryFiltersRequest $request, RepositoryQuery $repository): View
+    {
+        Gate::authorize('viewAny', Service::class);
+
+        $filters = $request->filters();
+        $published = Service::query()->where('state', ServiceState::Published->value);
+
+        return view('services.index', [
+            'services' => $repository->apply(Service::query(), $filters)
+                ->with(['campus', 'category', 'municipality'])
+                ->paginate(20)
+                ->withQueryString(),
+            'filters' => $filters,
+            'campuses' => Campus::orderBy('name')->get(),
+            'categories' => Category::orderBy('name')->get(),
+            'municipalities' => Municipality::orderBy('name')->get(),
+            'sectors' => BeneficiarySector::orderBy('position')->orderBy('name')->get(),
+            'years' => $published->whereNotNull('end_date')->orderByDesc('end_date')
+                ->pluck('end_date')->map(fn ($date) => $date->year)->unique()->values(),
+            'sorts' => ['newest' => 'Newest first', 'oldest' => 'Oldest first', 'reached' => 'Most people reached', 'title' => 'Title A to Z'],
+            'filtered' => collect($filters)->except('sort')->filter(fn ($v) => filled($v))->isNotEmpty(),
+        ]);
+    }
+
+    public function create(Request $request): View
+    {
+        Gate::authorize('create', Service::class);
+
+        $service = new Service(['campus_id' => $request->user()->campus_id, 'state' => ServiceState::Draft]);
+
+        return view('services.form', $this->formData($service));
+    }
+
+    public function store(SaveServiceRequest $request, CreateService $create, PublishService $publish): JsonResponse|RedirectResponse
+    {
+        Gate::authorize('create', Service::class);
+
+        $service = $create->handle(
+            $request->user(),
+            $request->fields(),
+            $request->reportFile(),
+            $request->reportCopy(),
+            $request->attachments(),
+        );
+
+        if ($request->intent() === 'publish') {
+            Gate::authorize('publish', $service);
+            $publish->handle($request->user(), $service);
+        }
+
+        return $this->saved($request, $service, $request->intent() === 'publish' ? 'Record published.' : 'Draft saved.');
+    }
+
+    public function show(Service $service): View
+    {
+        Gate::authorize('view', $service);
+
+        $service->load([
+            'campus', 'category', 'municipality', 'barangays', 'sectors', 'encoder', 'publisher',
+            'documents' => fn ($q) => $q->orderBy('id'),
+        ]);
+
+        return view('services.show', [
+            'service' => $service,
+            'history' => ActivityLog::with('user')
+                ->where('subject_type', $service->getMorphClass())
+                ->where('subject_id', $service->id)
+                ->whereIn('action', ['created', 'updated', 'published', 'deleted'])
+                ->latest('created_at')->latest('id')->get(),
+        ]);
+    }
+
+    public function edit(Service $service): View
+    {
+        Gate::authorize('update', $service);
+
+        return view('services.form', $this->formData($service->load(['documents', 'barangays', 'sectors'])));
+    }
+
+    public function update(SaveServiceRequest $request, Service $service, UpdateService $update, PublishService $publish): JsonResponse|RedirectResponse
+    {
+        Gate::authorize('update', $service);
+
+        $attachments = $request->attachments();
+        if ($report = $request->reportFile()) {
+            $attachments[] = ['file' => $report, 'kind' => DocumentKind::AccomplishmentReport, 'copy_type' => $request->reportCopy()];
+        }
+
+        $wasDraft = $service->state === ServiceState::Draft;
+        $update->handle($request->user(), $service, $request->fields(), $attachments, $request->removeDocumentIds());
+
+        if ($wasDraft && $request->intent() === 'publish') {
+            Gate::authorize('publish', $service);
+            $publish->handle($request->user(), $service);
+
+            return $this->saved($request, $service, 'Record published.');
+        }
+
+        return $this->saved($request, $service, $wasDraft ? 'Draft saved.' : 'Changes saved.');
+    }
+
+    public function publish(Request $request, Service $service, PublishService $publish): JsonResponse|RedirectResponse
+    {
+        Gate::authorize('publish', $service);
+
+        $publish->handle($request->user(), $service);
+
+        return $this->saved($request, $service, 'Record published.');
+    }
+
+    public function destroy(Request $request, Service $service, DiscardDraft $discard): JsonResponse|RedirectResponse
+    {
+        Gate::authorize('discard', $service);
+
+        $discard->handle($request->user(), $service);
+
+        if ($request->expectsJson()) {
+            return ApiResponse::ok(['redirect' => route('dashboard')]);
+        }
+
+        return redirect()->route('dashboard')->with('status', 'Draft discarded.');
+    }
+
+    public function delete(DeleteServiceRequest $request, Service $service, DeleteService $delete): RedirectResponse
+    {
+        Gate::authorize('delete', $service);
+
+        $delete->handle($request->user(), $service, $request->reason());
+
+        return redirect()->route('services.index')->with('status', 'Record deleted.');
+    }
+
+    private function saved(Request $request, Service $service, string $status): JsonResponse|RedirectResponse
+    {
+        if ($request->expectsJson()) {
+            return ApiResponse::ok(['redirect' => route('services.show', $service)]);
+        }
+
+        return redirect()->route('services.show', $service)->with('status', $status);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function formData(Service $service): array
+    {
+        return [
+            'service' => $service,
+            'categories' => Category::orderBy('name')->get(),
+            'municipalities' => Municipality::orderBy('name')->get(),
+            'barangays' => Barangay::orderBy('name')->get()->groupBy('municipality_id'),
+            'sectors' => BeneficiarySector::orderBy('position')->orderBy('name')->get(),
+            'kinds' => array_filter(DocumentKind::cases(), fn ($kind) => ! in_array($kind, [DocumentKind::AccomplishmentReport, DocumentKind::Photo], true)),
+        ];
+    }
+}
