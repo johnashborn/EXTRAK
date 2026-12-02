@@ -33,6 +33,7 @@ Route::middleware('auth')->group(function () {
     Route::patch('/users/{user}/active', [UserController::class, 'setActive'])->name('users.active');
 
     // {service} resolves through the draft scope: another campus's draft is a 404.
+    Route::get('/services', [ServiceController::class, 'index'])->name('services.index');
     Route::get('/services/create', [ServiceController::class, 'create'])->name('services.create');
     Route::post('/services', [ServiceController::class, 'store'])->name('services.store');
     Route::get('/services/{service}', [ServiceController::class, 'show'])->name('services.show');
@@ -40,7 +41,10 @@ Route::middleware('auth')->group(function () {
     Route::put('/services/{service}', [ServiceController::class, 'update'])->name('services.update');
     Route::post('/services/{service}/publish', [ServiceController::class, 'publish'])->name('services.publish');
     Route::delete('/services/{service}', [ServiceController::class, 'destroy'])->name('services.discard');
+    Route::delete('/services/{service}/delete', [ServiceController::class, 'delete'])->name('services.delete');
 
     Route::get('/documents/{document}', [DocumentController::class, 'show'])->name('documents.show');
+    Route::get('/documents/{document}/view', [DocumentController::class, 'view'])->name('documents.view');
+    Route::get('/documents/{document}/content', [DocumentController::class, 'content'])->name('documents.content');
     Route::get('/documents/{document}/download', [DocumentController::class, 'download'])->name('documents.download');
 });

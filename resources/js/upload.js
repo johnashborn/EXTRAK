@@ -48,6 +48,15 @@ if (form) {
         event.preventDefault();
         if (busy) return; // one save at a time
 
+        // PHP drops files beyond max_file_uploads without a word, so stop before sending too many.
+        const limit = Number(form.dataset.maxFiles || 0);
+        const chosen = [...form.querySelectorAll('input[type="file"]')].reduce((sum, input) => sum + input.files.length, 0);
+        if (limit > 0 && chosen >= limit) {
+            event.preventDefault();
+            showErrors(`Too many files in one save (${chosen}). Save up to ${limit - 1} at a time, then add the rest by editing the record.`);
+            return;
+        }
+
         const button = event.submitter;
         const data = new FormData(form, button);
         // Older browsers ignore FormData's submitter argument; the server needs to know which button.
@@ -108,20 +117,7 @@ if (form) {
         form.querySelectorAll(`[data-please-check="${CSS.escape(name)}"]`).forEach((mark) => mark.remove());
     });
 
-    // Only show the barangays of the chosen municipality.
-    const municipality = form.querySelector('[data-municipality]');
-    const barangays = form.querySelector('[data-barangays]');
-    const filterBarangays = () => {
-        if (!municipality || !barangays) return;
-        barangays.querySelectorAll('optgroup').forEach((group) => {
-            const match = group.dataset.municipalityId === municipality.value;
-            group.hidden = !match;
-            group.disabled = !match;
-            if (!match) group.querySelectorAll('option').forEach((o) => { o.selected = false; });
-        });
-    };
-    municipality?.addEventListener('change', filterBarangays);
-    filterBarangays();
+    // The barangay checklist is an Alpine component in app.js; its checkboxes post as barangay_ids[].
 
     // Repeatable supporting-file rows.
     const rows = form.querySelector('[data-attachment-rows]');

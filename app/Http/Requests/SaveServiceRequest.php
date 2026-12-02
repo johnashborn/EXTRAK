@@ -10,6 +10,7 @@ use App\Models\Service;
 use App\Rules\AllowedFileType;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\Validator;
 use Illuminate\Validation\Rule;
 
 /**
@@ -79,8 +80,11 @@ class SaveServiceRequest extends FormRequest
 
             'attachments' => ['nullable', 'array'],
             'attachments.*.file' => ['required', 'file', $maxKb, new AllowedFileType((array) config('extrack.files.types'))],
-            'attachments.*.kind' => ['required', Rule::enum(DocumentKind::class)->except([DocumentKind::AccomplishmentReport])],
+            'attachments.*.kind' => ['required', Rule::enum(DocumentKind::class)->except([DocumentKind::AccomplishmentReport, DocumentKind::Photo])],
             'attachments.*.copy_type' => ['required', Rule::enum(CopyType::class)],
+
+            'photos' => ['nullable', 'array'],
+            'photos.*' => ['file', $maxKb, new AllowedFileType((array) config('extrack.files.photo_types'))],
         ];
 
         if ($service === null) {
@@ -106,6 +110,9 @@ class SaveServiceRequest extends FormRequest
             'report_file.uploaded' => $tooLarge,
             'attachments.*.file.max' => $tooLarge,
             'attachments.*.file.uploaded' => $tooLarge,
+            'attachments.*.kind.enum' => 'Add photos in the Photos area.',
+            'photos.*.max' => $tooLarge,
+            'photos.*.uploaded' => $tooLarge,
             'barangay_ids.*.exists' => 'Each barangay must be in the chosen municipality.',
             'end_date.after_or_equal' => 'The end date must be on or after the start date.',
         ];
@@ -125,6 +132,7 @@ class SaveServiceRequest extends FormRequest
             'report_file' => 'report file',
             'report_copy_type' => 'soft or scanned choice for the report',
             'attachments.*.file' => 'file',
+            'photos.*' => 'photo',
             'attachments.*.kind' => 'kind of file',
             'attachments.*.copy_type' => 'soft or scanned choice',
         ];
@@ -138,6 +146,47 @@ class SaveServiceRequest extends FormRequest
         $kept = array_filter($rows, fn ($row, $index) => isset($files[$index]['file']), ARRAY_FILTER_USE_BOTH);
 
         $this->merge(['attachments' => $kept]);
+    }
+
+    /**
+     * The per-record photo limit, and the guard against PHP silently dropping files over max_file_uploads.
+     */
+    public function after(): array
+    {
+        return [function (Validator $validator) {
+            $max = (int) config('extrack.files.max_photos');
+            $new = count(array_filter((array) $this->file('photos', []), fn ($file) => $file instanceof UploadedFile));
+            $kept = $this->service()
+                ? $this->service()->photos()->whereNotIn('id', $this->removeIds())->count()
+                : 0;
+
+            if ($new > 0 && $kept + $new > $max) {
+                $validator->errors()->add('photos', "A record can have at most {$max} photos.");
+            }
+
+            $limit = (int) ini_get('max_file_uploads');
+            $sent = $this->uploadedFileCount();
+            if ($limit > 0 && $sent >= $limit) {
+                $validator->errors()->add('photos', "Too many files in one save ({$sent}). Save up to ".($limit - 1).' at a time, then add the rest by editing the record.');
+            }
+        }];
+    }
+
+    /** @return list<int> */
+    private function removeIds(): array
+    {
+        return ServiceFields::ids((array) $this->input('remove_document_ids', []));
+    }
+
+    private function uploadedFileCount(): int
+    {
+        $count = 0;
+        $files = $this->allFiles();
+        array_walk_recursive($files, function ($file) use (&$count) {
+            $count += $file instanceof UploadedFile ? 1 : 0;
+        });
+
+        return $count;
     }
 
     /** The button pressed. Editing a published record always uses the publish rules. */
@@ -189,11 +238,18 @@ class SaveServiceRequest extends FormRequest
      */
     public function attachments(): array
     {
-        return array_values(array_map(fn (array $row) => [
+        $rows = array_values(array_map(fn (array $row) => [
             'file' => $row['file'],
             'kind' => DocumentKind::from($row['kind']),
             'copy_type' => CopyType::from($row['copy_type']),
         ], (array) $this->validated('attachments', [])));
+
+        // Photos are stored as soft copies, exactly as uploaded (originals are kept).
+        foreach ((array) $this->validated('photos', []) as $photo) {
+            $rows[] = ['file' => $photo, 'kind' => DocumentKind::Photo, 'copy_type' => CopyType::Soft];
+        }
+
+        return $rows;
     }
 
     /**

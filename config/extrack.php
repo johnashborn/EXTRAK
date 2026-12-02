@@ -9,7 +9,7 @@ return [
     'code' => ['format' => '{PREFIX}-{YEAR}-{SEQ}', 'seq_digits' => 3, 'assign_on' => 'publish'], // or 'draft'
     'draft' => ['required' => ['report_file', 'title']],
     'publish' => ['required' => ['title', 'category_id', 'municipality_id', 'barangay_ids', 'start_date', 'end_date', 'beneficiaries', 'sector_ids', 'narrative', 'report_file']],
-    'files' => ['max_mb' => 20, 'types' => ['pdf', 'docx', 'xlsx', 'jpg', 'jpeg', 'png', 'webp'], 'report_types' => ['pdf', 'docx', 'jpg', 'jpeg', 'png']],
+    'files' => ['max_mb' => 20, 'types' => ['pdf', 'docx', 'xlsx', 'jpg', 'jpeg', 'png', 'webp'], 'report_types' => ['pdf', 'docx', 'jpg', 'jpeg', 'png'], 'max_photos' => 15, 'photo_types' => ['jpg', 'jpeg', 'png', 'webp']],
     // ability => roles. "own campus" limits are applied by the policies, not here.
     'role_labels' => ['president' => 'University President', 'campus_uploader' => 'Campus Uploader', 'campus_director' => 'Campus Director'],
     'permissions' => [

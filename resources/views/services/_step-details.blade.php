@@ -42,10 +42,16 @@
             <textarea id="description" name="description" rows="3">{{ old('description', $service->description) }}</textarea>
         </div>
 
-        <div class="field-row">
+        <div class="field-row"
+             x-data="barangayPicker({
+                 municipality: @js((string) old('municipality_id', $service->municipality_id)),
+                 selected: @js($selectedBarangays),
+                 options: @js($barangays->flatten()->map(fn ($b) => ['id' => $b->id, 'name' => $b->name, 'm' => $b->municipality_id])->values()),
+                 names: @js($municipalities->pluck('name', 'id')),
+             })">
             <div class="field">
                 <label for="municipality_id">Municipality {!! $check('municipality_id') !!}</label>
-                <select id="municipality_id" name="municipality_id" data-municipality>
+                <select id="municipality_id" name="municipality_id" data-municipality x-model="municipality">
                     <option value="">Choose a municipality</option>
                     @foreach ($municipalities as $municipality)
                         <option value="{{ $municipality->id }}" @selected((string) old('municipality_id', $service->municipality_id) === (string) $municipality->id)>{{ $municipality->name }}</option>
@@ -53,19 +59,42 @@
                 </select>
             </div>
             <div class="field">
-                <label for="barangay_ids">Barangays {!! $check('barangay_ids') !!}</label>
-                <select id="barangay_ids" name="barangay_ids[]" multiple size="6" data-barangays aria-describedby="barangay-hint">
-                    @foreach ($municipalities as $municipality)
-                        @if ($barangays->has($municipality->id))
-                            <optgroup label="{{ $municipality->name }}" data-municipality-id="{{ $municipality->id }}">
-                                @foreach ($barangays[$municipality->id] as $barangay)
-                                    <option value="{{ $barangay->id }}" @selected(in_array($barangay->id, $selectedBarangays, true))>{{ $barangay->name }}</option>
-                                @endforeach
-                            </optgroup>
-                        @endif
-                    @endforeach
-                </select>
-                <p class="hint" id="barangay-hint">Hold Ctrl (or Cmd) to choose more than one. They must be in the chosen municipality.</p>
+                <span class="label" id="barangay-label">Barangays {!! $check('barangay_ids') !!}</span>
+
+                <p class="hint" x-show="!municipality">Choose a municipality first.</p>
+
+                <div class="picker" x-show="municipality" x-cloak>
+                    <div class="picker-chips" aria-live="polite">
+                        <span class="picker-count"><span x-text="chosen.length"></span> chosen</span>
+                        <template x-for="b in chosen" :key="b.id">
+                            <span class="chip chip-primary">
+                                <span x-text="b.name"></span>
+                                <button type="button" class="chip-remove" :aria-label="'Remove ' + b.name" @click="remove(b.id)">&times;</button>
+                            </span>
+                        </template>
+                    </div>
+
+                    <div class="picker-tools">
+                        <label for="barangay-search" class="sr-only">Search barangays</label>
+                        <input id="barangay-search" type="search" x-model="query" :placeholder="'Search ' + (names[municipality] || '') + ' barangays…'" autocomplete="off"
+                               @keydown.enter.prevent>
+                        <button type="button" class="btn btn-secondary btn-sm" @click="selectAll()">Select all</button>
+                        <button type="button" class="btn btn-ghost btn-sm" @click="clear()">Clear</button>
+                    </div>
+
+                    <ul class="picker-list" role="group" aria-labelledby="barangay-label">
+                        <template x-for="b in available" :key="b.id">
+                            <li x-show="matches(b)">
+                                <label class="picker-option">
+                                    <input type="checkbox" name="barangay_ids[]" :value="b.id" x-model.number="selected">
+                                    <span x-text="b.name"></span>
+                                </label>
+                            </li>
+                        </template>
+                        <li class="picker-empty" x-show="available.length && !visibleCount()">No barangay matches.</li>
+                        <li class="picker-empty" x-show="!available.length">No barangays are listed for this municipality.</li>
+                    </ul>
+                </div>
             </div>
         </div>
 

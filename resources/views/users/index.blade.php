@@ -1,5 +1,4 @@
 <x-layouts.app title="Users" :breadcrumbs="[
-    ['label' => 'Dashboard', 'url' => route('dashboard')],
     ['label' => 'Users', 'url' => null],
 ]">
     <x-slot:lead>Invite people, set their role and campus, and deactivate accounts that are no longer used.</x-slot:lead>

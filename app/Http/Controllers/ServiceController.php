@@ -3,18 +3,24 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Services\CreateService;
+use App\Actions\Services\DeleteService;
 use App\Actions\Services\DiscardDraft;
 use App\Actions\Services\PublishService;
 use App\Actions\Services\UpdateService;
 use App\Enums\DocumentKind;
 use App\Enums\ServiceState;
+use App\Http\Requests\DeleteServiceRequest;
+use App\Http\Requests\RepositoryFiltersRequest;
 use App\Http\Requests\SaveServiceRequest;
 use App\Models\Barangay;
 use App\Models\BeneficiarySector;
+use App\Models\ActivityLog;
+use App\Models\Campus;
 use App\Models\Category;
 use App\Models\Municipality;
 use App\Models\Service;
 use App\Services\ApiResponse;
+use App\Services\RepositoryQuery;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -27,6 +33,30 @@ use Illuminate\Support\Facades\Gate;
  */
 class ServiceController extends Controller
 {
+    public function index(RepositoryFiltersRequest $request, RepositoryQuery $repository): View
+    {
+        Gate::authorize('viewAny', Service::class);
+
+        $filters = $request->filters();
+        $published = Service::query()->where('state', ServiceState::Published->value);
+
+        return view('services.index', [
+            'services' => $repository->apply(Service::query(), $filters)
+                ->with(['campus', 'category', 'municipality'])
+                ->paginate(20)
+                ->withQueryString(),
+            'filters' => $filters,
+            'campuses' => Campus::orderBy('name')->get(),
+            'categories' => Category::orderBy('name')->get(),
+            'municipalities' => Municipality::orderBy('name')->get(),
+            'sectors' => BeneficiarySector::orderBy('position')->orderBy('name')->get(),
+            'years' => $published->whereNotNull('end_date')->orderByDesc('end_date')
+                ->pluck('end_date')->map(fn ($date) => $date->year)->unique()->values(),
+            'sorts' => ['newest' => 'Newest first', 'oldest' => 'Oldest first', 'reached' => 'Most people reached', 'title' => 'Title A to Z'],
+            'filtered' => collect($filters)->except('sort')->filter(fn ($v) => filled($v))->isNotEmpty(),
+        ]);
+    }
+
     public function create(Request $request): View
     {
         Gate::authorize('create', Service::class);
@@ -60,9 +90,18 @@ class ServiceController extends Controller
     {
         Gate::authorize('view', $service);
 
-        // Stub for the record page; Task 8 builds the full page.
+        $service->load([
+            'campus', 'category', 'municipality', 'barangays', 'sectors', 'encoder', 'publisher',
+            'documents' => fn ($q) => $q->orderBy('id'),
+        ]);
+
         return view('services.show', [
-            'service' => $service->load(['documents' => fn ($q) => $q->orderBy('id')]),
+            'service' => $service,
+            'history' => ActivityLog::with('user')
+                ->where('subject_type', $service->getMorphClass())
+                ->where('subject_id', $service->id)
+                ->whereIn('action', ['created', 'updated', 'published', 'deleted'])
+                ->latest('created_at')->latest('id')->get(),
         ]);
     }
 
@@ -117,6 +156,15 @@ class ServiceController extends Controller
         return redirect()->route('dashboard')->with('status', 'Draft discarded.');
     }
 
+    public function delete(DeleteServiceRequest $request, Service $service, DeleteService $delete): RedirectResponse
+    {
+        Gate::authorize('delete', $service);
+
+        $delete->handle($request->user(), $service, $request->reason());
+
+        return redirect()->route('services.index')->with('status', 'Record deleted.');
+    }
+
     private function saved(Request $request, Service $service, string $status): JsonResponse|RedirectResponse
     {
         if ($request->expectsJson()) {
@@ -137,7 +185,7 @@ class ServiceController extends Controller
             'municipalities' => Municipality::orderBy('name')->get(),
             'barangays' => Barangay::orderBy('name')->get()->groupBy('municipality_id'),
             'sectors' => BeneficiarySector::orderBy('position')->orderBy('name')->get(),
-            'kinds' => array_filter(DocumentKind::cases(), fn ($kind) => $kind !== DocumentKind::AccomplishmentReport),
+            'kinds' => array_filter(DocumentKind::cases(), fn ($kind) => ! in_array($kind, [DocumentKind::AccomplishmentReport, DocumentKind::Photo], true)),
         ];
     }
 }

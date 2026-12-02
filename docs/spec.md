@@ -135,6 +135,7 @@ EXTRACK stores the documents for each service.
 
 - **Document types:** accomplishment report (the signed file), attendance sheets, photos, barangay letter of request, project proposal, MOA or partnership letter, and other. Each file is tagged with its type. **[Open]** which types are required before a record can be published.
 - **File formats:** PDF, DOCX, XLSX, JPG, PNG and WebP. The limit is 20 MB per file. **[Open]** confirm the limit with how large the scanned reports are.
+- **Photos:** up to 15 per record (`extrack.files.max_photos`), uploaded several at a time through their own picker. Photos are kept as the original files, at full size. **[Open]** the BISU server's upload limits (`post_max_size`, `upload_max_filesize`, `max_file_uploads`). A save with many full-size photos can pass 100 MB, and PHP allows 20 files per save on the development machine.
 - **Storage:** private disk. Files are never public and are served only through EXTRACK to users allowed to view the record. **[Open]** where the files live: a BISU server or a cloud service, decided with the university's IT office.
 - **Viewing:** PDFs and images open in the browser. Each file can be downloaded on its own, with its original file name. **[Open]** a "Download all" ZIP per record.
 - **Backups:** the database and the files are backed up together on a schedule. **[Open]** frequency and where the backups are kept.

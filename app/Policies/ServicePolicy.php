@@ -11,6 +11,12 @@ use App\Models\User;
  */
 class ServicePolicy
 {
+    /** The repository lists published records. */
+    public function viewAny(User $user): bool
+    {
+        return $user->hasAbility('view_published');
+    }
+
     public function view(User $user, Service $service): bool
     {
         if ($service->state === ServiceState::Published) {

@@ -4,7 +4,11 @@
 @php($title = $editing ? 'Edit record' : 'Add a completed service')
 
 <x-layouts.app :title="$title" :breadcrumbs="array_values(array_filter([
-    ['label' => 'Dashboard', 'url' => route('dashboard')],
+    $editing
+        ? ($service->state === \App\Enums\ServiceState::Published
+            ? ['label' => 'Repository', 'url' => route('services.index')]
+            : ['label' => 'Dashboard', 'url' => route('dashboard')])
+        : null,
     $editing ? ['label' => $service->title ?: ($service->code ?? 'Draft'), 'url' => route('services.show', $service)] : null,
     ['label' => $editing ? 'Edit' : 'Add a completed service', 'url' => null],
 ]))">
@@ -33,7 +37,8 @@
           enctype="multipart/form-data"
           class="record-form"
           data-upload-form
-          data-max-mb="{{ $maxMb }}">
+          data-max-mb="{{ $maxMb }}"
+          data-max-files="{{ (int) ini_get('max_file_uploads') }}">
         @csrf
         @if ($editing)
             @method('PUT')

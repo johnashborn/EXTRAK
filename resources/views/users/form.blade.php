@@ -3,7 +3,6 @@
 @php($title = $editing ? 'Edit user' : 'Invite a user')
 
 <x-layouts.app :title="$title" :breadcrumbs="[
-    ['label' => 'Dashboard', 'url' => route('dashboard')],
     ['label' => 'Users', 'url' => route('users.index')],
     ['label' => $editing ? $user->name : 'Invite', 'url' => null],
 ]">

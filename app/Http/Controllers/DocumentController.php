@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Document;
 use App\Services\ActivityLogger;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -30,6 +31,30 @@ class DocumentController extends Controller
         return $this->send($request, $document, $logger, $inline ? 'inline' : 'attachment', 'document_viewed');
     }
 
+    /** The viewer page for Word and Excel files; the bytes arrive through content(). */
+    public function view(Request $request, Document $document, ActivityLogger $logger): View
+    {
+        Gate::authorize('view', $document);
+        abort_unless($document->viewerKind(), 404);
+        abort_unless(Storage::disk('local')->exists($document->path), 404);
+
+        $logger->log($request->user(), 'document_viewed', $document);
+
+        return view('documents.view', [
+            'document' => $document,
+            'service' => $document->service,
+            'kind' => $document->viewerKind(),
+        ]);
+    }
+
+    /** Raw bytes for the viewer's fetch(). Not logged: view() already recorded the view. */
+    public function content(Request $request, Document $document, ActivityLogger $logger): Response
+    {
+        Gate::authorize('view', $document);
+
+        return $this->send($request, $document, $logger, 'attachment', null);
+    }
+
     public function download(Request $request, Document $document, ActivityLogger $logger): Response
     {
         Gate::authorize('view', $document);
@@ -37,12 +62,14 @@ class DocumentController extends Controller
         return $this->send($request, $document, $logger, 'attachment', 'document_downloaded');
     }
 
-    private function send(Request $request, Document $document, ActivityLogger $logger, string $type, string $action): Response
+    private function send(Request $request, Document $document, ActivityLogger $logger, string $type, ?string $action): Response
     {
         $disk = Storage::disk('local');
         abort_unless($disk->exists($document->path), 404);
 
-        $logger->log($request->user(), $action, $document);
+        if ($action !== null) {
+            $logger->log($request->user(), $action, $document);
+        }
 
         // Control characters never belong in a header; the real name otherwise survives in filename*.
         $name = str_replace(['/', '\\'], '-', preg_replace('/[\x00-\x1F\x7F]/', '', $document->original_name));
