@@ -186,6 +186,46 @@ class MapTest extends TestCase
         $this->get(route('map.index'))->assertOk();
     }
 
+    public function test_page_exposes_bohol_bounds_and_pins_fall_inside(): void
+    {
+        $town = $this->town();
+        $this->service($this->barangay($town, 'Bare'));
+        $this->service($this->barangay($town, 'Own', 9.85, 124.25));
+
+        $this->actingAs(User::factory()->president()->create());
+        $settings = config('extrack.map');
+
+        $html = $this->get(route('map.index'))->assertOk()->getContent();
+        preg_match('/data-map="([^"]*)"/', $html, $found);
+        $this->assertSame($settings, json_decode(html_entity_decode($found[1]), true));
+
+        [$south, $west] = $settings['bounds']['sw'];
+        [$north, $east] = $settings['bounds']['ne'];
+        $pins = $this->data()->json('data');
+        $this->assertCount(2, $pins);
+        foreach ($pins as $pin) {
+            $this->assertGreaterThanOrEqual($south, $pin['lat']);
+            $this->assertLessThanOrEqual($north, $pin['lat']);
+            $this->assertGreaterThanOrEqual($west, $pin['lng']);
+            $this->assertLessThanOrEqual($east, $pin['lng']);
+        }
+    }
+
+    public function test_every_bohol_municipality_is_inside_the_map_bounds(): void
+    {
+        $settings = config('extrack.map');
+        $rows = array_map('str_getcsv', file(database_path('data/bohol_municipalities.csv'), FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES));
+        array_shift($rows);
+
+        $this->assertNotEmpty($rows);
+        foreach ($rows as [, $name, $lat, $lng]) {
+            $this->assertGreaterThanOrEqual($settings['bounds']['sw'][0], (float) $lat, $name);
+            $this->assertLessThanOrEqual($settings['bounds']['ne'][0], (float) $lat, $name);
+            $this->assertGreaterThanOrEqual($settings['bounds']['sw'][1], (float) $lng, $name);
+            $this->assertLessThanOrEqual($settings['bounds']['ne'][1], (float) $lng, $name);
+        }
+    }
+
     public function test_guests_cannot_see_the_map(): void
     {
         $this->get(route('map.index'))->assertRedirect(route('login'));

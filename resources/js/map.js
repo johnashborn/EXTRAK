@@ -54,9 +54,23 @@ const showPlace = (pin) => {
 };
 
 if (el && panel) {
-    const map = L.map(el, { scrollWheelZoom: true }).setView([9.82, 124.15], 10);
+    // Bohol only: the centre, zoom and bounds come from config/extrack.php through the page.
+    const settings = JSON.parse(el.dataset.map);
+    const bounds = L.latLngBounds(settings.bounds.sw, settings.bounds.ne);
+    const map = L.map(el, { scrollWheelZoom: true, maxBounds: bounds, maxBoundsViscosity: 1.0 }).setView(settings.centre, settings.zoom);
+    // Never zoom out wider than the province; recomputed when the map's size changes (phones, rotation).
+    // getBoundsZoom() never returns less than the current minZoom, so lift the limit first or it could only ever rise.
+    // setMinZoom() zooms in only if the view is now below the new limit; it never zooms out, so it cannot fight fitBounds.
+    const fitMinZoom = () => {
+        map.setMinZoom(0);
+        map.setMinZoom(map.getBoundsZoom(bounds, false));
+    };
+    map.invalidateSize();
+    fitMinZoom();
+    map.on('resize', fitMinZoom);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 18,
+        bounds,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(map);
 

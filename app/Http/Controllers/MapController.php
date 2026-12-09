@@ -26,6 +26,7 @@ class MapController extends Controller
             'campuses' => Campus::orderBy('name')->get(),
             'categories' => Category::orderBy('name')->get(),
             'years' => $stats->years(),
+            'mapSettings' => config('extrack.map'),
             'colours' => config('extrack.campus_colours'),
             'neutral' => config('extrack.campus_colour_neutral'),
             'filtered' => collect($filters)->filter(fn ($v) => filled($v))->isNotEmpty(),

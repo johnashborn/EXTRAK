@@ -50,6 +50,7 @@
         <div class="map-layout">
             <div class="map-frame">
                 <div id="service-map" class="service-map" data-url="{{ route('map.data') }}" data-query="{{ http_build_query($filters) }}"
+                     data-map="{{ json_encode($mapSettings) }}"
                      role="region" aria-label="Map of Bohol with a pin for each barangay that has published services"></div>
                 <noscript><p class="map-note">The map needs JavaScript. The list below shows the same places.</p></noscript>
             </div>
