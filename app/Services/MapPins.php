@@ -1,0 +1,106 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\ServiceState;
+use App\Models\Barangay;
+use App\Models\Service;
+use Illuminate\Database\Eloquent\Builder;
+
+/**
+ * One pin for every barangay that has a published service, with the services listed under it.
+ */
+class MapPins
+{
+    /** The farthest a pin is moved from its town's centre, in degrees (about 0.9 km). */
+    private const MAX_OFFSET = 0.008;
+
+    private const MIN_OFFSET = 0.002;
+
+    /**
+     * @param  array<string, mixed>  $filters  campus_id, category_id, year (the year the service ended)
+     * @return list<array<string, mixed>>
+     */
+    public function forFilters(array $filters): array
+    {
+        $services = Service::query()
+            ->where('state', ServiceState::Published->value)
+            ->when(filled($filters['campus_id'] ?? null), fn (Builder $q) => $q->where('campus_id', (int) $filters['campus_id']))
+            ->when(filled($filters['category_id'] ?? null), fn (Builder $q) => $q->where('category_id', (int) $filters['category_id']))
+            ->when(filled($filters['year'] ?? null), fn (Builder $q) => $q->whereYear('end_date', (int) $filters['year']))
+            ->whereHas('barangays')
+            ->with(['campus', 'barangays.municipality'])
+            ->orderByDesc('end_date')->orderByDesc('id')
+            ->get();
+
+        $pins = [];
+
+        foreach ($services as $service) {
+            foreach ($service->barangays as $barangay) {
+                $pins[$barangay->id] ??= ['barangay' => $barangay, 'services' => []];
+                $pins[$barangay->id]['services'][] = $service;
+            }
+        }
+
+        return collect($pins)
+            ->map(fn (array $pin) => $this->pin($pin['barangay'], $pin['services']))
+            ->sortBy([['municipality', 'asc'], ['name', 'asc']])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  list<Service>  $services
+     * @return array<string, mixed>
+     */
+    private function pin(Barangay $barangay, array $services): array
+    {
+        [$lat, $lng] = $this->position($barangay);
+        $campuses = collect($services)->pluck('campus.name')->unique();
+
+        return [
+            'barangay_id' => $barangay->id,
+            'name' => $barangay->name,
+            'municipality' => $barangay->municipality->name,
+            'lat' => $lat,
+            'lng' => $lng,
+            'colour' => $campuses->count() === 1 ? $this->colour($campuses->first()) : config('extrack.campus_colour_neutral'),
+            'services' => collect($services)->map(fn (Service $service) => [
+                'id' => $service->id,
+                'code' => $service->code,
+                'title' => $service->title,
+                'campus' => $service->campus->name,
+                'colour' => $this->colour($service->campus->name),
+                'end_date' => $service->end_date?->toDateString(),
+                'url' => route('services.show', $service),
+            ])->all(),
+        ];
+    }
+
+    private function colour(?string $campus): string
+    {
+        return config('extrack.campus_colours')[$campus] ?? config('extrack.campus_colour_neutral');
+    }
+
+    /**
+     * The barangay's own coordinates, or its town's moved a small, fixed amount worked out from the barangay's id
+     * (the golden angle spreads neighbours around the centre), so pins in one town do not stack.
+     *
+     * @return array{float, float}
+     */
+    private function position(Barangay $barangay): array
+    {
+        if ($barangay->latitude !== null && $barangay->longitude !== null) {
+            return [$barangay->latitude, $barangay->longitude];
+        }
+
+        $angle = deg2rad(fmod($barangay->id * 137.50776405, 360));
+        $radius = self::MIN_OFFSET + (($barangay->id * 7) % 10) / 9 * (self::MAX_OFFSET - self::MIN_OFFSET);
+        $town = $barangay->municipality;
+
+        return [
+            round($town->latitude + $radius * sin($angle), 6),
+            round($town->longitude + $radius * cos($angle), 6),
+        ];
+    }
+}

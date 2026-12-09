@@ -1,0 +1,39 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\MapFiltersRequest;
+use App\Models\Campus;
+use App\Models\Category;
+use App\Services\ApiResponse;
+use App\Services\DashboardStats;
+use App\Services\MapPins;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
+
+/**
+ * The map of published services, one pin per barangay.
+ */
+class MapController extends Controller
+{
+    public function index(MapFiltersRequest $request, MapPins $map, DashboardStats $stats): View
+    {
+        $filters = $request->filters();
+
+        return view('map.index', [
+            'pins' => $map->forFilters($filters),
+            'filters' => $filters,
+            'campuses' => Campus::orderBy('name')->get(),
+            'categories' => Category::orderBy('name')->get(),
+            'years' => $stats->years(),
+            'colours' => config('extrack.campus_colours'),
+            'neutral' => config('extrack.campus_colour_neutral'),
+            'filtered' => collect($filters)->filter(fn ($v) => filled($v))->isNotEmpty(),
+        ]);
+    }
+
+    public function data(MapFiltersRequest $request, MapPins $map): JsonResponse
+    {
+        return ApiResponse::ok($map->forFilters($request->filters()));
+    }
+}

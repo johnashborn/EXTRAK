@@ -926,3 +926,34 @@ dialog.modal::backdrop { background: rgba(28, 0, 56, 0.45); }
     .dash-head { padding-inline: var(--space-4); }
     .cc-name { font-size: 10px; overflow-wrap: normal; }
 }
+
+/* ---------------------------------------------------------------- map */
+
+.map-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr); }
+.map-frame { min-width: 0; }
+.service-map { height: 560px; background: var(--surface-muted); z-index: 0; }
+.map-note { padding: var(--space-4); font-size: var(--text-sm); color: var(--ink-muted); }
+.map-side { padding: var(--space-5); border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.map-side h3 { font-size: var(--text-base); font-weight: var(--weight-bold); }
+.map-legend-title { margin-top: var(--space-4); }
+.map-legend { display: grid; gap: var(--space-2); font-size: var(--text-sm); }
+.map-legend li { display: flex; align-items: center; gap: var(--space-2); }
+.swatch { width: 14px; height: 14px; border-radius: 50%; flex: none; border: 1px solid rgba(0, 0, 0, 0.15); }
+.map-place-name { font-weight: var(--weight-semibold); }
+.map-services { display: grid; gap: var(--space-3); margin-top: var(--space-2); }
+.map-services a { font-weight: var(--weight-medium); }
+.map-places { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-5); }
+.map-places > li > ul { display: grid; gap: var(--space-2); margin-top: var(--space-2); padding-left: var(--space-4); font-size: var(--text-sm); }
+
+.leaflet-container .pin { background: none; border: 0; }
+.pin span { position: relative; display: block; width: 30px; height: 42px; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3)); }
+.pin svg { width: 30px; height: 42px; }
+.pin b { position: absolute; top: 6px; left: 0; width: 30px; text-align: center; color: #fff; font: var(--weight-bold) 12px/18px var(--font-display); }
+.pin.on span { transform: scale(1.18); transform-origin: 50% 100%; }
+.leaflet-marker-icon.pin:focus-visible { outline: 3px solid var(--focus-halo); box-shadow: none; border-radius: var(--radius-sm); }
+
+@media (max-width: 860px) {
+    .map-layout { grid-template-columns: minmax(0, 1fr); }
+    .map-side { border-left: 0; border-top: 1px solid var(--line); }
+    .service-map { height: 420px; }
+}

@@ -1,0 +1,96 @@
+<x-layouts.app title="Map" :breadcrumbs="[['label' => 'Map', 'url' => null]]">
+    <x-slot:lead>Where published extension services took place in Bohol. Each pin is a barangay; the number is how many services were held there.</x-slot:lead>
+    <x-slot:head>@vite('resources/js/map.js')</x-slot:head>
+
+    @if ($errors->any())
+        <div class="callout callout-warning" role="alert">
+            <x-icon name="alert" />
+            <div>Some map filters were not valid and were left out: {{ implode(' ', $errors->all()) }}</div>
+        </div>
+    @endif
+
+    <section class="panel panel-flush" aria-labelledby="map-title">
+        <h2 id="map-title" class="sr-only">Map of published services</h2>
+        <form method="GET" action="{{ route('map.index') }}" class="filters" role="search" aria-label="Filter the map">
+            <div class="field">
+                <label for="campus_id">Campus</label>
+                <select id="campus_id" name="campus_id">
+                    <option value="">All campuses</option>
+                    @foreach ($campuses as $campus)
+                        <option value="{{ $campus->id }}" @selected(($filters['campus_id'] ?? '') == $campus->id)>{{ $campus->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="field">
+                <label for="category_id">Category</label>
+                <select id="category_id" name="category_id">
+                    <option value="">All categories</option>
+                    @foreach ($categories as $category)
+                        <option value="{{ $category->id }}" @selected(($filters['category_id'] ?? '') == $category->id)>{{ $category->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="field">
+                <label for="year">Year</label>
+                <select id="year" name="year">
+                    <option value="">All years</option>
+                    @foreach ($years as $year)
+                        <option value="{{ $year }}" @selected(($filters['year'] ?? '') == $year)>{{ $year }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="filters-actions">
+                <button type="submit" class="btn btn-primary">Apply filters</button>
+                @if ($filtered)
+                    <a class="btn btn-secondary" href="{{ route('map.index') }}">Clear filters</a>
+                @endif
+            </div>
+        </form>
+
+        <div class="map-layout">
+            <div class="map-frame">
+                <div id="service-map" class="service-map" data-url="{{ route('map.data') }}" data-query="{{ http_build_query($filters) }}"
+                     role="region" aria-label="Map of Bohol with a pin for each barangay that has published services"></div>
+                <noscript><p class="map-note">The map needs JavaScript. The list below shows the same places.</p></noscript>
+            </div>
+            <aside class="map-side" aria-labelledby="map-side-title">
+                <h3 id="map-side-title">Services at this place</h3>
+                <div id="map-panel" aria-live="polite">
+                    <p class="empty">Select a pin to see its services.</p>
+                </div>
+                <h3 class="map-legend-title">Campus colours</h3>
+                <ul class="map-legend">
+                    @foreach ($colours as $campus => $colour)
+                        <li><span class="swatch" style="background: {{ $colour }}" aria-hidden="true"></span>{{ $campus }}</li>
+                    @endforeach
+                    <li><span class="swatch" style="background: {{ $neutral }}" aria-hidden="true"></span>More than one campus</li>
+                </ul>
+            </aside>
+        </div>
+    </section>
+
+    <section class="panel" aria-labelledby="places-title">
+        <header class="panel-head">
+            <h2 id="places-title">Places shown</h2>
+            <span class="panel-meta" role="status">{{ count($pins) }} {{ Str::plural('place', count($pins)) }}</span>
+        </header>
+        @if (count($pins) === 0)
+            <p class="empty">No published services match{{ $filtered ? ' these filters' : '' }}. {{ $filtered ? 'Try different filters.' : 'Pins appear once a campus publishes a record with a barangay.' }}</p>
+        @else
+            <ul class="map-places">
+                @foreach ($pins as $pin)
+                    <li>
+                        <p><b>{{ $pin['name'] }}, {{ $pin['municipality'] }}</b>
+                            <span class="cell-secondary">{{ count($pin['services']) }} {{ Str::plural('service', count($pin['services'])) }}</span></p>
+                        <ul>
+                            @foreach ($pin['services'] as $service)
+                                <li><a href="{{ $service['url'] }}">{{ $service['title'] ?: 'Untitled service' }}</a>
+                                    <span class="cell-secondary">{{ $service['campus'] }} Campus{{ $service['code'] ? ' · '.$service['code'] : '' }}</span></li>
+                            @endforeach
+                        </ul>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+    </section>
+</x-layouts.app>
