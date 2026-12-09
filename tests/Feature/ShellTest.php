@@ -26,9 +26,18 @@ class ShellTest extends TestCase
             ->assertSee('Bohol Island State University')
             ->assertSee('Terms and Conditions')
             ->assertSee('href="'.route('terms').'"', false)
-            ->assertSee('aria-label="Breadcrumb"', false)
-            ->assertSee('aria-current="page"', false)
             ->assertSee('No other BISU systems yet');
+    }
+
+    public function test_breadcrumbs_show_on_nested_pages_and_hide_a_lone_crumb(): void
+    {
+        $this->actingAs(User::factory()->president()->create());
+
+        $this->get(route('users.create'))->assertOk()
+            ->assertSee('aria-label="Breadcrumb"', false)
+            ->assertSee('aria-current="page"', false);
+
+        $this->get('/dashboard')->assertOk()->assertDontSee('aria-label="Breadcrumb"', false);
     }
 
     public function test_sidebar_matches_role(): void

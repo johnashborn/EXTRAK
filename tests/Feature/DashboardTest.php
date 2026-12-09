@@ -1,0 +1,137 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\ServiceState;
+use App\Models\Barangay;
+use App\Models\Campus;
+use App\Models\Service;
+use App\Models\User;
+use App\Services\DashboardStats;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\ServiceFixtures;
+use Tests\TestCase;
+
+class DashboardTest extends TestCase
+{
+    use RefreshDatabase, ServiceFixtures;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->setUpReferenceData();
+    }
+
+    private function published(Campus $campus, array $overrides = []): Service
+    {
+        return $this->completeService($campus, ServiceState::Published, $overrides + ['end_date' => '2026-05-10']);
+    }
+
+    public function test_totals_count_published_records_in_year_only(): void
+    {
+        $a = $this->published($this->balilihan, ['beneficiaries' => 40, 'amount_spent' => '1500.50']);
+        $a->barangays()->sync([$this->barangay->id]);
+        $b = $this->published($this->calape, ['beneficiaries' => 10, 'amount_spent' => null]);
+        $b->barangays()->sync([$this->barangay->id, $this->otherBarangay->id]);
+
+        $this->completeService($this->balilihan, ServiceState::Draft, ['end_date' => '2026-05-10', 'beneficiaries' => 999]);
+        $this->published($this->balilihan, ['end_date' => '2025-05-10', 'beneficiaries' => 999]);
+        $this->published($this->balilihan, ['beneficiaries' => 999])->delete();
+
+        $stats = app(DashboardStats::class)->forYear(2026);
+
+        $this->assertSame(2, $stats['services']);
+        $this->assertSame(50, $stats['reached']);
+        $this->assertSame(2, $stats['barangays']);
+        $this->assertSame(1500.50, $stats['spent']);
+        $this->assertSame([1, 1], array_column($stats['by_campus'], 'services'));
+
+        $this->actingAs(User::factory()->president()->create())
+            ->get(route('dashboard', ['year' => 2026]))
+            ->assertOk()
+            ->assertSee('₱1,500.50')
+            ->assertSee('Balilihan: 1 service, 40 people reached')
+            ->assertSee(e(route('services.index', ['campus_id' => $this->balilihan->id, 'year' => 2026])), false);
+    }
+
+    public function test_campus_dashboard_shows_own_drafts(): void
+    {
+        $mine = $this->completeService($this->balilihan, ServiceState::Draft, ['title' => 'My unfinished work']);
+        $this->completeService($this->calape, ServiceState::Draft, ['title' => 'Other campus draft']);
+        $untitled = $this->completeService($this->balilihan, ServiceState::Draft, ['title' => '']);
+
+        $this->actingAs(User::factory()->campusUploader($this->balilihan)->create())
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Your drafts')
+            ->assertSee('My unfinished work')
+            ->assertSee('Untitled draft')
+            ->assertSee($mine->encoder->name)
+            ->assertSee('Add completed service')
+            ->assertDontSee('Other campus draft');
+    }
+
+    public function test_campus_director_sees_no_add_button(): void
+    {
+        $this->completeService($this->balilihan, ServiceState::Draft, ['title' => 'Hidden draft']);
+        $this->published($this->balilihan, ['title' => 'Public work']);
+
+        $this->actingAs(User::factory()->campusDirector($this->balilihan)->create())
+            ->get(route('dashboard', ['year' => 2026]))
+            ->assertOk()
+            ->assertSee('Public work')
+            ->assertDontSee('Your drafts')
+            ->assertDontSee('Hidden draft')
+            ->assertDontSee('Add completed service');
+    }
+
+    public function test_huge_figures_show_compact_with_the_exact_value(): void
+    {
+        $this->published($this->balilihan, ['beneficiaries' => 123_456_789, 'amount_spent' => '1234566789.05']);
+
+        $this->actingAs(User::factory()->president()->create())
+            ->get(route('dashboard', ['year' => 2026]))
+            ->assertOk()
+            ->assertSee('₱1.23B')
+            ->assertSee('123.5M')
+            ->assertSee('₱1,234,566,789.05')
+            ->assertSee('123,456,789')
+            ->assertSee('title="₱1,234,566,789.05"', false);
+    }
+
+    public function test_campus_user_sees_only_own_campus_figures(): void
+    {
+        $this->published($this->balilihan, ['beneficiaries' => 40]);
+        $this->published($this->calape, ['beneficiaries' => 77]);
+
+        $stats = app(DashboardStats::class)->forYear(2026, $this->balilihan);
+
+        $this->assertSame(1, $stats['services']);
+        $this->assertSame(40, $stats['reached']);
+    }
+
+    public function test_bad_year_values_fall_back_without_error(): void
+    {
+        $user = User::factory()->president()->create();
+
+        foreach (['abc', '99999', '-1', '2026.5'] as $bad) {
+            $this->actingAs($user)->get(route('dashboard', ['year' => $bad]))->assertOk();
+        }
+        $this->actingAs($user)->get('/dashboard?year[]=2026')->assertOk();
+    }
+
+    public function test_empty_year_reads_sensibly_and_years_list_includes_current(): void
+    {
+        $this->published($this->balilihan);
+
+        $this->actingAs(User::factory()->president()->create())
+            ->get(route('dashboard', ['year' => now()->year + 1]))
+            ->assertOk()
+            ->assertSee('No published services in '.(now()->year + 1).' yet');
+
+        $years = app(DashboardStats::class)->years();
+        $this->assertContains((int) now()->year, $years);
+        $this->assertContains(2026, $years);
+        $this->assertSame($years, collect($years)->sortDesc()->values()->all());
+    }
+}

@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\InviteController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\MapController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\UserController;
@@ -27,6 +28,8 @@ Route::middleware('signed')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/map', [MapController::class, 'index'])->name('map.index');
+    Route::get('/map/data', [MapController::class, 'data'])->name('map.data');
     Route::post('/notifications/read', [NotificationController::class, 'markAllRead'])->name('notifications.read');
 
     Route::resource('users', UserController::class)->except(['show', 'destroy']);

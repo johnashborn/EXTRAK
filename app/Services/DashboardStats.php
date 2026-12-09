@@ -1,0 +1,107 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\ServiceState;
+use App\Models\Campus;
+use App\Models\Service;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * The figures behind the dashboards: published records whose end date falls in one year,
+ * for every campus or for a single one.
+ */
+class DashboardStats
+{
+    private const MIN_YEAR = 2000;
+
+    private const MAX_YEAR = 2100;
+
+    private const RECENT = 5;
+
+    /** The requested year, or the current year when it is missing, repeated or not a sensible number. */
+    public function resolveYear(mixed $requested): int
+    {
+        if (is_string($requested) && ctype_digit($requested)) {
+            $year = (int) $requested;
+
+            if ($year >= self::MIN_YEAR && $year <= self::MAX_YEAR) {
+                return $year;
+            }
+        }
+
+        return (int) now()->year;
+    }
+
+    /**
+     * The years with published records, plus the current year, newest first.
+     *
+     * @return list<int>
+     */
+    public function years(?Campus $campus = null): array
+    {
+        $years = $this->published($campus)->whereNotNull('end_date')->pluck('end_date')
+            ->map(fn ($date) => (int) $date->format('Y'))
+            ->push((int) now()->year)
+            ->unique()->sortDesc()->values();
+
+        return $years->all();
+    }
+
+    /**
+     * @return array{services:int, reached:int, barangays:int, spent:float,
+     *     by_campus:list<array{id:int, campus:string, services:int, reached:int}>,
+     *     by_category:list<array{category:string, services:int}>, recent:Collection<int, Service>}
+     */
+    public function forYear(int $year, ?Campus $campus = null): array
+    {
+        $inYear = fn (): Builder => $this->published($campus)->whereYear('end_date', $year);
+
+        $ids = $inYear()->pluck('id');
+        $services = $inYear()->with('category:id,name')->get(['id', 'campus_id', 'category_id', 'beneficiaries']);
+
+        $campuses = Campus::orderBy('name')->when($campus, fn ($q) => $q->whereKey($campus->id))->get();
+
+        return [
+            'services' => $ids->count(),
+            'reached' => (int) $services->sum('beneficiaries'),
+            'barangays' => DB::table('service_barangay')->whereIn('service_id', $ids)->distinct()->count('barangay_id'),
+            'spent' => (float) $inYear()->sum('amount_spent'),
+            'by_campus' => $campuses->map(fn (Campus $c) => [
+                'id' => $c->id,
+                'campus' => $c->name,
+                'services' => $services->where('campus_id', $c->id)->count(),
+                'reached' => (int) $services->where('campus_id', $c->id)->sum('beneficiaries'),
+            ])->values()->all(),
+            'by_category' => $services->groupBy(fn (Service $s) => $s->category?->name ?? 'No category')
+                ->map(fn (Collection $group, string $name) => ['category' => $name, 'services' => $group->count()])
+                ->sortByDesc('services')->values()->all(),
+            'recent' => $inYear()->with(['campus:id,name', 'category:id,name'])
+                ->orderByDesc('published_at')->orderByDesc('id')->limit(self::RECENT)->get(),
+        ];
+    }
+
+    /**
+     * The campus's drafts, newest edit first.
+     *
+     * @return Collection<int, Service>
+     */
+    public function drafts(Campus $campus, int $limit = 8): Collection
+    {
+        return Service::where('campus_id', $campus->id)
+            ->where('state', ServiceState::Draft->value)
+            ->with('encoder:id,name')
+            ->orderByDesc('updated_at')->orderByDesc('id')
+            ->limit($limit)->get();
+    }
+
+    /** @return Builder<Service> */
+    private function published(?Campus $campus): Builder
+    {
+        return Service::query()
+            ->where('state', ServiceState::Published->value)
+            ->when($campus, fn (Builder $q) => $q->where('campus_id', $campus->id));
+    }
+}

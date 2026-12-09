@@ -1,10 +1,10 @@
 # EXTRACK system specification
 
-Status: draft v0.8 (2026-11-17). After the research proposal defense, the panel scaled the system down to a **repository of completed extension services**. This version adds the BISU Software and Integration Standardization (section 1.4). Anything marked **[Open]** is not final, and section 12 lists those items. Record changes in the [change log](#13-change-log).
+Status: draft v0.10 (2026-12-09). After the research proposal defense, the panel scaled the system down to a **repository of completed extension services**. After meeting the mentor, the extension directors added four modules: the document repository, campus tracking, departments, and targets with analytics (sections 3.4, 4.1, 6.4 and 6.5). EXTRACK still stores **completed** services only; campus tracking shows each campus's recently completed services and its progress against its target (section 6.4). Anything marked **[Open]** is not final, and section 12 lists those items. Record changes in the [change log](#13-change-log).
 
 ## 1. Purpose
 
-EXTRACK is the central repository of extension services completed by Bohol Island State University (BISU) campuses. Each campus records its finished services with the accomplishment report, photos and supporting documents. EXTRACK stores the files, makes every record searchable, shows the work on a map of Bohol, and produces reports across campuses.
+EXTRACK is the central repository of the documents behind Bohol Island State University (BISU) extension services. Each campus records its services with the accomplishment report, photos and supporting documents, under the department (college) that ran them. EXTRACK stores the files and makes every record searchable. It shows the work on a map of Bohol. It lets the university admin track each campus and department against the year's targets, and it produces analytics and reports across campuses.
 
 ### 1.1 Scope
 
@@ -14,11 +14,14 @@ EXTRACK is the central repository of extension services completed by Bohol Islan
 | Storing and serving the documents and photos for each service | Campus Director and University President approval of requests |
 | Search, filters and a read-only view of every record | Request statuses (Draft, Submitted, For President, Returned, Declined, Approved, Ongoing) |
 | Map of services across Bohol | Overlap check before approval |
-| Dashboards with totals by campus, category and year | Yearly campus extension budgets, allocations and top-ups |
+| Dashboards with totals by campus, category and year | Yearly campus extension budgets (money), allocations and top-ups |
 | Consolidated and per-service report export | Approval notifications and overdue warnings |
 | Accounts created by the University President (super admin) | Public sign-up and the role picker on the login page |
+| **Added 2026-12-09:** campus tracking (section 6.4) | |
+| **Added 2026-12-09:** departments within each campus (section 3.4) | |
+| **Added 2026-12-09:** university and campus targets for extension services, with analytics (section 6.5) | |
 
-EXTRACK no longer decides or approves anything. It records what was done.
+EXTRACK still does not decide or approve anything. It records what was done and measures it against the targets the university admin sets. Targets count extension services, not money, so they do not bring back the budgets the panel removed. **[Open]** confirm what a target counts (section 6.5).
 
 ### 1.2 Provided by the university
 
@@ -66,13 +69,15 @@ Source: *BISU Software and Integration Standardization*, version 1, September 25
 
 | Role | Scope | Adds and edits records | Views records | Manages the system |
 |---|---|---|---|---|
-| University President (**super admin**) | All campuses | **[Open]** Can edit or delete any record | All campuses | Yes: accounts, campuses, categories, barangays, sectors and settings |
-| Extension Director | Own campus | Yes, for their own campus | **[Open]** Own campus only, or all campuses | No |
-| Extension Director's Assistant **[Open]: keep this role?** | Own campus | Encodes records for the Extension Director (section 3.2) | Same as their director | No |
-| Campus Director **[Open]: keep this role?** | Own campus | No | Own campus | No |
+| University President (**super admin**, the "university admin") | All campuses | No. Can delete a published record, with a reason | All campuses, every department | Yes: accounts, campuses, departments, categories, barangays, sectors, targets and settings |
+| Campus Uploader | Own campus | Yes, for their own campus | All campuses' published records; own campus's drafts | No |
+| Campus Director | Own campus | No | All campuses' published records; own campus's tracking page (section 6.4) | No |
 
+- Who uploads at each campus is not decided yet, so the role is named **Campus Uploader** rather than after a position (decided 2026-11-18). Role names are kept in configuration and can be renamed without code changes.
 - The separate System Admin role is gone. The University President is the super admin.
+- **[Open]** Who is the "university admin" that sets targets and tracks campuses? It could be the University President, as above, or a university-level extension office (for example the Director for Extension). In that case it would get its own role with the same view and target rights.
 - **[Open]** Who does the day-to-day account work? If the President delegates it, a staff member (for example in the Extension Office) could get an "Admin" account with the same system rights but no reporting role.
+- **[Open]** Should a Campus Uploader be tied to one department, or upload for every department of the campus (section 3.4)?
 
 ### 2.1 Accounts
 
@@ -81,7 +86,6 @@ Source: *BISU Software and Integration Standardization*, version 1, September 25
 - Fallback if the identity provider is not ready by the January cutoff: Laravel's own login with invite links. **[Open]** which mail service BISU allows for the invite emails.
 - Google sign-in is not used. The standard reserves it for Alumni systems.
 - Accounts are deactivated, never deleted, so names stay on the records they created.
-- An assistant's account is linked to one Extension Director (`users.principal_id`).
 
 ### 2.2 Campus scoping
 
@@ -90,12 +94,13 @@ Source: *BISU Software and Integration Standardization*, version 1, September 25
 
 ## 3. Service records
 
-A **service record** is one completed extension service with its accomplishment report. It replaces the old extension request.
+A **service record** is one completed extension service with its accomplishment report. It replaces the old extension request. Services are recorded only after they end; there is no ongoing or planned state (confirmed with the user, 2026-12-09).
 
 ### 3.1 Fields
 
 - Reference code, generated by EXTRACK (for example `CAL-2026-014`) **[Open]: or the code the Extension Office already uses**
 - Campus
+- Department (college) within the campus, for example CCIS (section 3.4)
 - Title
 - Description: what was done and for whom
 - Category: Agriculture & Fisheries, Livelihood, Health, Education, Environment, Technology & Digital, Others **[Open]: confirm the list with the Extension Office**
@@ -109,6 +114,8 @@ A **service record** is one completed extension service with its accomplishment 
 - Supporting documents (section 4)
 - Encoded by, published by, and the dates of both
 
+Beneficiaries, sectors, amount spent and the narrative are also in the accomplishment report. The uploader types them in for now; reading them from the report automatically is a planned feature (section 11.3).
+
 ### 3.2 Record states
 
 ```text
@@ -117,17 +124,28 @@ Draft ─publish─▶ Published ─(super admin)─▶ Deleted (soft, with a re
 
 | State | Meaning | Who can see it |
 |---|---|---|
-| Draft | Being encoded, can be incomplete | The campus's Extension Director and their assistant |
+| Draft | Being encoded, can be incomplete | The campus's Campus Uploaders |
 | Published | In the repository, counted in dashboards and reports | Everyone allowed to view the campus (section 2.2) |
 | Deleted | Hidden from the repository, kept in the database with who deleted it and why | Super admin |
 
-- **[Open]** Who publishes: only the Extension Director (the assistant only drafts), or the assistant too?
+- Campus Uploaders publish their campus's records. **[Open]** whether someone else at the campus should publish instead, once it is decided who uploads.
 - **[Open]** Does a published record need the Campus Director's confirmation first? The panel removed approvals, so the current design says no.
-- Editing a published record is allowed for its campus's Extension Director and is written to the activity log (section 9). **[Open]** whether records lock after a period, such as the end of the reporting year.
+- Editing a published record is allowed for its campus's Campus Uploaders and is written to the activity log (section 9). **[Open]** whether records lock after a period, such as the end of the reporting year.
 
 ### 3.3 Past reports
 
 - **[Open]** Should the Extension Office's existing reports from earlier years be encoded into EXTRACK? If so, which years, who encodes them, and is a scanned report enough without every field filled in?
+
+### 3.4 Departments (added 2026-12-09)
+
+Each campus has departments (colleges), for example CCIS (College of Computing and Information Sciences). Every service record belongs to one department of its campus.
+
+- **List:** the super admin keeps each campus's departments in Reference data, with a short code (CCIS) and the full name. A department can be hidden when it closes. Hidden departments stay on old records but no longer appear in the form.
+- **On the form:** the uploader picks the department from their own campus's list. The field is required before publishing.
+- **Viewing:** in the repository, on the map, in campus tracking (section 6.4) and in the analytics (section 6.5), the university admin picks a campus, then one of its departments, and sees that department's services.
+- **[Open]** the official list of departments for each campus, and whether every campus uses the same college names.
+- **[Open]** whether one service can be run by more than one department. The current design allows one department per service; more would need a list instead of a single field.
+- **[Open]** what happens to records published before departments existed, for example "Unassigned" until a Campus Uploader sets one.
 
 ## 4. Document storage
 
@@ -142,11 +160,18 @@ EXTRACK stores the documents for each service.
 - **Privacy (Data Privacy Act of 2012):** attendance sheets and photos contain names, signatures and faces. Only signed-in users with access to the record can open them, and every download is logged. **[Open]** how long records and files are kept.
 - Replacing a file keeps the old version until the record is saved, and the change is logged.
 
+### 4.1 Repository for extension documents (added 2026-12-09)
+
+The extension directors describe EXTRACK as "a repository for documents needed for extension". Today every document belongs to a service record: the accomplishment report, attendance sheets, photos, the letter of request, the proposal and the MOA.
+
+- **[Open]** whether EXTRACK should also keep documents that do not belong to one service. Examples: blank templates and forms, extension policies and guidelines, standing MOAs with partner agencies, and campus or university extension plans. If so, they would go in a separate document library with its own categories. It would need answers on who can upload to it, whether it is per campus or university-wide, and who can see each document.
+- **[Open]** the list of documents each service must have before it can be published (section 4, Document types).
+
 ## 5. Repository
 
 - **List:** every published record the user can see, newest first.
 - **Search:** title, description, narrative, code, municipality, barangay and partners. **[Open]** searching the text inside uploaded PDFs.
-- **Filters:** campus (for users who can see more than one), year, category, municipality and barangay, sector.
+- **Filters:** campus, then department within that campus, year, category, municipality and barangay, sector.
 - **Sort:** newest, oldest, most people reached, title.
 - **Record page:** all fields, a photo gallery, the document list with view and download, who encoded and published it, and the edit history.
 - **Similar services (optional) [Open]:** the earlier overlap check could become a "similar past services in this barangay" panel on the record page, using the same keyword method, or AI text embeddings in production. It is advice only and never blocks anything.
@@ -162,17 +187,64 @@ EXTRACK stores the documents for each service.
 5. Map of all services
 6. Drill-down from any number to the records behind it
 
-### 6.2 Extension Director (and assistant)
+7. **Added 2026-12-09:** the university target for the year and each campus's progress against its share (section 6.5), linking to each campus's tracking page (section 6.4)
+
+### 6.2 Campus Uploader
 
 1. "Add completed service" button
 2. Drafts not yet published
 3. Campus totals for the year: services, people reached, barangays, amount spent
 4. Recently published records from the campus
 5. Campus coverage map
+6. **Added 2026-12-09:** the campus's target for the year and its progress
 
-### 6.3 Campus Director (if the role is kept)
+### 6.3 Campus Director
 
-Read-only: the campus totals, the campus's records and the map.
+Read-only: the campus totals, the campus's target and progress, the campus's records and the map.
+
+### 6.4 Campus tracking (added 2026-12-09)
+
+The university admin can see what is happening at each campus and how far along it is. EXTRACK holds completed services only, so a campus's **happenings** are its recently completed services (for example "Recently completed: Mangrove Rehabilitation Training, Dec 4"), and its **status** is its progress against its target (confirmed with the user, 2026-12-09).
+
+- **Overview of all campuses:** one row or card per campus for the selected year. Each shows:
+  - its most recently completed service, with its department and end date;
+  - services completed, the campus target and progress (for example 12 of 20, 60%);
+  - people reached;
+  - how many drafts are waiting to be published.
+
+  Campuses behind their target, or with nothing completed recently, are easy to spot.
+- **One campus's page:** the same figures in more detail:
+  - **recently completed:** the latest services, newest first, each with its department, barangays and end date;
+  - its departments, each with services completed and people reached;
+  - a monthly timeline of completed services;
+  - the campus's drafts count;
+  - its coverage on the map.
+- **One department's page:** picking a department, for example CCIS, shows that department's services, totals and timeline, with links to each record.
+- Every number links to the records behind it in the repository.
+- Campus Directors see their own campus's page. **[Open]** whether they see other campuses' tracking pages.
+
+### 6.5 Targets and analytics (added 2026-12-09)
+
+**Targets.** The university admin sets the university's target for extension services for a year, then divides it among the campuses.
+
+- The admin enters the university target, for example 120 services for 2027.
+- The admin gives each campus its share. EXTRACK offers an even split as a starting point, and the admin can change any campus's number. EXTRACK shows how much of the university target is still unassigned, and it warns when the campus shares add up to more or less than the target. It does not block the save.
+- Changing a target is written to the activity log, and the campus is notified in the app.
+- Progress counts the published records whose end date falls in the target year.
+- **[Open]** what a target counts: the number of services (the current design), people reached, or both.
+- **[Open]** the target period: a calendar year, a school year, or semesters.
+- **[Open]** whether campuses divide their share further among their departments.
+- **[Open]** whether targets are set per category (for example a number of health services).
+
+**Analytics.** A page for the university admin, filtered by year, campus and department:
+
+- target against actual, per campus and per department;
+- services and people reached per month, and compared with the previous year;
+- services by category and by beneficiary sector;
+- barangays and municipalities reached, and the ones not reached yet;
+- amount spent per campus.
+
+Every chart has a plain table of its numbers beneath it, and every figure links to the records behind it. The figures can be exported with the consolidated report (section 7). **[Open]** which figures the extension directors need most, and whether CHED or the university's planning office needs a particular format.
 
 ## 7. Reports and export
 
@@ -182,26 +254,29 @@ Read-only: the campus totals, the campus's records and the map.
 
 ## 8. Map
 
-A map of Bohol with a pin for every barangay that has a published service. Pins show the number of services and the campus colour. Selecting a pin lists that barangay's services, and selecting a service opens its record. Filters: campus, category and year.
+A map of Bohol with a pin for every barangay that has a published service. Pins show the number of services and the campus colour. Selecting a pin lists that barangay's services, and selecting a service opens its record. Filters: campus, department, category and year.
 
 **[Open]** Map provider: the prototype uses OpenStreetMap through Leaflet. Google Maps needs an API key with billing. Barangay coordinates also need an official source.
 
 ## 9. Activity log and notifications
 
 - **Activity log:** every create, publish, edit, delete, file upload, file replacement and file download, with who, when and what changed. The super admin can view it.
-- **Notifications (in-app):** a record is published (to the President, and to the Campus Director if the role is kept); an account is created (invite email to the new user). **[Open]** whether email is sent for anything besides the invite.
+- **Notifications (in-app):** a record is published (to the President, and to the campus's Campus Director); an account is created (invite email to the new user). **[Open]** whether email is sent for anything besides the invite.
 
 ## 10. Data model (v2)
 
 ```text
 campuses            id, name, municipality_id
+departments         id, campus_id, code, name, is_hidden                      (added 2026-12-09)
 municipalities      id, name
 barangays           id, municipality_id, name, latitude, longitude
 categories          id, name
 sectors             id, name
-users               id, name, email, password, role, campus_id (null for the President),
-                    principal_id (assistant → Extension Director), is_active, last_login_at
-services            id, code, campus_id, title, description, category_id,
+users               id, name, email, password, role (president | campus_uploader | campus_director),
+                    campus_id (null for the President), is_active, last_login_at
+targets             id, year, campus_id (null = the university target), services_target,
+                    set_by, timestamps                                       (added 2026-12-09)
+services            id, code, campus_id, department_id, title, description, category_id,
                     start_date, end_date, beneficiaries, partners, amount_spent, narrative,
                     state (draft | published), encoded_by, published_by, published_at,
                     timestamps, soft deletes, deleted_by, delete_reason
@@ -220,11 +295,11 @@ Removed from v1: `extension_requests` (replaced by `services`), `request_events`
 
 - Laravel 13 (MVC, as the BISU standard requires). **[Open]** the UI stack, to be settled in architecture planning. It has to fit the university header, footer, left sidebar, application shell and component library (section 1.4), so the prototype's Filament panel may not carry over.
 - REST API under `/api/v1`, following the BISU naming rules, with responses formatted in one place (section 1.4, items 2, 5 and 6), and a Postman collection in the BISU project.
-- Roles: a PHP enum `App\Enums\Role` (`President`, `ExtensionDirector`, `ExtensionAssistant`, `CampusDirector`) and policies. The President's super admin rights come from the role, not a separate flag. **[Open]** add `Admin` if the President delegates account work.
+- Roles: a PHP enum `App\Enums\Role` (`President`, `CampusUploader`, `CampusDirector`) and policies, with labels and permissions in `config/extrack.php`. The President's super admin rights come from the role, not a separate flag. **[Open]** add `Admin` if the President delegates account work, or a university-level extension role if someone other than the President sets targets.
 - Campus scoping: a global scope on `Service` when the user is campus-bound, plus policy checks on every action.
 - Business logic in Actions (`app/Actions`): `CreateService`, `UpdateService`, `PublishService`, `DeleteService`, `AttachDocument`, `ReplaceDocument`, `CreateUser`, `DeactivateUser`. Each writes the activity log.
 - Files: a controller streams documents from the private disk after a policy check and logs the download.
-- Filament resources: `UserResource` (super admin only), `ServiceResource`, and reference data (campuses, barangays, categories, sectors).
+- Filament resources: `UserResource` (super admin only), `ServiceResource`, and reference data (campuses, departments, barangays, categories, sectors).
 - Exports: PDF (a print layout or a PDF library) and Excel (CSV now, XLSX if the template needs it).
 
 ### 11.1 What changes in the prototype
@@ -254,6 +329,7 @@ The deadline is the end of January 2027 (section 1.3). That leaves about 11 work
 | Feb 2027 | | Presentation to the director | |
 
 - If a university item is late, building continues against the placeholder in section 1.2, and connecting the real item moves to weeks 6 to 7. Anything not received by **Jan 15** ships with the placeholder and is listed as pending in the handover.
+- **Added 2026-12-09:** departments, campus tracking, and targets with analytics join the build. They come after the map and exports and before testing with the Extension Office. The schedule above will be revised once questions 20 to 27 in section 12 are answered, because the answers change how large these modules are.
 - The prototype is not reworked separately. Time goes into the production build, which reuses the prototype's screen designs, map and report layouts.
 
 ### 11.3 Planned features
@@ -268,9 +344,18 @@ These features are agreed in principle but are not yet in the build plan. Each o
 - The phone has to reach the server. This works on the BISU server. In a local demo, the phone and the laptop must be on the same Wi-Fi.
 - **[Open]** why the campuses need it (for example, no scanner on hand); whether it covers only the report or also attendance sheets and photos; and whether the browser should clean up the photos (crop, straighten, black and white). To be asked on 2026-12-03.
 
+**Fill in the form from the accomplishment report (added 2026-12-09).** When the uploader attaches the accomplishment report, EXTRACK reads it and fills in the fields that are already written there: the dates, people reached, sectors, amount spent and a first draft of the narrative. Filled fields are highlighted, and the uploader checks and corrects each one before saving. EXTRACK never saves a value from the report that no one has checked.
+
+- How well it works depends on the file:
+  - **DOCX, or a PDF saved from Word:** EXTRACK reads the text directly. This is reliable, free, and runs on the BISU server.
+  - **A scanned paper report:** the text has to be recognised first (OCR). OCR on the server (Tesseract) reads clean typed pages but struggles with handwriting, stamps and tables. An AI model reads scans far better, but it sends the report, with names and signatures, to an outside service. That needs the university's approval under the Data Privacy Act, an internet connection, and a cost per page.
+- Finding the right number in the text is reliable only if reports follow one template with labelled entries (for example "Number of beneficiaries: 45"). This depends on the official template (question 7).
+- Suggested order: the typed fields work first, as now. Auto-fill for DOCX and digital PDFs comes next. Scanned reports come last, and only if the university allows it.
+- **[Open]** five to ten real accomplishment reports (typed and scanned) to test with; whether campuses fill the report on a computer or by hand; and whether an outside AI service is allowed.
+
 ## 12. Open questions
 
-1. Roles: keep the Campus Director and the Extension Director's Assistant? Who publishes a record? Does the President do account work personally or delegate it?
+1. Roles: who uploads at each campus (the Campus Uploader), and who publishes a record? Does the President do account work personally or delegate it? (The Extension Director's Assistant was removed on 2026-11-18.)
 2. Visibility: can campuses see each other's records, or only their own?
 3. Records: are approvals truly gone, or does the Campus Director still confirm a report? Do records lock after a period?
 4. Fields: the official category list and reference code format.
@@ -289,6 +374,15 @@ These features are agreed in principle but are not yet in the build plan. Each o
 17. The neutral palette, the Terms and Conditions text and the footer's social media links.
 18. Whether BISU provides the application shell (header, application switcher, notification center) as shared components.
 19. The official repository for the code, and access to the BISU Postman project.
+20. University admin: is it the University President, or a university-level extension office with its own role (section 2)?
+21. ~~Status and happenings~~ **Answered 2026-12-09:** EXTRACK keeps completed services only. A campus's happenings are its recently completed services, and its status is its progress against its target (section 6.4).
+22. Targets: does a target count services, people reached, or both? Is the period a calendar year, a school year or a semester? Do campuses divide their share among departments? Are there targets per category (section 6.5)?
+23. Departments: the official list for each campus; can one service belong to more than one department; what happens to records published before departments existed (section 3.4)?
+24. Campus Uploader: tied to one department, or uploads for the whole campus (section 2)?
+25. Document repository: should EXTRACK also keep documents not tied to one service, such as templates, forms, policies and standing MOAs? Who uploads and who sees them (section 4.1)?
+26. Analytics: which figures the extension directors need most, and any required format (section 6.5).
+27. Campus Directors: can they see other campuses' tracking pages (section 6.4)?
+28. Report auto-fill: can we have five to ten real accomplishment reports to test with? Are they typed or handwritten? Is an outside AI service allowed for scanned reports (section 11.3)?
 
 ## 13. Change log
 
@@ -309,3 +403,5 @@ These features are agreed in principle but are not yet in the build plan. Each o
 | 2026-11-09 | The university provides the fonts, colours, API and database (section 1.2). Deadline set: finished by the end of January 2027, presented to the director in February 2027. Added the schedule (section 11.2). The prototype will not be reworked separately | Told to the team after the defense |
 | 2026-11-17 | Added the BISU Software and Integration Standardization (section 1.4): MVC, REST API naming, invite-only sign-in through Zitadel or Clerk, role-based access, standard JSON responses, Postman, university colours, header, footer, left sidebar, application shell and motion.dev loading states. Accounts now sign in through the identity provider (section 2.1). The UI stack is reopened for architecture planning | BISU standards document |
 | 2026-12-02 | Added section 11.3, Planned features, with scanning the report by phone through a QR code. It is not in the build plan yet | Requested by the user |
+| 2026-12-09 | Added four modules. (1) EXTRACK is the repository of documents needed for extension; a library for documents not tied to one service is an open question (section 4.1). (2) Campus tracking: the university admin sees each campus's activity and progress (section 6.4). (3) Departments within each campus, with every record tied to one; the admin can pick a campus, then a department such as CCIS, and see its services (section 3.4). (4) The university admin sets a university target for extension services and divides it among campuses, with analytics (section 6.5). Added `departments` and `targets` to the data model and questions 20 to 27. Also updated section 2 to the roles in use since 2026-11-18 (University President, Campus Uploader, Campus Director) | Extension directors, after the mentor meeting |
+| 2026-12-09 | Campus tracking: EXTRACK keeps completed services only. A campus's "happenings" are its recently completed services, and its "status" is its progress against its target (section 6.4, question 21). Records keep all their fields, including people reached, sectors, amount spent and the narrative. Added a planned feature that fills these in from the accomplishment report for the uploader to check (section 11.3, question 28) | Clarified by the user |

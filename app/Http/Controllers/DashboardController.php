@@ -2,13 +2,32 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\DashboardStats;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
-    /** Stub; the shell (Task 7) and the real dashboard (Task 9) replace it. */
-    public function index(): View
+    public function index(Request $request, DashboardStats $stats): View
     {
-        return view('dashboard');
+        $user = $request->user();
+        $campus = $user->isCampusBound() ? $user->campus : null;
+        $year = $stats->resolveYear($request->query('year'));
+
+        $data = [
+            'user' => $user,
+            'year' => $year,
+            'years' => $stats->years($campus),
+            'stats' => $stats->forYear($year, $campus),
+        ];
+
+        if ($campus === null) {
+            return view('dashboard.president', $data);
+        }
+
+        return view('dashboard.campus', $data + [
+            'campus' => $campus,
+            'drafts' => $user->hasAbility('view_drafts') ? $stats->drafts($campus) : null,
+        ]);
     }
 }
