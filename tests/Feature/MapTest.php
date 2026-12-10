@@ -170,7 +170,29 @@ class MapTest extends TestCase
 
         $this->service($barangay, campus: $campus);
         $this->actingAs(User::factory()->president()->create())
-            ->get(route('map.index'))->assertOk()->assertSee('Tagbilaran, Bool')->assertSee('1 service');
+            ->get(route('map.index'))->assertOk()->assertSee('Tagbilaran')->assertSee('Bool')->assertSee('1 service');
+    }
+
+    public function test_places_are_grouped_by_municipality_and_a_shared_service_counts_once(): void
+    {
+        $dauis = $this->town('Dauis');
+        $biking = $this->barangay($dauis, 'Biking');
+        $catarman = $this->barangay($dauis, 'Catarman');
+        $shared = $this->service($biking, ['title' => 'Shared service']);
+        $shared->barangays()->attach($catarman);
+        $this->service($this->barangay($this->town('Balilihan'), 'Magsija'));
+
+        $this->actingAs(User::factory()->president()->create());
+        $page = $this->get(route('map.index'))->assertOk();
+
+        $towns = $page->viewData('towns');
+        $this->assertSame(['Balilihan', 'Dauis'], array_column($towns, 'name'));
+        $this->assertSame([1, 1], array_column($towns, 'service_count'));
+        $this->assertSame(['Biking', 'Catarman'], array_column($towns[1]['places'], 'name'));
+
+        $page->assertSeeTextInOrder(['3 places', 'Balilihan', '1 place', '1 service', 'Magsija', 'Dauis', '2 places', '1 service', 'Biking', 'Shared service', 'Catarman', 'Shared service']);
+        $this->assertSame(2, substr_count($page->getContent(), '<details class="map-town">'));
+        $this->assertStringNotContainsString('<details class="map-town" open', $page->getContent());
     }
 
     public function test_map_follows_the_view_published_permission(): void
@@ -223,6 +245,70 @@ class MapTest extends TestCase
             $this->assertLessThanOrEqual($settings['bounds']['ne'][0], (float) $lat, $name);
             $this->assertGreaterThanOrEqual($settings['bounds']['sw'][1], (float) $lng, $name);
             $this->assertLessThanOrEqual($settings['bounds']['ne'][1], (float) $lng, $name);
+        }
+    }
+
+    /** @param  list<array{float, float}>  $polygon */
+    private function inside(float $lat, float $lng, array $polygon): bool
+    {
+        $in = false;
+        for ($i = 0, $j = count($polygon) - 1; $i < count($polygon); $j = $i++) {
+            [$latI, $lngI] = $polygon[$i];
+            [$latJ, $lngJ] = $polygon[$j];
+            if ((($lngI > $lng) !== ($lngJ > $lng)) && $lat < ($latJ - $latI) * ($lng - $lngI) / ($lngJ - $lngI) + $latI) {
+                $in = ! $in;
+            }
+        }
+
+        return $in;
+    }
+
+    public function test_page_exposes_outline_and_sea_colour_and_everything_is_inside_it(): void
+    {
+        $settings = config('extrack.map');
+        $outline = $settings['outline'];
+        $this->assertGreaterThanOrEqual(3, count($outline));
+
+        $this->actingAs(User::factory()->president()->create());
+        $html = $this->get(route('map.index'))->assertOk()->getContent();
+        preg_match('/data-map="([^"]*)"/', $html, $found);
+        $exposed = json_decode(html_entity_decode($found[1]), true);
+        $this->assertSame($outline, $exposed['outline']);
+        $this->assertSame($settings['sea'], $exposed['sea']);
+
+        $rows = array_map('str_getcsv', file(database_path('data/bohol_municipalities.csv'), FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES));
+        array_shift($rows);
+        foreach ($rows as [, $name, $lat, $lng]) {
+            $this->assertTrue($this->inside((float) $lat, (float) $lng, $outline), "$name is outside the outline");
+            // a barangay without coordinates is moved up to 0.008 degrees from its town
+            foreach ([[0.008, 0], [-0.008, 0], [0, 0.008], [0, -0.008]] as [$dLat, $dLng]) {
+                $this->assertTrue($this->inside((float) $lat + $dLat, (float) $lng + $dLng, $outline), "$name offset is outside the outline");
+            }
+        }
+
+        foreach ($outline as [$lat, $lng]) {
+            $this->assertGreaterThanOrEqual($settings['bounds']['sw'][0], $lat);
+            $this->assertLessThanOrEqual($settings['bounds']['ne'][0], $lat);
+            $this->assertGreaterThanOrEqual($settings['bounds']['sw'][1], $lng);
+            $this->assertLessThanOrEqual($settings['bounds']['ne'][1], $lng);
+        }
+    }
+
+    public function test_pins_fall_inside_the_outline(): void
+    {
+        $outline = config('extrack.map.outline');
+        $rows = array_map('str_getcsv', file(database_path('data/bohol_municipalities.csv'), FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES));
+        array_shift($rows);
+        foreach (array_slice($rows, 0, 12) as [$psgc, $name, $lat, $lng]) {
+            $town = Municipality::create(['psgc_code' => $psgc, 'name' => $name, 'latitude' => $lat, 'longitude' => $lng]);
+            $this->service($this->barangay($town, 'Bare'));
+        }
+
+        $this->actingAs(User::factory()->president()->create());
+        $pins = $this->data()->json('data');
+        $this->assertCount(12, $pins);
+        foreach ($pins as $pin) {
+            $this->assertTrue($this->inside($pin['lat'], $pin['lng'], $outline), $pin['municipality'].' pin is outside the outline');
         }
     }
 

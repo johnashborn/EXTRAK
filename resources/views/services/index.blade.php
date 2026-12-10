@@ -2,11 +2,13 @@
     ['label' => 'Repository', 'url' => null],
 ]">
     <x-slot:lead>Completed extension services across all campuses. Search by title, reference code, partner or place.</x-slot:lead>
-    @can('create', \App\Models\Service::class)
-        <x-slot:actions>
+    <x-slot:actions>
+        {{-- Carries the search, filters and sort on screen, so the report covers exactly what the list shows. --}}
+        <a href="{{ route('exports.consolidated', array_filter($filters, fn ($value) => filled($value))) }}" class="btn btn-secondary"><x-icon name="file" /> Export report</a>
+        @can('create', \App\Models\Service::class)
             <a href="{{ route('services.create') }}" class="btn btn-primary"><x-icon name="plus" /> Add a completed service</a>
-        </x-slot:actions>
-    @endcan
+        @endcan
+    </x-slot:actions>
 
     @if ($errors->any())
         <div class="callout callout-warning" role="alert">

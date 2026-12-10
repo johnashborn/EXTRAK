@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\InviteController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\ExportController;
 use App\Http\Controllers\MapController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ServiceController;
@@ -45,6 +46,11 @@ Route::middleware('auth')->group(function () {
     Route::post('/services/{service}/publish', [ServiceController::class, 'publish'])->name('services.publish');
     Route::delete('/services/{service}', [ServiceController::class, 'destroy'])->name('services.discard');
     Route::delete('/services/{service}/delete', [ServiceController::class, 'delete'])->name('services.delete');
+
+    Route::get('/exports/consolidated', [ExportController::class, 'consolidated'])->name('exports.consolidated');
+    Route::get('/exports/consolidated.csv', [ExportController::class, 'consolidatedCsv'])->name('exports.consolidated.csv');
+    Route::get('/services/{service}/export', [ExportController::class, 'service'])->name('exports.service');
+    Route::get('/services/{service}/export.csv', [ExportController::class, 'serviceCsv'])->name('exports.service.csv');
 
     Route::get('/documents/{document}', [DocumentController::class, 'show'])->name('documents.show');
     Route::get('/documents/{document}/view', [DocumentController::class, 'view'])->name('documents.view');

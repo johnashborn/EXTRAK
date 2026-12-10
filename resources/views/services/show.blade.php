@@ -17,6 +17,9 @@
     </x-slot:lead>
 
     <x-slot:actions>
+        @can('export', $service)
+            <a class="btn btn-secondary" href="{{ route('exports.service', $service) }}"><x-icon name="file" /> Export report</a>
+        @endcan
         @can('update', $service)
             <a class="btn btn-secondary" href="{{ route('services.edit', $service) }}"><x-icon name="pencil" /> Edit</a>
         @endcan

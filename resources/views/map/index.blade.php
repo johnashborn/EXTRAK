@@ -78,20 +78,30 @@
         @if (count($pins) === 0)
             <p class="empty">No published services match{{ $filtered ? ' these filters' : '' }}. {{ $filtered ? 'Try different filters.' : 'Pins appear once a campus publishes a record with a barangay.' }}</p>
         @else
-            <ul class="map-places">
-                @foreach ($pins as $pin)
-                    <li>
-                        <p><b>{{ $pin['name'] }}, {{ $pin['municipality'] }}</b>
-                            <span class="cell-secondary">{{ count($pin['services']) }} {{ Str::plural('service', count($pin['services'])) }}</span></p>
-                        <ul>
-                            @foreach ($pin['services'] as $service)
-                                <li><a href="{{ $service['url'] }}">{{ $service['title'] ?: 'Untitled service' }}</a>
-                                    <span class="cell-secondary">{{ $service['campus'] }} Campus{{ $service['code'] ? ' · '.$service['code'] : '' }}</span></li>
+            <div class="map-towns">
+                @foreach ($towns as $town)
+                    <details class="map-town">
+                        <summary>
+                            <x-icon name="chevron-right" />
+                            <b>{{ $town['name'] }}</b>
+                            <span class="cell-secondary">{{ count($town['places']) }} {{ Str::plural('place', count($town['places'])) }} · {{ $town['service_count'] }} {{ Str::plural('service', $town['service_count']) }}</span>
+                        </summary>
+                        <ul class="map-places">
+                            @foreach ($town['places'] as $place)
+                                <li>
+                                    <p class="map-place-name">{{ $place['name'] }}</p>
+                                    <ul>
+                                        @foreach ($place['services'] as $service)
+                                            <li><a href="{{ $service['url'] }}">{{ $service['title'] ?: 'Untitled service' }}</a>
+                                                <span class="cell-secondary">{{ $service['campus'] }} Campus{{ $service['code'] ? ' · '.$service['code'] : '' }}</span></li>
+                                        @endforeach
+                                    </ul>
+                                </li>
                             @endforeach
                         </ul>
-                    </li>
+                    </details>
                 @endforeach
-            </ul>
+            </div>
         @endif
     </section>
 </x-layouts.app>

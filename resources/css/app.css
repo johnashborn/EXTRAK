@@ -931,7 +931,7 @@ dialog.modal::backdrop { background: rgba(28, 0, 56, 0.45); }
 
 .map-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr); }
 .map-frame { min-width: 0; }
-.service-map { height: 560px; background: var(--surface-muted); z-index: 0; }
+.service-map { height: 560px; background: #aad3df; z-index: 0; }
 .map-note { padding: var(--space-4); font-size: var(--text-sm); color: var(--ink-muted); }
 .map-side { padding: var(--space-5); border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .map-side h3 { font-size: var(--text-base); font-weight: var(--weight-bold); }
@@ -942,8 +942,18 @@ dialog.modal::backdrop { background: rgba(28, 0, 56, 0.45); }
 .map-place-name { font-weight: var(--weight-semibold); }
 .map-services { display: grid; gap: var(--space-3); margin-top: var(--space-2); }
 .map-services a { font-weight: var(--weight-medium); }
-.map-places { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-5); }
-.map-places > li > ul { display: grid; gap: var(--space-2); margin-top: var(--space-2); padding-left: var(--space-4); font-size: var(--text-sm); }
+.map-town { border-top: 1px solid var(--line); }
+.map-town:last-child { border-bottom: 1px solid var(--line); }
+.map-town summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); min-height: 44px; padding: var(--space-2); cursor: pointer; list-style: none; }
+.map-town summary::-webkit-details-marker { display: none; }
+.map-town summary:hover { background: var(--surface-muted); }
+.map-town summary .icon { width: 18px; height: 18px; flex: none; color: var(--ink-muted); }
+.map-town summary .cell-secondary { margin-left: auto; }
+.map-town[open] summary .icon { transform: rotate(90deg); }
+.map-places { padding: 0 var(--space-2) var(--space-4) calc(18px + var(--space-2) + var(--space-3)); font-size: var(--text-sm); }
+.map-places > li { display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr); gap: var(--space-1) var(--space-5); padding: var(--space-3) 0; }
+.map-places > li + li { border-top: 1px solid var(--line); }
+.map-places > li > ul { display: grid; gap: var(--space-2); overflow-wrap: anywhere; }
 
 .leaflet-container .pin { background: none; border: 0; }
 .pin span { position: relative; display: block; width: 30px; height: 42px; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3)); }
@@ -956,4 +966,85 @@ dialog.modal::backdrop { background: rgba(28, 0, 56, 0.45); }
     .map-layout { grid-template-columns: minmax(0, 1fr); }
     .map-side { border-left: 0; border-top: 1px solid var(--line); }
     .service-map { height: 420px; }
+    .map-places > li { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---------------------------------------------------------------- report pages (print and save as PDF) */
+
+.report-page { background: var(--gray-100); }
+.report-toolbar { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--surface); border-bottom: 1px solid var(--line); }
+.report-toolbar-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-right: auto; }
+.report-sample { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--ink-muted); }
+.report-sample .icon { width: 16px; height: 16px; flex: none; }
+.report-sheet { padding: var(--space-6) var(--space-4); }
+.report-paper { display: flex; flex-direction: column; gap: 20px; max-width: 794px; margin: 0 auto; padding: 48px; background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(25, 24, 31, 0.18); font-size: 13px; line-height: 1.45; }
+.report-paper section { display: flex; flex-direction: column; gap: 8px; }
+.report-paper h2 { font-size: 14px; font-weight: var(--weight-bold); color: var(--color-primary); }
+.rp-head { display: flex; align-items: center; gap: 16px; padding-bottom: 14px; border-bottom: 3px solid var(--color-primary); }
+.rp-head img { flex: none; width: 64px; height: 64px; object-fit: contain; }
+.rp-school { font: 800 19px/1.2 var(--font-display); color: var(--color-primary); }
+.rp-office { margin-top: 2px; color: var(--ink-muted); }
+.rp-title { font-size: 20px; font-weight: 800; text-align: center; text-transform: uppercase; letter-spacing: 0.03em; }
+.rp-act-head { display: flex; flex-direction: column; gap: 4px; text-align: center; }
+.rp-act { font: 700 16px/1.3 var(--font-display); color: var(--color-primary); text-wrap: balance; }
+.rp-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 24px; }
+.rp-meta > div { display: flex; gap: 8px; }
+.rp-meta dt { flex: none; width: 116px; color: var(--ink-muted); }
+.rp-meta dd { min-width: 0; font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
+.rp-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) max-content; border: 1px solid var(--line-strong); border-radius: 6px; }
+.rp-totals > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 12px; border-left: 1px solid var(--line-strong); }
+.rp-totals > div:first-child { border-left: 0; }
+.rp-totals b { font: 800 17px/1.2 var(--font-display); color: var(--color-primary); white-space: nowrap; }
+.rp-totals span { font-size: 12px; color: var(--ink-muted); }
+.rp-empty { padding: var(--space-4); border: 1px dashed var(--line-strong); border-radius: 6px; color: var(--ink-muted); }
+.rp-scroll { overflow-x: auto; }
+.rp-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.rp-table th { padding: 7px 8px; background: var(--color-primary-100); border-bottom: 1px solid var(--color-primary); color: var(--color-primary-800); font-weight: 700; text-align: left; }
+.rp-table td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.rp-table .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rp-table tfoot td { border-top: 2px solid var(--color-primary); border-bottom: 0; font-weight: 700; }
+.rp-table small { display: block; margin-top: 1px; font-size: 11px; color: var(--ink-muted); }
+.rp-code, .rp-dates { white-space: nowrap; }
+.rp-table .rp-outcome { margin-top: 3px; color: var(--ink-muted); white-space: pre-line; }
+.rp-text { white-space: pre-line; overflow-wrap: anywhere; }
+.rp-photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.rp-photo { display: flex; flex-direction: column; gap: 4px; min-width: 0; break-inside: avoid; }
+.rp-photo img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid var(--line-strong); border-radius: 4px; }
+.rp-photo small { font-size: 11px; color: var(--ink-muted); overflow-wrap: anywhere; }
+.rp-more { font-size: 11px; color: var(--ink-muted); }
+.rp-signs { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 32px; margin-top: 28px; break-inside: avoid; }
+.rp-signs > div { display: flex; flex-direction: column; min-width: 220px; max-width: 33%; }
+.rp-signs small { margin-bottom: 34px; font-size: 12px; color: var(--ink-muted); }
+.rp-signs b { padding-top: 5px; border-top: 1px solid var(--ink); }
+.rp-signs span { font-size: 12px; color: var(--ink-muted); }
+.rp-foot { font-size: 11px; color: var(--ink-muted); text-align: right; }
+
+@media (max-width: 720px) {
+    .report-sheet { padding: var(--space-3) var(--space-2); }
+    .report-paper { padding: 20px; }
+    .rp-meta { grid-template-columns: minmax(0, 1fr); }
+    .rp-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .rp-totals b { white-space: normal; overflow-wrap: anywhere; }
+    .rp-totals > div:nth-child(odd) { border-left: 0; }
+    .rp-totals > div:nth-child(n + 3) { border-top: 1px solid var(--line-strong); }
+    .rp-services { min-width: 560px; }
+    .rp-photos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .report-toolbar { position: static; }
+}
+
+@media print {
+    .report-page { background: #fff; }
+    .report-toolbar { display: none !important; }
+    .report-sheet { padding: 0; }
+    .report-paper { max-width: none; padding: 0; box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .rp-scroll { overflow: visible; }
+    .rp-table thead { display: table-header-group; }
+    .rp-table tfoot { display: table-row-group; }
+    .rp-signs { flex-wrap: nowrap; gap: 24px; }
+    .rp-signs > div { flex: 1 1 0; min-width: 0; max-width: 33%; }
+    .rp-table tr { break-inside: avoid; }
+    .report-paper h2 { break-after: avoid; }
+}
+
+/* leaflet.css blends tiles additively; with 1px-larger tiles that would turn the overlaps white. */
+.service-map.leaflet-container .leaflet-tile-container img.leaflet-tile { mix-blend-mode: normal; }

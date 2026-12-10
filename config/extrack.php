@@ -9,8 +9,19 @@ return [
     // Pin colours on the map, by campus name. Unknown campuses, and pins mixing several campuses, use the neutral colour.
     'campus_colours' => ['Main' => '#3A3272', 'Balilihan' => '#0F7A52', 'Bilar' => '#2B5CAB', 'Calape' => '#B25E09', 'Candijay' => '#8E3B8C', 'Clarin' => '#127C86'],
     'campus_colour_neutral' => '#47445F',
-    // The map shows Bohol only: the province and its outlying islands. Every municipality in database/data lies inside.
-    'map' => ['centre' => [9.82, 124.15], 'zoom' => 10, 'bounds' => ['sw' => [9.45, 123.65], 'ne' => [10.30, 124.70]]],
+    // The map shows Bohol only. `outline` is NOT an administrative boundary: it is a polygon drawn through open sea
+    // around the province and its islands, and everything outside it is covered with the `sea` colour (OSM's water).
+    // `bounds` is the box around the outline and limits panning and zooming out. Every municipality lies inside the outline.
+    'map' => [
+        'centre' => [9.82, 124.15],
+        'zoom' => 10,
+        'sea' => '#aad3df',
+        'bounds' => ['sw' => [9.45, 123.68], 'ne' => [10.32, 124.74]],
+        'outline' => [
+            [9.45, 123.68], [9.45, 124.72], [9.95, 124.74], [10.15, 124.72], [10.30, 124.60], [10.32, 124.25],
+            [10.22, 124.10], [10.12, 123.95], [10.02, 123.85], [9.90, 123.72], [9.80, 123.70],
+        ],
+    ],
     'code' => ['format' => '{PREFIX}-{YEAR}-{SEQ}', 'seq_digits' => 3, 'assign_on' => 'publish'], // or 'draft'
     'draft' => ['required' => ['report_file', 'title']],
     'publish' => ['required' => ['title', 'category_id', 'municipality_id', 'barangay_ids', 'start_date', 'end_date', 'beneficiaries', 'sector_ids', 'narrative', 'report_file']],

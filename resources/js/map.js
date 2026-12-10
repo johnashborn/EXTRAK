@@ -7,6 +7,18 @@ import 'leaflet/dist/leaflet.css';
 const PIN_PATH = 'M15 1.5C7.5 1.5 1.5 7.4 1.5 14.7c0 9.9 11.6 24.3 12.6 25.6a1.1 1.1 0 0 0 1.8 0c1-1.3 12.6-15.7 12.6-25.6C28.5 7.4 22.5 1.5 15 1.5Z';
 const SVG = 'http://www.w3.org/2000/svg';
 
+// At fractional zooms the browser can leave hairline gaps between scaled tiles. Drawing each tile 1px larger than its
+// grid cell makes neighbours overlap slightly; the tiles are opaque, so the overlap is invisible as long as they are
+// not blended additively (leaflet.css sets plus-lighter, which the page CSS turns back to normal for this map).
+const SeamlessTileLayer = L.TileLayer.extend({
+    _initTile(tile) {
+        L.TileLayer.prototype._initTile.call(this, tile);
+        const size = this.getTileSize();
+        tile.style.width = `${size.x + 1}px`;
+        tile.style.height = `${size.y + 1}px`;
+    },
+});
+
 const el = document.getElementById('service-map');
 const panel = document.getElementById('map-panel');
 
@@ -54,25 +66,56 @@ const showPlace = (pin) => {
 };
 
 if (el && panel) {
-    // Bohol only: the centre, zoom and bounds come from config/extrack.php through the page.
+    // Bohol only: the bounds, outline and sea colour come from config/extrack.php through the page.
     const settings = JSON.parse(el.dataset.map);
     const bounds = L.latLngBounds(settings.bounds.sw, settings.bounds.ne);
-    const map = L.map(el, { scrollWheelZoom: true, maxBounds: bounds, maxBoundsViscosity: 1.0 }).setView(settings.centre, settings.zoom);
+    el.style.background = settings.sea;
+    const map = L.map(el, { scrollWheelZoom: true, maxBounds: bounds, maxBoundsViscosity: 1.0, zoomSnap: 0.25 })
+        .setView(settings.centre, settings.zoom, { animate: false });
     // Never zoom out wider than the province; recomputed when the map's size changes (phones, rotation).
     // getBoundsZoom() never returns less than the current minZoom, so lift the limit first or it could only ever rise.
-    // setMinZoom() zooms in only if the view is now below the new limit; it never zooms out, so it cannot fight fitBounds.
+    // If the view ends up below the new limit it is zoomed in without animation, so it cannot block a later fit.
     const fitMinZoom = () => {
         map.setMinZoom(0);
-        map.setMinZoom(map.getBoundsZoom(bounds, false));
+        const min = map.getBoundsZoom(bounds, false);
+        if (map.getZoom() < min) map.setZoom(min, { animate: false });
+        map.setMinZoom(min);
     };
-    map.invalidateSize();
+    map.invalidateSize({ animate: false });
     fitMinZoom();
     map.on('resize', fitMinZoom);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    // The opening view is set without animation: Leaflet ignores view changes while a zoom animation runs, so an
+    // animated start could be overtaken by the pins' fit below and leave the view and the mask out of step.
+    map.fitBounds(bounds, { animate: false });
+    new SeamlessTileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 18,
         bounds,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(map);
+
+    // Everything outside the outline is covered by an opaque sea-coloured shape (a world-sized ring with the outline
+    // as its hole), above the tiles and below the pins, so no neighbouring island or tile edge shows.
+    // A canvas renderer is used because a world-sized SVG path is rasterised in pieces and leaves hairline seams. It draws far beyond the visible area so nothing flashes through while dragging.
+    const world = [[-85, -180], [-85, 180], [85, 180], [85, -180]];
+    L.polygon([world, settings.outline], {
+        renderer: L.canvas({ padding: 1 }),
+        stroke: false,
+        fillColor: settings.sea,
+        fillOpacity: 1,
+        interactive: false,
+    }).addTo(map);
+
+    // Fit to the pins, but never while the user's own zoom is animating (the call would be ignored); wait for it to end.
+    let zooming = false;
+    map.on('zoomanim', () => { zooming = true; });
+    map.on('zoomend', () => { zooming = false; });
+    const fitPins = (points) => {
+        if (zooming) {
+            map.once('zoomend', () => fitPins(points));
+            return;
+        }
+        map.fitBounds(L.latLngBounds(points), { paddingTopLeft: [40, 60], paddingBottomRight: [40, 40], maxZoom: 13, animate: false });
+    };
 
     const layer = L.layerGroup().addTo(map);
     const markers = new Map();
@@ -106,7 +149,7 @@ if (el && panel) {
                 markers.set(pin.barangay_id, { marker, pin });
             });
             if (data.length > 0) {
-                map.fitBounds(L.latLngBounds(data.map((pin) => [pin.lat, pin.lng])), { padding: [40, 40], maxZoom: 13 });
+                fitPins(data.map((pin) => [pin.lat, pin.lng]));
             }
         })
         .catch((error) => {

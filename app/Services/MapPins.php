@@ -6,6 +6,7 @@ use App\Enums\ServiceState;
 use App\Models\Barangay;
 use App\Models\Service;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 /**
  * One pin for every barangay that has a published service, with the services listed under it.
@@ -45,6 +46,26 @@ class MapPins
         return collect($pins)
             ->map(fn (array $pin) => $this->pin($pin['barangay'], $pin['services']))
             ->sortBy([['municipality', 'asc'], ['name', 'asc']])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The same pins grouped by municipality, for the text list under the map.
+     * A service held in several barangays of one town is counted once for that town.
+     *
+     * @param  list<array<string, mixed>>  $pins  the result of forFilters(), already in alphabetical order
+     * @return list<array{name: string, service_count: int, places: list<array<string, mixed>>}>
+     */
+    public function byMunicipality(array $pins): array
+    {
+        return collect($pins)
+            ->groupBy('municipality')
+            ->map(fn (Collection $places, string $name) => [
+                'name' => $name,
+                'service_count' => $places->pluck('services')->flatten(1)->unique('id')->count(),
+                'places' => $places->all(),
+            ])
             ->values()
             ->all();
     }

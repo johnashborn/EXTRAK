@@ -58,6 +58,12 @@ class ServicePolicy
         return $user->hasAbility('delete_published') && $service->state === ServiceState::Published;
     }
 
+    /** Reports are made from published records only; a draft has nothing final to report. */
+    public function export(User $user, Service $service): bool
+    {
+        return $service->state === ServiceState::Published && $user->hasAbility('view_published');
+    }
+
     private function ownCampus(User $user, Service $service): bool
     {
         return $user->campus_id !== null && (int) $user->campus_id === (int) $service->campus_id;
