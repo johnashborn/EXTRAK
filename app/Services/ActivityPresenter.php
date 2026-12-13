@@ -106,7 +106,7 @@ class ActivityPresenter
             'document_removed' => 'Removed '.$this->kind($c).($c['original_name'] ?? null ? ": {$c['original_name']}." : '.'),
             'document_viewed' => 'Opened the file.',
             'document_downloaded' => 'Downloaded the file.',
-            'user_invited' => 'Invited as '.(Role::tryFrom((string) ($c['role'] ?? ''))?->label() ?? 'a user').'.',
+            'user_invited' => 'Invited as '.$this->roleLabel($c['role'] ?? null).'.',
             'user_updated' => $c === [] ? 'Saved with no changes.' : 'Changed '.$this->fieldList(array_keys($c)).'.',
             'president_changed' => 'Made University President'.($c['from'] ?? [] ? ' (handed over from '.implode(', ', (array) $c['from']).')' : '').'.',
             'user_deactivated' => 'Can no longer sign in.',
@@ -117,6 +117,14 @@ class ActivityPresenter
             'reference_shown' => "Showed the {$thing} again.",
             default => Str::ucfirst(str_replace('_', ' ', $entry->action)).'.',
         };
+    }
+
+    /** The role's label. Old log rows say `campus_uploader`, which became the Extension Director. */
+    private function roleLabel(mixed $role): string
+    {
+        $role = $role === 'campus_uploader' ? Role::ExtensionDirector->value : (string) $role;
+
+        return Role::tryFrom($role)?->label() ?? 'a user';
     }
 
     /**

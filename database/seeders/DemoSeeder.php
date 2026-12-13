@@ -32,8 +32,8 @@ class DemoSeeder extends Seeder
 {
     public const PASSWORD = 'password';
 
-    /** Names come from the defense prototype's people. */
-    private const BALILIHAN_UPLOADER = 'Sir Marc Olaguir';
+    /** Names come from the defense prototype's people. Sir Marc is the Extension Director of Balilihan. */
+    private const BALILIHAN_EXTENSION_DIRECTOR = 'Sir Marc Olaguir';
 
     private const BALILIHAN_DIRECTOR = 'Mrs. Marietta Macalolot';
 
@@ -41,7 +41,7 @@ class DemoSeeder extends Seeder
 
     public function run(ServiceCodeAssigner $codes): void
     {
-        $uploaders = $this->users();
+        [$directors, $uploaders] = $this->users();
         $services = require __DIR__.'/data/demo_services.php';
 
         // Oldest first, so each campus's codes run in date order.
@@ -54,12 +54,19 @@ class DemoSeeder extends Seeder
                 continue;
             }
 
-            $this->createService($row, $campus, $uploaders[$campus->name], $codes);
+            // The encoder is the uploader of the record's department; a campus without one falls back to its Extension Director.
+            $encoder = $uploaders[$campus->name][$row['department']] ?? $directors[$campus->name];
+
+            $this->createService($row, $campus, $encoder, $codes);
         }
     }
 
     /**
-     * @return array<string, User> The Campus Uploader of each campus, by campus name.
+     * Every campus gets an Extension Director. Every department of Balilihan gets a Department Uploader, and so does
+     * each department of another campus that has demo records (or its first department, so no campus is left without).
+     *
+     * @return array{0: array<string, User>, 1: array<string, array<string, User>>} The Extension Director of each campus
+     *                                                                              by campus name, and the Department Uploaders by campus name, then department code.
      */
     private function users(): array
     {
@@ -71,16 +78,33 @@ class DemoSeeder extends Seeder
         $balilihan = Campus::where('name', 'Balilihan')->firstOrFail();
         $this->user('cd.balilihan@extrack.test', self::BALILIHAN_DIRECTOR, Role::CampusDirector, $balilihan);
 
+        $withRecords = collect(require __DIR__.'/data/demo_services.php')->groupBy('campus')->map(fn ($rows) => $rows->pluck('department')->unique()->all());
+
+        $directors = [];
         $uploaders = [];
         foreach (Campus::orderBy('id')->get() as $campus) {
-            $name = $campus->name === 'Balilihan' ? self::BALILIHAN_UPLOADER : "Extension Director of {$campus->name} Campus";
-            $uploaders[$campus->name] = $this->user('uploader.'.strtolower($campus->name).'@extrack.test', $name, Role::CampusUploader, $campus);
+            $slug = strtolower($campus->name);
+            $name = $campus->name === 'Balilihan' ? self::BALILIHAN_EXTENSION_DIRECTOR : "Extension Director of {$campus->name} Campus";
+            $directors[$campus->name] = $this->user("extension.{$slug}@extrack.test", $name, Role::ExtensionDirector, $campus);
+
+            $departments = Department::where('campus_id', $campus->id)->where('is_hidden', false)->orderBy('code')->get();
+            $wanted = $campus->name === 'Balilihan' ? $departments : $departments->whereIn('code', $withRecords->get($campus->name, []));
+
+            foreach ($wanted->isEmpty() ? $departments->take(1) : $wanted as $department) {
+                $uploaders[$campus->name][$department->code] = $this->user(
+                    'uploader.'.$slug.'.'.strtolower($department->code).'@extrack.test',
+                    "{$department->code} Uploader, {$campus->name}",
+                    Role::DepartmentUploader,
+                    $campus,
+                    $department,
+                );
+            }
         }
 
-        return $uploaders;
+        return [$directors, $uploaders];
     }
 
-    private function user(string $email, string $name, Role $role, ?Campus $campus): User
+    private function user(string $email, string $name, Role $role, ?Campus $campus, ?Department $department = null): User
     {
         // Existing accounts are never changed, so a re-seed cannot reactivate someone or reset a password.
         return User::firstOrCreate(['email' => $email], [
@@ -88,6 +112,7 @@ class DemoSeeder extends Seeder
             'password' => self::PASSWORD,
             'role' => $role,
             'campus_id' => $campus?->id,
+            'department_id' => $department?->id,
             'is_active' => true,
             'auth_provider' => 'local',
         ]);

@@ -4,9 +4,10 @@ PARA NIMO NI LUKE HAHAHHAHAHAHAHAH
 
 EXTRACK is the BISU repository of completed extension services. Each campus records the extension work it has finished (what was done, where, when, for whom and at what cost) and attaches the accomplishment report and photos. Nothing is requested or approved here; a record is saved as a draft and then published.
 
-Three roles use it:
+Four roles use it:
 
-- **Campus Uploader**: adds, edits and publishes the records of their own campus, and keeps their own drafts. Drafts are private to the campus.
+- **Extension Director**: adds, edits and publishes the records of any department of their own campus, and sees all of the campus's drafts. Drafts are private to the campus.
+- **Department Uploader**: adds, edits and publishes records for their own department (college) only, and sees only that department's drafts. Set by the University President on the Users page.
 - **Campus Director**: views the published records and the dashboard of their own campus.
 - **University President**: views every campus, deletes a published record with a reason, manages users and reference data, and reads the activity log.
 
@@ -112,15 +113,24 @@ Click **Sign in** on the landing page. With `APP_DEMO=true`, the login page list
 | Role | Name | Email |
 |---|---|---|
 | University President | Mr. Anthony M. Penaso | `president@extrack.test` |
-| Campus Uploader, Balilihan | Sir Marc Olaguir | `uploader.balilihan@extrack.test` |
+| Extension Director, Balilihan | Sir Marc Olaguir | `extension.balilihan@extrack.test` |
+| Department Uploader, Balilihan, CCIS | CCIS Uploader, Balilihan | `uploader.balilihan.ccis@extrack.test` |
+| Department Uploader, Balilihan, CTAS | CTAS Uploader, Balilihan | `uploader.balilihan.ctas@extrack.test` |
+| Department Uploader, Balilihan, CCJ | CCJ Uploader, Balilihan | `uploader.balilihan.ccj@extrack.test` |
 | Campus Director, Balilihan | Mrs. Marietta Macalolot | `cd.balilihan@extrack.test` |
-| Campus Uploader, Main | Extension Director of Main Campus | `uploader.main@extrack.test` |
-| Campus Uploader, Bilar | Extension Director of Bilar Campus | `uploader.bilar@extrack.test` |
-| Campus Uploader, Calape | Extension Director of Calape Campus | `uploader.calape@extrack.test` |
-| Campus Uploader, Candijay | Extension Director of Candijay Campus | `uploader.candijay@extrack.test` |
-| Campus Uploader, Clarin | Extension Director of Clarin Campus | `uploader.clarin@extrack.test` |
+| Extension Director, Main | Extension Director of Main Campus | `extension.main@extrack.test` |
+| Department Uploader, Main, CAS | CAS Uploader, Main | `uploader.main.cas@extrack.test` |
+| Extension Director, Bilar | Extension Director of Bilar Campus | `extension.bilar@extrack.test` |
+| Department Uploader, Bilar, CTAS | CTAS Uploader, Bilar | `uploader.bilar.ctas@extrack.test` |
+| Extension Director, Calape | Extension Director of Calape Campus | `extension.calape@extrack.test` |
+| Department Uploader, Calape, CF | CF Uploader, Calape | `uploader.calape.cf@extrack.test` |
+| Department Uploader, Calape, CTAS | CTAS Uploader, Calape | `uploader.calape.ctas@extrack.test` |
+| Extension Director, Candijay | Extension Director of Candijay Campus | `extension.candijay@extrack.test` |
+| Department Uploader, Candijay, CFMS | CFMS Uploader, Candijay | `uploader.candijay.cfms@extrack.test` |
+| Extension Director, Clarin | Extension Director of Clarin Campus | `extension.clarin@extrack.test` |
+| Department Uploader, Clarin, CSM | CSM Uploader, Clarin | `uploader.clarin.csm@extrack.test` |
 
-All of them use the password `password`. The two drafts belong to the Balilihan uploader and are only visible to that campus.
+All of them use the password `password`. The two drafts belong to the Balilihan CTAS and CCIS uploaders; each draft is visible only to its own department's uploader and to the Balilihan Extension Director.
 
 **Turning the demo buttons off.** Set `APP_DEMO=false` in `.env` (then run `php artisan config:clear`). The login page then shows only the email and password form, and `php artisan db:seed` adds no demo accounts or records (unless `APP_ENV=local`, where the seeder always adds them). The demo accounts that already exist stay in the database, so on a real install, set `APP_ENV=production` and `APP_DEMO=false` before you seed, or switch off the `@extrack.test` users on the Users page.
 
@@ -132,7 +142,7 @@ php artisan extrack:president dr.someone@bisu.edu.ph --name="Dr. Someone"
 
 If the email already has an account, it becomes the President; otherwise `--name` creates and invites the account. Any other President account is switched off. Add `--force` to skip the confirmation question.
 
-**Two things to try.** As the Balilihan uploader, add a record with a report and two photos, save it as a draft, then publish it; it gets the next `BAL-2026-0xx` code. As the President, find it in the repository, open its report, export a report and check the activity log and the map.
+**Two things to try.** As the Balilihan CCIS uploader, add a record with a report and two photos, save it as a draft, then publish it; it gets the next `BAL-2026-0xx` code. As the President, find it in the repository, open its report, export a report and check the activity log and the map.
 
 ---
 

@@ -30,7 +30,7 @@ class PhotoUploadTest extends TestCase
         $this->withoutVite();
 
         $this->setUpReferenceData();
-        $this->uploader = User::factory()->campusUploader($this->balilihan)->create();
+        $this->uploader = User::factory()->extensionDirector($this->balilihan)->create();
     }
 
     /** @return list<UploadedFile> */

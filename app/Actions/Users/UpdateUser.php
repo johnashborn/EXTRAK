@@ -13,25 +13,27 @@ class UpdateUser
     public function __construct(
         private readonly ActivityLogger $log,
         private readonly UserManagerGuard $managers,
-    ) {
-    }
+    ) {}
 
     /**
-     * @param  array{name: string, role: string|Role, campus_id?: int|string|null}  $data
+     * @param  array{name: string, role: string|Role, campus_id?: int|string|null, department_id?: int|string|null}  $data
      */
     public function handle(User $by, User $target, array $data): User
     {
         $role = $data['role'] instanceof Role ? $data['role'] : Role::from($data['role']);
         $campusId = $role === Role::President || empty($data['campus_id']) ? null : (int) $data['campus_id'];
 
-        $accessChanges = $target->role !== $role || $target->campus_id !== $campusId;
+        // Only a Department Uploader has a department.
+        $departmentId = $role === Role::DepartmentUploader && ! empty($data['department_id']) ? (int) $data['department_id'] : null;
+
+        $accessChanges = $target->role !== $role || $target->campus_id !== $campusId || $target->department_id !== $departmentId;
 
         if ($accessChanges) {
             $this->managers->assertAnotherManagerRemains($target, $role, true, 'role');
 
             if ($by->is($target)) {
                 throw ValidationException::withMessages([
-                    'role' => "You can't change your own role or campus.",
+                    'role' => "You can't change your own role, campus or department.",
                 ]);
             }
         }
@@ -39,6 +41,7 @@ class UpdateUser
         $target->name = $data['name'];
         $target->role = $role;
         $target->campus_id = $campusId;
+        $target->department_id = $departmentId;
 
         $changes = [];
         foreach (array_keys($target->getDirty()) as $field) {

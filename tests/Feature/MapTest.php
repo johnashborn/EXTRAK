@@ -49,7 +49,7 @@ class MapTest extends TestCase
         $this->service($barangay, ['title' => 'Hidden deleted'])->delete();
         $draft = $this->service($barangay, ['title' => 'Own campus draft'], published: false, campus: $published->campus);
 
-        $this->actingAs(User::factory()->campusUploader($published->campus)->create());
+        $this->actingAs(User::factory()->extensionDirector($published->campus)->create());
         $ids = collect($this->data()->assertOk()->json('data'))->pluck('services')->flatten(1)->pluck('id')->all();
 
         $this->assertSame([$published->id], $ids);
@@ -165,7 +165,7 @@ class MapTest extends TestCase
         $barangay = $this->barangay($this->town('Bool'), 'Tagbilaran', 9.8, 124.2);
         $campus = Campus::factory()->create();
 
-        $this->actingAs(User::factory()->campusUploader($campus)->create())
+        $this->actingAs(User::factory()->extensionDirector($campus)->create())
             ->get(route('map.index'))->assertOk()->assertSee('No published services match');
 
         $this->service($barangay, campus: $campus);
@@ -211,7 +211,7 @@ class MapTest extends TestCase
         config(['extrack.permissions.view_published' => ['president']]);
         $campus = Campus::factory()->create();
 
-        $this->actingAs(User::factory()->campusUploader($campus)->create());
+        $this->actingAs(User::factory()->extensionDirector($campus)->create());
         $this->get(route('map.index'))->assertForbidden();
         $this->data()->assertForbidden();
 

@@ -66,6 +66,13 @@ class DemoSeederTest extends TestCase
         }
 
         $this->assertSame($published->count(), $published->pluck('code')->unique()->count());
+
+        // A record is encoded and published by the uploader of its department, else by its campus's Extension Director.
+        foreach (Service::withoutGlobalScopes()->with(['encoder', 'department'])->get() as $service) {
+            $uploader = User::where('role', Role::DepartmentUploader->value)->where('department_id', $service->department_id)->first();
+            $this->assertSame($uploader?->id ?? User::where('role', Role::ExtensionDirector->value)->where('campus_id', $service->campus_id)->value('id'), $service->encoded_by);
+            $this->assertSame($service->state === ServiceState::Published ? $service->encoded_by : null, $service->published_by);
+        }
         $this->assertSame(0, ActivityLog::count());
         $this->assertSame(0, DB::table('notifications')->count());
     }
@@ -79,11 +86,25 @@ class DemoSeederTest extends TestCase
         $this->assertTrue(User::where('email', 'cd.balilihan@extrack.test')->where('role', Role::CampusDirector->value)->exists());
 
         foreach (Campus::all() as $campus) {
-            $uploader = User::where('email', 'uploader.'.strtolower($campus->name).'@extrack.test')->first();
-            $this->assertNotNull($uploader, "{$campus->name} has no uploader");
-            $this->assertSame(Role::CampusUploader, $uploader->role);
-            $this->assertSame($campus->id, $uploader->campus_id);
+            $director = User::where('email', 'extension.'.strtolower($campus->name).'@extrack.test')->first();
+            $this->assertNotNull($director, "{$campus->name} has no Extension Director");
+            $this->assertSame(Role::ExtensionDirector, $director->role);
+            $this->assertSame($campus->id, $director->campus_id);
+            $this->assertNull($director->department_id);
+
+            $uploaders = User::where('role', Role::DepartmentUploader->value)->where('campus_id', $campus->id)->get();
+            $this->assertGreaterThanOrEqual(1, $uploaders->count(), "{$campus->name} has no Department Uploader");
+            foreach ($uploaders as $uploader) {
+                $this->assertSame($campus->id, $uploader->department->campus_id);
+                $this->assertSame('uploader.'.strtolower($campus->name).'.'.strtolower($uploader->department->code).'@extrack.test', $uploader->email);
+            }
         }
+
+        // Balilihan has one uploader for each of its departments, and Sir Marc is its Extension Director.
+        $this->assertSame(3, User::where('role', Role::DepartmentUploader->value)->where('campus_id', Campus::where('name', 'Balilihan')->value('id'))->count());
+        $this->assertSame('Sir Marc Olaguir', User::where('email', 'extension.balilihan@extrack.test')->value('name'));
+        $this->assertSame('CCIS Uploader, Balilihan', User::where('email', 'uploader.balilihan.ccis@extrack.test')->value('name'));
+        $this->assertFalse(User::where('email', 'uploader.balilihan@extrack.test')->exists());
 
         $this->assertTrue(Hash::check('password', User::where('email', 'president@extrack.test')->value('password')));
     }

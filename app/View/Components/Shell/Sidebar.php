@@ -50,7 +50,7 @@ class Sidebar extends Component
             ];
         }
 
-        if ($user->hasAbility('create')) {
+        if ($user->hasAbility('create') && $user->canStartRecords()) {
             $this->addService = [
                 'label' => 'Add completed service',
                 'url' => Route::has('services.create') ? route('services.create') : null,
@@ -59,6 +59,9 @@ class Sidebar extends Component
         }
 
         $this->scope = $user->campus ? "{$user->campus->name} Campus" : 'All campuses';
+        if ($department = $user->ownDepartment()) {
+            $this->scope .= " · {$department->code}";
+        }
     }
 
     public function render(): View

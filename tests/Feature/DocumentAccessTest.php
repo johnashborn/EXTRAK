@@ -48,7 +48,7 @@ class DocumentAccessTest extends TestCase
     public function test_other_campus_cannot_open_draft_files(): void
     {
         $document = $this->document($this->campus(), false);
-        $other = User::factory()->campusUploader($this->campus('Calape'))->create();
+        $other = User::factory()->extensionDirector($this->campus('Calape'))->create();
 
         $this->actingAs($other)->get(route('documents.show', $document))->assertForbidden();
         $this->actingAs($other)->get(route('documents.download', $document))->assertForbidden();
@@ -66,12 +66,12 @@ class DocumentAccessTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_own_campus_uploader_opens_own_draft_file(): void
+    public function test_own_campus_extension_director_opens_own_draft_file(): void
     {
         $campus = $this->campus();
         $document = $this->document($campus, false);
 
-        $this->actingAs(User::factory()->campusUploader($campus)->create())
+        $this->actingAs(User::factory()->extensionDirector($campus)->create())
             ->get(route('documents.show', $document))
             ->assertOk();
     }
@@ -81,7 +81,7 @@ class DocumentAccessTest extends TestCase
         $campus = $this->campus();
         $document = $this->document($campus, true);
 
-        foreach ([User::factory()->president(), User::factory()->campusUploader($campus), User::factory()->campusDirector($campus)] as $factory) {
+        foreach ([User::factory()->president(), User::factory()->extensionDirector($campus), User::factory()->campusDirector($campus)] as $factory) {
             $this->actingAs($factory->create())->get(route('documents.show', $document))->assertOk();
         }
     }

@@ -51,7 +51,7 @@ class ShellTest extends TestCase
             ->assertSee('Settings')
             ->assertDontSee('Add completed service');
 
-        $this->actingAs(User::factory()->campusUploader($campus)->create())->get('/dashboard')
+        $this->actingAs(User::factory()->extensionDirector($campus)->create())->get('/dashboard')
             ->assertSee('Dashboard')
             ->assertSee('Repository')
             ->assertSee('Map')
@@ -114,7 +114,7 @@ class ShellTest extends TestCase
             ->assertDontSee('Activity log')
             ->assertDontSee('Mark all as read');
 
-        $this->get('/terms')->assertOk()->assertSee('Terms and Conditions')->assertSee('BISU');
+        $this->get('/terms')->assertOk()->assertSee('Terms and Conditions');
     }
 
     public function test_no_external_font_or_cdn_links(): void

@@ -35,7 +35,7 @@ class ReferenceDataTest extends TestCase
 
     public function test_hidden_category_not_offered_but_kept_on_records(): void
     {
-        $uploader = User::factory()->campusUploader($this->balilihan)->create();
+        $uploader = User::factory()->extensionDirector($this->balilihan)->create();
         $hidden = Category::create(['name' => 'Old Category', 'is_hidden' => true]);
         $service = $this->completeService($this->balilihan, ServiceState::Published, [
             'category_id' => $hidden->id, 'department_id' => $this->baseDepartment()->id,
@@ -58,7 +58,7 @@ class ReferenceDataTest extends TestCase
 
     public function test_hidden_sector_and_barangay_are_kept_but_not_offered_for_new_picks(): void
     {
-        $uploader = User::factory()->campusUploader($this->balilihan)->create();
+        $uploader = User::factory()->extensionDirector($this->balilihan)->create();
         $sector = BeneficiarySector::create(['name' => 'Old Sector', 'is_hidden' => true]);
         $barangay = Barangay::create([
             'psgc_code' => '0701205099', 'municipality_id' => $this->municipality->id, 'name' => 'Old Barangay', 'is_hidden' => true,
@@ -83,7 +83,7 @@ class ReferenceDataTest extends TestCase
     public function test_only_president_manages_reference_data(): void
     {
         foreach ([
-            User::factory()->campusUploader($this->balilihan)->create(),
+            User::factory()->extensionDirector($this->balilihan)->create(),
             User::factory()->campusDirector($this->balilihan)->create(),
         ] as $user) {
             $this->actingAs($user)->get('/settings')->assertForbidden();
@@ -201,7 +201,7 @@ class ReferenceDataTest extends TestCase
     public function test_renamed_campus_keeps_its_code_prefix_and_map_colour(): void
     {
         $this->balilihan->update(['code' => 'BAL']);
-        $uploader = User::factory()->campusUploader($this->balilihan)->create();
+        $uploader = User::factory()->extensionDirector($this->balilihan)->create();
 
         $this->actingAs($this->president)->patch("/settings/campuses/{$this->balilihan->id}", ['name' => 'Balilihan North', 'code' => 'HACK'])
             ->assertSessionHasNoErrors();

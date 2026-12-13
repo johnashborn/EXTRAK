@@ -23,20 +23,20 @@ class PresidentTest extends TestCase
     {
         $president = User::factory()->president()->create();
         $campus = Campus::factory()->create();
-        $uploader = User::factory()->campusUploader($campus)->create();
+        $uploader = User::factory()->extensionDirector($campus)->create();
 
         $this->actingAs($president)->get('/users/create')->assertOk()->assertDontSee('value="president"', false);
         $this->get("/users/{$uploader->id}/edit")->assertOk()->assertDontSee('value="president"', false);
 
         $this->post('/users', ['name' => 'P', 'email' => 'p@example.com', 'role' => 'president'])->assertSessionHasErrors('role');
         $this->put("/users/{$uploader->id}", ['name' => 'X', 'role' => 'president'])->assertSessionHasErrors('role');
-        $this->assertSame(Role::CampusUploader, $uploader->fresh()->role);
+        $this->assertSame(Role::ExtensionDirector, $uploader->fresh()->role);
         $this->assertSame(1, $this->activePresidents());
     }
 
     public function test_president_account_cannot_be_updated_or_toggled_from_the_ui(): void
     {
-        $actor = User::factory()->campusUploader(Campus::factory()->create())->create();
+        $actor = User::factory()->extensionDirector(Campus::factory()->create())->create();
         $president = User::factory()->president()->create(['name' => 'Ana Reyes']);
 
         // Even an account that holds manage_users cannot touch it; the actor here proves the policy, not the role.
@@ -100,10 +100,10 @@ class PresidentTest extends TestCase
         $this->artisan('extrack:president', ['email' => 'nobody@example.test', '--force' => true])->assertFailed();
         $this->assertDatabaseMissing('users', ['email' => 'nobody@example.test']);
 
-        $other = User::factory()->campusUploader(Campus::factory()->create())->create(['email' => 'o@example.test']);
+        $other = User::factory()->extensionDirector(Campus::factory()->create())->create(['email' => 'o@example.test']);
         $this->artisan('extrack:president', ['email' => 'o@example.test'])->expectsConfirmation('Continue?', 'no')->assertFailed();
 
-        $this->assertSame(Role::CampusUploader, $other->fresh()->role);
+        $this->assertSame(Role::ExtensionDirector, $other->fresh()->role);
         $this->assertTrue($old->fresh()->is_active);
         $this->assertSame(1, $this->activePresidents());
     }

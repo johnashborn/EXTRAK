@@ -140,11 +140,11 @@ class ExportTest extends TestCase
         $this->published($calape);
         $director = User::factory()->campusDirector($bilar)->create(['name' => 'Dr Dolores Director']);
         User::factory()->president()->create(['name' => 'Dr Pablo President']);
-        $uploader = User::factory()->campusUploader($bilar)->create(['name' => 'Ula Uploader']);
+        $uploader = User::factory()->extensionDirector($bilar)->create(['name' => 'Ula Uploader']);
 
         // A campus filter: prepared by the uploader, noted by that campus's director, approved by the president.
         $this->actingAs($uploader)->get(route('exports.consolidated', ['campus_id' => $bilar->id]))
-            ->assertSeeInOrder(['Prepared by', 'Ula Uploader', 'Campus Uploader', 'Noted by', 'Dr Dolores Director', 'Approved by', 'Dr Pablo President']);
+            ->assertSeeInOrder(['Prepared by', 'Ula Uploader', 'Extension Director', 'Noted by', 'Dr Dolores Director', 'Approved by', 'Dr Pablo President']);
 
         // Several campuses: no Noted by line.
         $this->get(route('exports.consolidated'))
@@ -170,7 +170,7 @@ class ExportTest extends TestCase
         config(['extrack.role_labels.president' => 'Head of University']);
         $this->published($this->campus('Bilar'));
 
-        $this->actingAs(User::factory()->campusUploader(Campus::first())->create())
+        $this->actingAs(User::factory()->extensionDirector(Campus::first())->create())
             ->get(route('exports.consolidated'))
             ->assertSee('Head of University');
     }
@@ -254,7 +254,7 @@ class ExportTest extends TestCase
     public function test_service_export_denied_for_hidden_draft(): void
     {
         $draft = Service::factory()->for($this->campus('Calape'))->create(['title' => 'Secret draft']);
-        $uploader = User::factory()->campusUploader($this->campus('Bilar'))->create();
+        $uploader = User::factory()->extensionDirector($this->campus('Bilar'))->create();
 
         $this->actingAs($uploader)->get(route('exports.service', $draft))->assertNotFound();
         $this->get(route('exports.service.csv', $draft))->assertNotFound();
@@ -265,7 +265,7 @@ class ExportTest extends TestCase
         $bilar = $this->campus('Bilar');
         $draft = Service::factory()->for($bilar)->create(['title' => 'My draft']);
 
-        $this->actingAs(User::factory()->campusUploader($bilar)->create())
+        $this->actingAs(User::factory()->extensionDirector($bilar)->create())
             ->get(route('exports.service', $draft))->assertForbidden();
         $this->get(route('exports.service.csv', $draft))->assertForbidden();
     }
@@ -295,7 +295,7 @@ class ExportTest extends TestCase
         $carmen = $this->municipality();
         $barangay = $this->barangay($carmen, 'Poblacion');
         $sector = BeneficiarySector::create(['name' => 'Farmers', 'position' => 1]);
-        $publisher = User::factory()->campusUploader($bilar)->create(['name' => 'Ula Uploader']);
+        $publisher = User::factory()->extensionDirector($bilar)->create(['name' => 'Ula Uploader']);
         User::factory()->campusDirector($bilar)->create(['name' => 'Dr Dolores Director']);
         User::factory()->president()->create(['name' => 'Dr Pablo President']);
         $service = $this->published($bilar, [
@@ -321,7 +321,7 @@ class ExportTest extends TestCase
             ->assertSee('We taught composting.')
             ->assertSee('Sample layout')
             ->assertDontSee('Planned')
-            ->assertSeeInOrder(['Prepared by', 'Ula Uploader', 'Campus Uploader', 'Noted by', 'Dr Dolores Director', 'Approved by', 'Dr Pablo President']);
+            ->assertSeeInOrder(['Prepared by', 'Ula Uploader', 'Extension Director', 'Noted by', 'Dr Dolores Director', 'Approved by', 'Dr Pablo President']);
     }
 
     public function test_service_report_shows_the_role_when_nobody_holds_it(): void
@@ -368,7 +368,7 @@ class ExportTest extends TestCase
         $bilar = $this->campus('Bilar');
         $published = $this->published($bilar, ['title' => 'Public one']);
         $draft = Service::factory()->for($bilar)->create(['title' => 'Draft one']);
-        $uploader = User::factory()->campusUploader($bilar)->create();
+        $uploader = User::factory()->extensionDirector($bilar)->create();
 
         $this->actingAs($uploader)->get(route('services.index', ['campus_id' => $bilar->id, 'sort' => 'title']))
             ->assertSee(e(route('exports.consolidated', ['campus_id' => $bilar->id, 'sort' => 'title'])), false)
@@ -445,7 +445,7 @@ class ExportTest extends TestCase
         $service = $this->published($bilar, ['code' => 'BIL-2026-011']);
         User::factory()->campusDirector($bilar)->inactive()->create(['name' => 'Gone Director']);
         User::factory()->president()->inactive()->create(['name' => 'Gone President']);
-        $uploader = User::factory()->campusUploader($bilar)->create();
+        $uploader = User::factory()->extensionDirector($bilar)->create();
 
         $this->actingAs($uploader);
         foreach ([route('exports.service', $service), route('exports.consolidated', ['campus_id' => $bilar->id])] as $url) {

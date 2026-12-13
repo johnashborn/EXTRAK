@@ -63,7 +63,7 @@ class ServiceController extends Controller
     {
         Gate::authorize('create', Service::class);
 
-        $service = new Service(['campus_id' => $request->user()->campus_id, 'state' => ServiceState::Draft]);
+        $service = Service::newDraftFor($request->user());
 
         return view('services.form', $this->formData($service));
     }

@@ -124,7 +124,7 @@ trait ServiceFixtures
     /** A record with every field filled and a report document, in the given state. */
     protected function completeService(Campus $campus, ServiceState $state = ServiceState::Draft, array $overrides = []): Service
     {
-        $encoder = User::factory()->campusUploader($campus)->create();
+        $encoder = User::factory()->extensionDirector($campus)->create();
 
         $service = Service::factory()->for($campus)->create(array_merge([
             'title' => 'Mushroom growing for farmers',

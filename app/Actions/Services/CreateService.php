@@ -11,15 +11,15 @@ use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\ReportReading\ReportReader;
 use App\Services\ServiceCodeAssigner;
-use Illuminate\Http\UploadedFile;
 use Carbon\CarbonInterface;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use LogicException;
 use Throwable;
 
 /**
- * Saves a new record as a draft of the uploader's own campus, with its report and supporting files.
+ * Saves a new record as a draft of the uploader's own campus (and own department, for a Department Uploader), with its report and supporting files.
  */
 class CreateService
 {
@@ -28,8 +28,7 @@ class CreateService
         private readonly ActivityLogger $log,
         private readonly ReportReader $reader,
         private readonly ServiceCodeAssigner $codes,
-    ) {
-    }
+    ) {}
 
     /**
      * @param  array<string, mixed>  $fields
@@ -50,6 +49,9 @@ class CreateService
                     $service->{$column} = $fields[$column] ?? null;
                 }
                 $service->campus_id = $by->campus_id; // never from the request
+                if ($by->isDepartmentUploader()) {
+                    $service->department_id = $by->department_id; // a Department Uploader adds only to their own department
+                }
                 $service->state = ServiceState::Draft;
                 $service->encoded_by = $by->id;
                 $service->save();

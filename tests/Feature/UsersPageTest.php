@@ -20,7 +20,7 @@ class UsersPageTest extends TestCase
     {
         $campus = Campus::factory()->create();
 
-        $this->actingAs(User::factory()->campusUploader($campus)->create())->get('/users')->assertForbidden();
+        $this->actingAs(User::factory()->extensionDirector($campus)->create())->get('/users')->assertForbidden();
         $this->actingAs(User::factory()->campusDirector($campus)->create())->get('/users')->assertForbidden();
         $this->actingAs(User::factory()->president()->create(['name' => 'Boss']))->get('/users')->assertOk()->assertSee('Boss');
     }
@@ -51,7 +51,7 @@ class UsersPageTest extends TestCase
         // Only reachable outside the UI now (the policy keeps the President out of it), so the actions' own guard is tested directly.
         $campus = Campus::factory()->create();
         $a = User::factory()->president()->create();
-        $outsider = User::factory()->campusUploader($campus)->create();
+        $outsider = User::factory()->extensionDirector($campus)->create();
         $message = 'At least one active user must be able to manage users.';
 
         try {
@@ -89,7 +89,7 @@ class UsersPageTest extends TestCase
     {
         $president = User::factory()->president()->create();
         $campus = Campus::factory()->create();
-        $other = User::factory()->campusUploader($campus)->create();
+        $other = User::factory()->extensionDirector($campus)->create();
 
         $this->actingAs($president)->put("/users/{$other->id}", [
             'name' => 'Renamed', 'role' => 'campus_director', 'campus_id' => $campus->id,

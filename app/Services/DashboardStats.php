@@ -125,13 +125,14 @@ class DashboardStats
     }
 
     /**
-     * The campus's drafts, newest edit first.
+     * The campus's drafts, newest edit first; only one department's when `$departmentId` is given.
      *
      * @return Collection<int, Service>
      */
-    public function drafts(Campus $campus, int $limit = 8): Collection
+    public function drafts(Campus $campus, int $limit = 8, ?int $departmentId = null): Collection
     {
         return Service::where('campus_id', $campus->id)
+            ->when($departmentId, fn (Builder $q) => $q->where('department_id', $departmentId))
             ->where('state', ServiceState::Draft->value)
             ->with('encoder:id,name')
             ->orderByDesc('updated_at')->orderByDesc('id')

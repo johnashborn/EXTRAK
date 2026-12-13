@@ -10,6 +10,13 @@
         @endcan
     </x-slot:actions>
 
+    @if (auth()->user()->isDepartmentUploader() && auth()->user()->ownDepartment() === null)
+        <div class="callout callout-warning" role="status">
+            <x-icon name="alert" />
+            <p>Your account has no department yet. Ask the University President to set it.</p>
+        </div>
+    @endif
+
     @if ($errors->any())
         <div class="callout callout-warning" role="alert">
             <x-icon name="alert" />

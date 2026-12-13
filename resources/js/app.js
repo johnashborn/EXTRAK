@@ -139,6 +139,18 @@ Alpine.data('barangayPicker', ({ municipality = '', selected = [], options = [],
  * Campus and department filters: once a campus is chosen, only its department group is offered, and a department
  * of another campus is cleared. Without JavaScript every group stays listed and the server returns no records for a mismatch.
  */
+function syncDepartmentOptions(root, campus) {
+    const select = root.querySelector('[data-department-select]');
+    if (!select) return null;
+    select.querySelectorAll('optgroup[data-campus]').forEach((group) => {
+        const off = campus !== '' && group.dataset.campus !== campus;
+        group.hidden = off;
+        group.disabled = off;
+    });
+    if (select.selectedOptions[0]?.parentElement.disabled) select.value = '';
+    return select;
+}
+
 Alpine.data('departmentFilter', (campus = '') => ({
     campus: String(campus || ''),
     init() {
@@ -146,14 +158,26 @@ Alpine.data('departmentFilter', (campus = '') => ({
         this.$watch('campus', () => this.sync());
     },
     sync() {
-        const select = this.$el.querySelector('[data-department-select]');
-        if (!select) return;
-        select.querySelectorAll('optgroup[data-campus]').forEach((group) => {
-            const off = this.campus !== '' && group.dataset.campus !== this.campus;
-            group.hidden = off;
-            group.disabled = off;
-        });
-        if (select.selectedOptions[0]?.parentElement.disabled) select.value = '';
+        syncDepartmentOptions(this.$el, this.campus);
+    },
+}));
+
+/**
+ * The invite / edit user form: the department is asked only for a Department Uploader, and only the chosen campus's
+ * departments are offered. A department field that is not in use is disabled so it is not sent (the server refuses one
+ * for any other role). Without JavaScript the field is always shown and left empty.
+ */
+Alpine.data('userForm', (campus = '', role = '') => ({
+    campus: String(campus || ''),
+    role: String(role || ''),
+    init() {
+        this.sync();
+        this.$watch('campus', () => this.sync());
+        this.$watch('role', () => this.sync());
+    },
+    sync() {
+        const select = syncDepartmentOptions(this.$el, this.campus);
+        if (select) select.disabled = this.role !== 'department_uploader';
     },
 }));
 

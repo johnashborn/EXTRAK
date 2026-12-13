@@ -10,6 +10,7 @@ use App\Models\Department;
 use App\Models\Municipality;
 use App\Models\Service;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 
 /**
@@ -112,7 +113,7 @@ class ReportExport
 
         $campusName = $service->campus->name.' Campus';
         $director = $this->activeUser(Role::CampusDirector, $service->campus_id);
-        $signers = [$this->signer('Prepared by', $service->publisher, Role::CampusUploader, $campusName)];
+        $signers = [$this->signer('Prepared by', $service->publisher, Role::ExtensionDirector, $campusName)];
         // Nobody signs twice: skip Noted by when the director is also the person who prepared it.
         if ($director === null || $director->id !== $service->publisher?->id) {
             $signers[] = $this->signer('Noted by', $director, Role::CampusDirector, $campusName);
@@ -251,7 +252,7 @@ class ReportExport
         return $years->first() === $years->last() ? $years->first() : $years->first().' to '.$years->last();
     }
 
-    /** @param  class-string<\Illuminate\Database\Eloquent\Model>  $model */
+    /** @param  class-string<Model>  $model */
     private function name(string $model, mixed $id, string $fallback): string
     {
         return filled($id) ? ($model::find((int) $id)?->name ?? $fallback) : $fallback;
@@ -266,7 +267,7 @@ class ReportExport
         $president = $user->role === Role::President;
 
         if (! $president) {
-            $signers[] = $this->signer('Prepared by', $user, $user->role ?? Role::CampusUploader, $user->campus?->name ? $user->campus->name.' Campus' : null);
+            $signers[] = $this->signer('Prepared by', $user, $user->role ?? Role::ExtensionDirector, $user->campus?->name ? $user->campus->name.' Campus' : null);
         }
         // Noted by is the director of the one campus the report covers; several campuses have no single director.
         // The line is left out only when that director is the person who prepared it.

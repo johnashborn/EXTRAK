@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Enums\Role;
 use App\Models\Campus;
+use App\Models\Department;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -32,7 +33,7 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
-            'role' => Role::CampusUploader,
+            'role' => Role::ExtensionDirector,
             'campus_id' => Campus::factory(),
             'is_active' => true,
             'auth_provider' => 'local',
@@ -51,12 +52,20 @@ class UserFactory extends Factory
 
     public function president(): static
     {
-        return $this->state(fn () => ['role' => Role::President, 'campus_id' => null]);
+        return $this->state(fn () => ['role' => Role::President, 'campus_id' => null, 'department_id' => null]);
     }
 
-    public function campusUploader(Campus $campus): static
+    public function extensionDirector(Campus $campus): static
     {
-        return $this->state(fn () => ['role' => Role::CampusUploader, 'campus_id' => $campus->id]);
+        return $this->state(fn () => ['role' => Role::ExtensionDirector, 'campus_id' => $campus->id, 'department_id' => null]);
+    }
+
+    /** The uploader of one department; the account belongs to that department's campus. */
+    public function departmentUploader(Department $department): static
+    {
+        return $this->state(fn () => [
+            'role' => Role::DepartmentUploader, 'campus_id' => $department->campus_id, 'department_id' => $department->id,
+        ]);
     }
 
     public function campusDirector(Campus $campus): static

@@ -61,7 +61,7 @@ class DashboardTest extends TestCase
         $this->completeService($this->calape, ServiceState::Draft, ['title' => 'Other campus draft']);
         $untitled = $this->completeService($this->balilihan, ServiceState::Draft, ['title' => '']);
 
-        $this->actingAs(User::factory()->campusUploader($this->balilihan)->create())
+        $this->actingAs(User::factory()->extensionDirector($this->balilihan)->create())
             ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('Your drafts')

@@ -66,7 +66,7 @@ class DocumentViewerTest extends TestCase
     public function test_other_campus_draft_is_denied_on_view_and_content(): void
     {
         $document = $this->document($this->campus(), false);
-        $other = User::factory()->campusUploader($this->campus('Calape'))->create();
+        $other = User::factory()->extensionDirector($this->campus('Calape'))->create();
 
         $this->actingAs($other)->get(route('documents.view', $document))->assertForbidden();
         $this->actingAs($other)->get(route('documents.content', $document))->assertForbidden();
@@ -138,7 +138,7 @@ class DocumentViewerTest extends TestCase
         Storage::fake('public');
         $this->withoutVite();
         $this->setUpReferenceData();
-        $uploader = User::factory()->campusUploader($this->balilihan)->create();
+        $uploader = User::factory()->extensionDirector($this->balilihan)->create();
 
         $path = tempnam(sys_get_temp_dir(), 'docx');
         $zip = new \ZipArchive();

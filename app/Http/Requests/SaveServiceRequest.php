@@ -8,6 +8,7 @@ use App\Enums\DocumentKind;
 use App\Enums\ServiceState;
 use App\Models\Service;
 use App\Rules\AllowedFileType;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
@@ -58,11 +59,7 @@ class SaveServiceRequest extends FormRequest
             'title' => [$need('title'), 'string', 'max:255'],
             'description' => [$need('description'), 'string', 'max:5000'],
             'category_id' => [$need('category_id'), 'integer', $this->offered('categories', [$service?->category_id])],
-            // Only a department of the record's own campus; a hidden one only while the record already has it.
-            'department_id' => [$need('department_id'), 'integer', Rule::exists('departments', 'id')->where(
-                fn ($query) => $query->where('campus_id', $this->recordCampusId())
-                    ->where(fn ($visible) => $visible->where('is_hidden', false)->orWhere('id', $service?->department_id ?? 0))
-            )],
+            'department_id' => $this->departmentRules($need('department_id'), $service),
             'municipality_id' => [$need('municipality_id'), 'integer', 'exists:municipalities,id'],
             'barangay_ids' => [$need('barangay_ids'), 'array', ...$this->atLeastOne('barangay_ids', $required)],
             'barangay_ids.*' => [
@@ -223,6 +220,9 @@ class SaveServiceRequest extends FormRequest
         foreach (ServiceFields::COLUMNS as $column) {
             $fields[$column] = $validated[$column] ?? null;
         }
+        if ($this->user()?->isDepartmentUploader()) {
+            $fields['department_id'] = $this->user()->department_id; // always the account's own, whatever was sent
+        }
         foreach (array_keys(ServiceFields::LISTS) as $list) {
             $fields[$list] = ServiceFields::ids($validated[$list] ?? []);
         }
@@ -290,6 +290,28 @@ class SaveServiceRequest extends FormRequest
         );
     }
 
+    /**
+     * A Department Uploader's department is fixed: anything else they send is refused. Everyone else picks a department
+     * of the record's own campus; a hidden one only while the record already has it.
+     *
+     * @return list<mixed>
+     */
+    private function departmentRules(string $need, ?Service $service): array
+    {
+        if ($this->user()?->isDepartmentUploader()) {
+            return ['nullable', 'integer', function (string $attribute, mixed $value, Closure $fail) {
+                if (is_scalar($value) && filled($value) && (string) $value !== (string) $this->user()->department_id) {
+                    $fail('You can only add records for your own department.');
+                }
+            }];
+        }
+
+        return [$need, 'integer', Rule::exists('departments', 'id')->where(
+            fn ($query) => $query->where('campus_id', $this->recordCampusId())
+                ->where(fn ($visible) => $visible->where('is_hidden', false)->orWhere('id', $service?->department_id ?? 0))
+        )];
+    }
+
     /** The campus the record belongs to: its own when editing, the uploader's when adding. */
     private function recordCampusId(): ?int
     {
@@ -299,7 +321,7 @@ class SaveServiceRequest extends FormRequest
     /** A stand-in for the record about to be created, so the publish policy can be asked about it. */
     private function newDraft(): Service
     {
-        return new Service(['campus_id' => $this->user()->campus_id, 'state' => ServiceState::Draft]);
+        return Service::newDraftFor($this->user());
     }
 
     /**

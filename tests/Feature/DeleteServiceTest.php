@@ -24,7 +24,7 @@ class DeleteServiceTest extends TestCase
         $this->actingAs($president)->deleteJson($url, ['reason' => 'short'])->assertStatus(422);
         $this->actingAs($president)->deleteJson($url)->assertStatus(422);
 
-        $this->actingAs(User::factory()->campusUploader($campus)->create())
+        $this->actingAs(User::factory()->extensionDirector($campus)->create())
             ->delete($url, ['reason' => $reason])->assertForbidden();
         $this->assertNotSoftDeleted($service);
 

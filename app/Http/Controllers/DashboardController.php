@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Campus;
+use App\Models\Service;
+use App\Models\User;
 use App\Services\DashboardStats;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Collection;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
@@ -38,7 +41,27 @@ class DashboardController extends Controller
             'campus' => $campus,
             'deptCampus' => $campus,
             'departments' => $stats->byDepartment($year, $campus),
-            'drafts' => $user->hasAbility('view_drafts') ? $stats->drafts($campus) : null,
+            'drafts' => $this->drafts($user, $campus, $stats),
+            // A Department Uploader without a usable department is told so, instead of an empty list.
+            'noDepartment' => $user->isDepartmentUploader() && $user->ownDepartment() === null,
         ]);
+    }
+
+    /**
+     * @return Collection<int, Service>|null
+     */
+    private function drafts(User $user, Campus $campus, DashboardStats $stats): ?Collection
+    {
+        if (! $user->hasAbility('view_drafts')) {
+            return null;
+        }
+
+        if ($user->isDepartmentUploader()) {
+            $department = $user->ownDepartment();
+
+            return $department === null ? collect() : $stats->drafts($campus, departmentId: $department->id);
+        }
+
+        return $stats->drafts($campus);
     }
 }

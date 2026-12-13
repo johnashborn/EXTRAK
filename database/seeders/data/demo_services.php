@@ -173,7 +173,7 @@ return [
         'photos' => ['Coastal cleanup', 'Waste segregation training'],
     ],
 
-    // Drafts of the Balilihan Campus Uploader
+    // Drafts of two Balilihan Department Uploaders (CTAS and CCIS)
     [
         'campus' => 'Balilihan', 'department' => 'CTAS', 'state' => 'draft',
         'title' => 'Water Sanitation and Hygiene Seminar',

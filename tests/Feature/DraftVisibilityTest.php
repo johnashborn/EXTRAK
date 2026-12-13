@@ -13,7 +13,7 @@ class DraftVisibilityTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_drafts_are_seen_only_by_their_campus_uploaders(): void
+    public function test_drafts_are_seen_only_by_their_campus_extension_directors(): void
     {
         $balilihan = Campus::create(['name' => 'Balilihan', 'municipality' => 'Balilihan']);
         $calape = Campus::create(['name' => 'Calape', 'municipality' => 'Calape']);
@@ -22,8 +22,8 @@ class DraftVisibilityTest extends TestCase
         $published = Service::factory()->for($balilihan)->published()->create();
 
         $viewers = [
-            'own uploader' => [User::factory()->campusUploader($balilihan)->create(), true],
-            'other uploader' => [User::factory()->campusUploader($calape)->create(), false],
+            'own extension director' => [User::factory()->extensionDirector($balilihan)->create(), true],
+            'other campus extension director' => [User::factory()->extensionDirector($calape)->create(), false],
             'own director' => [User::factory()->campusDirector($balilihan)->create(), false],
             'president' => [User::factory()->president()->create(), false],
         ];

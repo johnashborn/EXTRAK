@@ -69,7 +69,7 @@ class ActivityPageTest extends TestCase
     public function test_filters_by_user_and_date_range_and_newest_first(): void
     {
         $president = User::factory()->president()->create();
-        $other = User::factory()->campusUploader($this->balilihan)->create();
+        $other = User::factory()->extensionDirector($this->balilihan)->create();
         $old = $this->entry($other, 'created', '2026-01-10 08:00:00');
         $mid = $this->entry($president, 'updated', '2026-02-10 08:00:00');
         $new = $this->entry($other, 'deleted', '2026-03-10 08:00:00');
@@ -94,7 +94,7 @@ class ActivityPageTest extends TestCase
 
     public function test_others_get_403(): void
     {
-        $this->actingAs(User::factory()->campusUploader($this->balilihan)->create())->get('/activity')->assertForbidden();
+        $this->actingAs(User::factory()->extensionDirector($this->balilihan)->create())->get('/activity')->assertForbidden();
         $this->actingAs(User::factory()->campusDirector($this->balilihan)->create())->get('/activity')->assertForbidden();
     }
 }

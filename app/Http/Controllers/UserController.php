@@ -8,6 +8,7 @@ use App\Actions\Users\UpdateUser;
 use App\Http\Requests\InviteUserRequest;
 use App\Http\Requests\UpdateUserRequest;
 use App\Models\Campus;
+use App\Models\Department;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -21,7 +22,7 @@ class UserController extends Controller
         Gate::authorize('viewAny', User::class);
 
         return view('users.index', [
-            'users' => User::with('campus')->orderBy('name')->get(),
+            'users' => User::with(['campus', 'department'])->orderBy('name')->get(),
         ]);
     }
 
@@ -29,7 +30,7 @@ class UserController extends Controller
     {
         Gate::authorize('create', User::class);
 
-        return view('users.form', ['user' => new User, 'campuses' => Campus::orderBy('name')->get()]);
+        return view('users.form', ['user' => new User, 'campuses' => Campus::orderBy('name')->get(), 'departments' => Department::forFilter()]);
     }
 
     public function store(InviteUserRequest $request, InviteUser $invite): RedirectResponse
@@ -47,7 +48,7 @@ class UserController extends Controller
     {
         Gate::authorize('update', $user);
 
-        return view('users.form', ['user' => $user, 'campuses' => Campus::orderBy('name')->get()]);
+        return view('users.form', ['user' => $user, 'campuses' => Campus::orderBy('name')->get(), 'departments' => Department::forFilter($user->department_id)]);
     }
 
     public function update(UpdateUserRequest $request, User $user, UpdateUser $update): RedirectResponse

@@ -37,7 +37,7 @@ class SaveServiceTest extends TestCase
         $this->withoutVite();
 
         $this->setUpReferenceData();
-        $this->uploader = User::factory()->campusUploader($this->balilihan)->create();
+        $this->uploader = User::factory()->extensionDirector($this->balilihan)->create();
     }
 
     /** The code the config would build for a campus, year and sequence number. */

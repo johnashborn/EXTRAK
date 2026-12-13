@@ -1,7 +1,7 @@
 <x-layouts.app title="Users" :breadcrumbs="[
     ['label' => 'Users', 'url' => null],
 ]">
-    <x-slot:lead>Invite people, set their role and campus, and deactivate accounts that are no longer used.</x-slot:lead>
+    <x-slot:lead>Invite people, set their role, campus and department, and deactivate accounts that are no longer used.</x-slot:lead>
     <x-slot:actions>
         <a class="btn btn-primary" href="{{ route('users.create') }}"><x-icon name="mail" /> Invite a user</a>
     </x-slot:actions>
@@ -58,7 +58,7 @@
                             <span class="cell-secondary">{{ $row->email }}</span>
                         </td>
                         <td>{{ $row->role->label() }}</td>
-                        <td>{{ $row->campus?->name ?? 'All campuses' }}</td>
+                        <td>{{ $row->campus?->name ?? 'All campuses' }}@if ($row->department) · {{ $row->department->code }}@endif</td>
                         <td>
                             @if (! $row->is_active)
                                 <span class="chip chip-neutral">Deactivated</span>

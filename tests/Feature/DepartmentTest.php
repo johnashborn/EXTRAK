@@ -30,7 +30,7 @@ class DepartmentTest extends TestCase
         $this->withoutVite();
 
         $this->setUpReferenceData();
-        $this->uploader = User::factory()->campusUploader($this->balilihan)->create();
+        $this->uploader = User::factory()->extensionDirector($this->balilihan)->create();
     }
 
     private function department(Campus $campus, string $code, array $attributes = []): Department

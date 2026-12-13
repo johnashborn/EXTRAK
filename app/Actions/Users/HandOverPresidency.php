@@ -49,7 +49,7 @@ class HandOverPresidency
                     'name' => (string) $name, 'email' => $email, 'role' => Role::President,
                 ]);
             } else {
-                $user->forceFill(['role' => Role::President, 'campus_id' => null, 'is_active' => true])->save();
+                $user->forceFill(['role' => Role::President, 'campus_id' => null, 'department_id' => null, 'is_active' => true])->save();
             }
 
             $others = $this->toSwitchOff($user);

@@ -38,7 +38,7 @@ class RepositoryTest extends TestCase
         $deleted = $this->published(['title' => 'Deleted thing'], $campus);
         $deleted->delete();
 
-        $this->actingAs(User::factory()->campusUploader($campus)->create())
+        $this->actingAs(User::factory()->extensionDirector($campus)->create())
             ->get(route('services.index'))
             ->assertOk()
             ->assertSee('Published thing')
@@ -52,7 +52,7 @@ class RepositoryTest extends TestCase
         $this->published(['title' => 'Published thing'], $campus);
 
         // app.js swaps these parts in place; the form still submits normally when JavaScript is off.
-        $this->actingAs(User::factory()->campusUploader($campus)->create())
+        $this->actingAs(User::factory()->extensionDirector($campus)->create())
             ->get(route('services.index', ['q' => 'Published']))
             ->assertOk()
             ->assertSee('x-data="liveFilters"', false)
@@ -148,7 +148,7 @@ class RepositoryTest extends TestCase
     public function test_record_page_shows_history_and_documents(): void
     {
         $campus = $this->campus();
-        $uploader = User::factory()->campusUploader($campus)->create(['name' => 'Una Uploader']);
+        $uploader = User::factory()->extensionDirector($campus)->create(['name' => 'Una Uploader']);
         $service = $this->published(['title' => 'History subject', 'encoded_by' => $uploader->id, 'published_by' => $uploader->id], $campus);
         $document = Document::factory()->for($service)->create(['original_name' => 'attendance.pdf', 'kind' => 'attendance', 'copy_type' => 'scanned']);
         ActivityLog::create([
@@ -177,14 +177,14 @@ class RepositoryTest extends TestCase
         $this->actingAs(User::factory()->president()->create())->get(route('services.show', $service))
             ->assertSee('Delete')->assertDontSee('Edit');
 
-        $this->actingAs(User::factory()->campusUploader($campus)->create())->get(route('services.show', $service))
+        $this->actingAs(User::factory()->extensionDirector($campus)->create())->get(route('services.show', $service))
             ->assertSee('Edit')->assertDontSee('Delete');
     }
 
     public function test_other_campus_draft_is_not_listed_or_reachable(): void
     {
         $draft = Service::factory()->for($this->campus('Other'))->create(['title' => 'Secret draft', 'state' => ServiceState::Draft]);
-        $user = User::factory()->campusUploader($this->campus('Mine'))->create();
+        $user = User::factory()->extensionDirector($this->campus('Mine'))->create();
 
         $this->actingAs($user)->get(route('services.index'))->assertDontSee('Secret draft');
         $this->actingAs($user)->get(route('services.show', $draft))->assertNotFound();

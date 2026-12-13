@@ -93,4 +93,14 @@ class Service extends Model
     {
         return $this->belongsTo(User::class, 'published_by');
     }
+
+    /** A stand-in for the record this user is about to add, so policies can be asked about it (add form, publish check). */
+    public static function newDraftFor(User $user): self
+    {
+        return new self([
+            'campus_id' => $user->campus_id,
+            'department_id' => $user->isDepartmentUploader() ? $user->department_id : null,
+            'state' => ServiceState::Draft,
+        ]);
+    }
 }

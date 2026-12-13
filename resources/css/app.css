@@ -820,6 +820,7 @@ dialog.modal::backdrop { background: rgba(28, 0, 56, 0.45); }
 .view-only-note { display: inline-flex; align-items: center; gap: var(--space-1); margin-left: var(--space-2); padding: 2px var(--space-2); border-radius: var(--radius-sm); background: var(--surface-muted); border: 1px solid var(--line); font-size: var(--text-xs); color: var(--ink-muted); }
 
 .field .label { font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--ink); }
+.field-fixed { padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-muted); font-size: var(--text-base); color: var(--ink); }
 .picker { display: flex; flex-direction: column; gap: var(--space-2); }
 .picker-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); min-height: 28px; }
 .picker-count { margin-right: var(--space-1); font-size: var(--text-xs); font-weight: var(--weight-semibold); color: var(--ink-muted); }

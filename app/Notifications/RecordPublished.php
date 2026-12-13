@@ -9,14 +9,15 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Notifications\Notification;
 
 /**
- * Tells the President and the campus's Director that a record was published.
+ * Tells the President, the campus's Director and the campus's Extension Directors that a record was published.
  */
 class RecordPublished extends Notification
 {
     public function __construct(private readonly Service $service) {}
 
     /**
-     * The President and the Director of the record's campus, when active.
+     * The President, and the Campus Director and Extension Directors of the record's campus, when active.
+     * Whoever published it is not told about their own action.
      *
      * @return Collection<int, User>
      */
@@ -24,7 +25,8 @@ class RecordPublished extends Notification
     {
         return User::where('is_active', true)
             ->where(fn ($q) => $q->where('role', Role::President->value)
-                ->orWhere(fn ($director) => $director->where('role', Role::CampusDirector->value)->where('campus_id', $service->campus_id)))
+                ->orWhere(fn ($own) => $own->whereIn('role', [Role::CampusDirector->value, Role::ExtensionDirector->value])->where('campus_id', $service->campus_id)))
+            ->when($service->published_by, fn ($q, $publisher) => $q->whereKeyNot($publisher))
             ->get();
     }
 

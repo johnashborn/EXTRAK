@@ -6,7 +6,7 @@
     ['label' => $editing ? $user->name : 'Invite', 'url' => null],
 ]">
     <x-slot:lead>
-        {{ $editing ? 'Change the name, role or campus of this account.' : 'EXTRACK makes a one-time invite link for you to send. The account starts when the invitee sets a password.' }}
+        {{ $editing ? 'Change the name, role, campus or department of this account.' : 'EXTRACK makes a one-time invite link for you to send. The account starts when the invitee sets a password.' }}
     </x-slot:lead>
 
     @if ($errors->any())
@@ -20,7 +20,8 @@
         </div>
     @endif
 
-    <form method="POST" action="{{ $editing ? route('users.update', $user) : route('users.store') }}" class="panel form-narrow stack" data-loading-form>
+    <form method="POST" action="{{ $editing ? route('users.update', $user) : route('users.store') }}" class="panel form-narrow stack" data-loading-form
+          x-data="userForm(@js((string) old('campus_id', $user->campus_id)), @js((string) old('role', $user->role?->value ?? \App\Enums\Role::DepartmentUploader->value)))">
         @csrf
         @if ($editing)
             @method('PUT')
@@ -40,21 +41,24 @@
         <div class="field-row">
             <div class="field">
                 <label for="role">Role</label>
-                <select id="role" name="role" required>
-                    @foreach (array_filter(\App\Enums\Role::cases(), fn ($role) => $role !== \App\Enums\Role::President) as $role)
+                <select id="role" name="role" required x-model="role">
+                    @foreach ([\App\Enums\Role::DepartmentUploader, \App\Enums\Role::ExtensionDirector, \App\Enums\Role::CampusDirector] as $role)
                         <option value="{{ $role->value }}" @selected(old('role', $user->role?->value) === $role->value)>{{ $role->label() }}</option>
                     @endforeach
                 </select>
             </div>
             <div class="field">
                 <label for="campus_id">Campus</label>
-                <select id="campus_id" name="campus_id" required>
+                <select id="campus_id" name="campus_id" required x-model="campus">
                     <option value="">Choose a campus</option>
                     @foreach ($campuses as $campus)
                         <option value="{{ $campus->id }}" @selected((string) old('campus_id', $user->campus_id) === (string) $campus->id)>{{ $campus->name }}</option>
                     @endforeach
                 </select>
             </div>
+        </div>
+        <div x-show="role === 'department_uploader'">
+            <x-department-select :departments="$departments" :selected="old('department_id', $user->department_id)" all="Choose a department" />
         </div>
         <div class="form-actions">
             <a class="btn btn-ghost" href="{{ route('users.index') }}">Cancel</a>
