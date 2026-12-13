@@ -552,3 +552,74 @@ Added 2026-12-12 at the user's request (docs/spec.md v0.11, §3.4). People can p
 
   Note anything broken and fix it before calling the task done.
 - [ ] **Step 6: Commit** `feat: demo data and run instructions`.
+
+---
+
+### Task 14: Uploading by department (Department Uploaders)
+
+Added 2026-12-14 at the user's request (docs/spec.md v0.13, §2, §3.2, §6.2, §9). Each department (college) has its own uploader account and can upload only to its own department. The campus-wide uploader is renamed Extension Director; it can still upload for any department of its campus, but seldom does.
+
+**Files:**
+- Create: `database/migrations/2026_12_14_000001_add_department_uploaders.php` (new migration; earlier ones are not edited), `tests/Feature/DepartmentUploaderTest.php`
+- Modify:
+  - `app/Enums/Role.php`, `config/extrack.php` (role labels and permissions)
+  - `app/Models/User.php`, `database/factories/UserFactory.php`
+  - `app/Policies/ServicePolicy.php`, `app/Models/Scopes/HideOtherCampusDrafts.php`
+  - `app/Actions/Services/{CreateService,ServiceFields}.php`, `app/Http/Requests/SaveServiceRequest.php`, `services/_step-details.blade.php`
+  - `app/Notifications/RecordPublished.php`
+  - the Users page: `InviteUserRequest`, `UpdateUserRequest`, `InviteUser`, `UpdateUser`, `users/{form,index}.blade.php`
+  - the sidebar's "Viewing" box, `DashboardStats` / the campus dashboard (drafts list)
+  - `DemoSeeder` plus its data, `README.md` (demo accounts)
+  - every test that uses the old `campusUploader` factory state
+
+**Interfaces:**
+- **Roles:**
+  - `Role::ExtensionDirector = 'extension_director'`, label "Extension Director".
+  - `Role::DepartmentUploader = 'department_uploader'`, label "Department Uploader".
+  - `Role::CampusUploader` is removed.
+  - In `config('extrack.permissions')`, every ability that listed `campus_uploader` now lists both `extension_director` and `department_uploader`. The department limit is applied by policies and scopes, not by the permission list.
+- **Schema:**
+  - `users.department_id`: nullable FK to `departments` (null on delete), indexed. It is set only for Department Uploaders.
+  - The same migration converts existing `role = 'campus_uploader'` rows to `extension_director` through the query builder, with no raw SQL. `down()` reverses both.
+- **Model:** `User::department()` (belongsTo). `User::isDepartmentUploader()` is true for that role. A Department Uploader whose `department_id` is null, or whose department belongs to another campus, has no create or edit rights.
+- **Policy and scope:**
+  - Today's own-campus rule stays for the Extension Director.
+  - For a Department Uploader, create, update, publish, discard and viewing drafts all also require `service.department_id === user.department_id`.
+  - `HideOtherCampusDrafts` shows a Department Uploader only their own department's drafts.
+  - Published records stay readable by everyone with `view_published`, as now.
+  - Everything is enforced on the server; the UI only hides what the server already refuses.
+- **Record form:**
+  - For a Department Uploader the Department field is shown as fixed text ("CCIS · College of Computing and Information Sciences"), not as a select.
+  - The server sets `department_id` from the account. A tampered `department_id` from another department is rejected with "You can only add records for your own department."
+  - Extension Directors keep the select of their campus's departments.
+- **Notifications:** `RecordPublished` also goes to the record campus's active Extension Directors (spec §9). It still goes to the President and the Campus Director, and never to inactive users.
+- **Users page:**
+  - The role picker offers Department Uploader, Extension Director and Campus Director.
+  - Department Uploader requires a department that is visible and belongs to the chosen campus; the error is "Choose a department of this campus." Other roles must not send a department.
+  - The department select is filtered by campus, using the same optgroup and Alpine pattern as `<x-department-select>`.
+  - The users list shows "Balilihan · CCIS" for Department Uploaders.
+  - Changing an account's department or role is written to the activity log through `user_updated`.
+  - Any number of Department Uploaders per department is allowed.
+- **Shell and dashboard:**
+  - The sidebar's "Viewing" box shows "Balilihan · CCIS" for a Department Uploader.
+  - "Your drafts" on the campus dashboard lists only their department's drafts.
+  - Totals and the department breakdown stay campus-wide.
+- **Demo data:**
+  - Each campus gets an Extension Director (`extension.{campus}@extrack.test`).
+  - Each department of Balilihan gets a Department Uploader (`uploader.balilihan.{code}@extrack.test`), and every other campus gets at least one.
+  - Each demo record's encoder is a Department Uploader of its department, where one exists, otherwise the campus's Extension Director.
+  - The README's demo accounts table follows.
+  - Re-seeding stays idempotent and never changes existing users.
+
+- [ ] **Step 1: Write failing tests** in `tests/Feature/DepartmentUploaderTest.php`:
+  - `test_department_uploader_adds_records_only_to_their_department` (the department is forced, and a tampered id is rejected).
+  - `test_department_uploader_cannot_edit_publish_or_discard_another_departments_record` (403).
+  - `test_department_uploader_sees_only_their_departments_drafts` (repository, dashboard and record page).
+  - `test_extension_director_works_on_every_department_of_their_campus`.
+  - `test_publish_notifies_the_campus_extension_director`.
+  - `test_invite_requires_a_department_of_the_chosen_campus_for_department_uploaders_only`.
+  - `test_department_uploader_without_a_valid_department_cannot_add_records`.
+- [ ] **Step 2: Run** `vendor/bin/phpunit --filter=DepartmentUploaderTest` → FAIL.
+- [ ] **Step 3: Implement.** Rename the `campusUploader()` factory state to `extensionDirector()`, add `departmentUploader(Department $d)`, and update the existing tests.
+- [ ] **Step 4: Run** `vendor/bin/phpunit` → all pass; `npm run build` → OK. The controller migrates the dev MySQL (`php artisan migrate`, which converts the existing uploader accounts) and walks the flows in a browser.
+- [ ] **Step 5: Commit** `feat: department uploaders`.

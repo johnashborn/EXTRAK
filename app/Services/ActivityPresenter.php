@@ -101,7 +101,7 @@ class ActivityPresenter
             'updated' => $c === [] ? 'Saved with no changes.' : 'Changed '.$this->fieldList(array_keys($c)).'.',
             'published' => isset($c['code']) ? "Published with reference code {$c['code']}." : 'Published.',
             'discarded' => 'Draft discarded.',
-            'deleted' => 'Deleted'.(filled($c['reason'] ?? null) ? ". Reason: {$c['reason']}" : '').'.',
+            'deleted' => 'Deleted'.(filled($c['reason'] ?? null) ? ". Reason: {$c['reason']}" : '').(preg_match('/[.!?]$/', trim((string) ($c['reason'] ?? ''))) ? '' : '.'),
             'document_added' => 'Added '.$this->kind($c).($c['original_name'] ?? null ? ": {$c['original_name']}." : '.'),
             'document_removed' => 'Removed '.$this->kind($c).($c['original_name'] ?? null ? ": {$c['original_name']}." : '.'),
             'document_viewed' => 'Opened the file.',

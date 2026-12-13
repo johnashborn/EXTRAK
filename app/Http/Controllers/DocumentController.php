@@ -38,7 +38,7 @@ class DocumentController extends Controller
         abort_unless($document->viewerKind(), 404);
         abort_unless(Storage::disk('local')->exists($document->path), 404);
 
-        $logger->log($request->user(), 'document_viewed', $document);
+        $logger->logView($request->user(), $document);
 
         return view('documents.view', [
             'document' => $document,
@@ -67,7 +67,9 @@ class DocumentController extends Controller
         $disk = Storage::disk('local');
         abort_unless($disk->exists($document->path), 404);
 
-        if ($action !== null) {
+        if ($action === 'document_viewed') {
+            $logger->logView($request->user(), $document);
+        } elseif ($action !== null) {
             $logger->log($request->user(), $action, $document);
         }
 

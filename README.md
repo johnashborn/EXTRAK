@@ -1,11 +1,18 @@
-
 PARA NIMO NI LUKE HAHAHHAHAHAHAHAH
 
 # EXTRACK
 
-A prototype for tracking BISU extension services across campuses. The Extension Director submits a request, the Campus Director approves it, and the University President gives final approval. The service is then carried out, reported with photos, and kept in the archive. EXTRACK also flags similar work already done by other campuses.
+EXTRACK is the BISU repository of completed extension services. Each campus records the extension work it has finished (what was done, where, when, for whom and at what cost) and attaches the accomplishment report and photos. Nothing is requested or approved here; a record is saved as a draft and then published.
 
-This guide gets it running on your own computer, step by step. It assumes Windows with Laragon. It takes about 15 minutes the first time.
+Three roles use it:
+
+- **Campus Uploader**: adds, edits and publishes the records of their own campus, and keeps their own drafts. Drafts are private to the campus.
+- **Campus Director**: views the published records and the dashboard of their own campus.
+- **University President**: views every campus, deletes a published record with a reason, manages users and reference data, and reads the activity log.
+
+What it has: a repository list with filters and search, a dashboard per role, a map of published services across Bohol, report exports (PDF and Excel), a department panel per campus, notifications, a reference data page (categories, sectors, departments) and an activity log. Reference codes look like `BAL-2026-001` (campus, year of the start date, running number) and are given when a record is published.
+
+This guide gets it running on your own computer. It assumes Windows with Laragon.
 
 ---
 
@@ -16,20 +23,22 @@ You need these once:
 | What | Why | Where to get it |
 |---|---|---|
 | **Laragon** (Full edition) | Gives you PHP, MySQL and Composer in one install | [laragon.org/download](https://laragon.org/download/) |
+| **Node.js** (20.19 or newer) | Builds the CSS and JavaScript (`npm run build`) | Comes with Laragon Full, or [nodejs.org](https://nodejs.org/) |
 | **Git** | To download the project | Comes with Laragon, or [git-scm.com](https://git-scm.com/) |
 
 Check that Laragon's **PHP is 8.3 or newer**. In Laragon, right-click → **PHP** → **Version**. If it's older, download a newer PHP from [windows.php.net](https://windows.php.net/download/) (the x64 Thread Safe zip). Unzip it into `C:\laragon\bin\php\`, then pick it in that same menu.
 
-The project also needs these PHP extensions: **intl, pdo_mysql, fileinfo, gd, zip**. To turn them on, right-click Laragon → **PHP** → **Extensions** and make sure each is checked.
+The project also needs these PHP extensions: **intl, pdo_mysql, fileinfo, gd, zip**. The demo seeder draws its sample photos with **gd**. To turn them on, right-click Laragon → **PHP** → **Extensions** and make sure each is checked.
 
-**Upload limits.** Records carry reports and photos of up to 20 MB each (the `files.max_mb` setting in `config/extrack.php`), and one save can send several files. PHP's defaults are much lower. In Laragon, open **Menu → PHP → php.ini**, set these two lines, save, then click **Reload** (or **Stop** and **Start All**):
+**Upload limits.** Records carry reports and photos of up to 20 MB each (the `files.max_mb` setting in `config/extrack.php`), up to 15 photos per record, and one save can send several files. PHP's defaults are much lower. In Laragon, open **Menu → PHP → php.ini**, set these lines, save, then click **Reload** (or **Stop** and **Start All**):
 
 ```ini
 upload_max_filesize = 25M
 post_max_size = 200M
+max_file_uploads = 50
 ```
 
-`upload_max_filesize` must be a little above `files.max_mb`, so EXTRACK (not PHP) rejects an oversized file with a clear message. `post_max_size` is the limit for everything sent in one save. If you raise `files.max_mb`, raise both.
+`upload_max_filesize` must be a little above `files.max_mb`, so EXTRACK (not PHP) rejects an oversized file with a clear message. `post_max_size` is the limit for everything sent in one save. If a save is bigger than `post_max_size`, EXTRACK shows "This file is larger than the 20 MB limit" instead of an error page. `max_file_uploads` is the number of files one save can carry (PHP's default is 20). If you raise `files.max_mb`, raise the first two.
 
 > Not on Windows? Any setup with PHP 8.3+, Composer and MySQL (or MariaDB) works. The commands below are the same.
 
@@ -55,122 +64,113 @@ Replace `YOUR-USERNAME` with your GitHub username. If you didn't fork, use `john
 
 ## 3. Set it up
 
-Run these inside the `EXTRAK` folder, one at a time.
+Run these inside the `EXTRAK` folder, in this order.
 
-**3.1 Install the PHP packages.** The first time can take a few minutes.
+**3.1 Start MySQL.** In Laragon, click **Start All**.
 
-```bash
-composer install
-```
-
-**3.2 Create your settings file and app key.**
-
-```bash
-copy .env.example .env
-php artisan key:generate
-```
-
-(On macOS or Linux, use `cp` instead of `copy`.)
-
-**3.3 Start MySQL.** In Laragon, click **Start All**.
-
-**3.4 Create the database.** In Laragon, click **Database**. It opens HeidiSQL; log in with user `root` and no password. Right-click the server on the left → **Create new** → **Database**, and name it `extract`.
-
-Or, from the terminal:
+**3.2 Create the database.** In Laragon, click **Database**. It opens HeidiSQL; log in with user `root` and no password. Right-click the server on the left, choose **Create new**, then **Database**, and name it `extract`. Or from the terminal:
 
 ```bash
 mysql -u root -e "CREATE DATABASE extract"
 ```
 
-> If your MySQL has a password, or you named the database differently, change `DB_DATABASE`, `DB_USERNAME` and `DB_PASSWORD` in the `.env` file.
+If your MySQL has a password, or you named the database differently, change `DB_DATABASE`, `DB_USERNAME` and `DB_PASSWORD` in `.env` (created in step 3.4).
 
-**3.5 Create the tables and the login account.**
+**3.3 Set the php.ini limits.** See "Upload limits" in step 1. Do this before you try uploading files.
+
+**3.4 Install and build.**
 
 ```bash
-php artisan migrate --seed
+composer install
+copy .env.example .env
+php artisan key:generate
+npm install
+npm run build
 ```
 
-This creates every table, fills in the campuses, categories and barangays, and adds one login account (see step 5).
+On macOS or Linux, use `cp` instead of `copy`.
 
----
-
-## 4. Run it
+**3.5 Create the tables and the sample data, then start the site.**
 
 ```bash
+php artisan migrate:fresh --seed
 php artisan serve
 ```
 
-Then open **http://127.0.0.1:8000** in your browser.
+`migrate:fresh` deletes every table before it recreates them, so only use it on a database you can lose. The seed fills in the campuses, departments, categories, sectors and Bohol's municipalities and barangays. Because `.env.example` has `APP_DEMO=true`, it also adds the demo accounts and 17 sample records (15 published, 2 drafts) with placeholder reports and photos. Those files are written under `storage/app/private/documents`.
 
-Keep that terminal open while you use the site. Press `Ctrl + C` to stop it. Next time, you only need **Start All** in Laragon and then `php artisan serve`.
+The app runs on Philippine time (`APP_TIMEZONE=Asia/Manila` in `.env.example`; Manila is also the default if the line is missing), so dates, the year in reference codes and "x minutes ago" follow the campus clock.
 
----
-
-## 5. Log in
-
-Click **Sign in** on the landing page, or go to http://127.0.0.1:8000/admin/login.
-
-| | |
-|---|---|
-| **Email** | `test@example.com` |
-| **Password** | `password` |
-
-Above the form, pick the role you want to see:
-
-- **Extension Director**: writes requests and accomplishment reports for Balilihan Campus.
-- **Extension Assistant**: encodes requests for the Extension Director (same dashboard).
-- **Campus Director**: approves, returns or declines the campus's requests.
-- **President**: gives final approval and sees every campus.
-
-To switch roles, sign out (bottom of the sidebar) and sign in again with another role.
-
-**Sample data.** The first time any dashboard opens, it fills the database with sample requests, reports and notifications, so there's something to look at. Everyone using the same database sees the same data. Changes made in one role show up in the others within a few seconds.
-
-**Walk one request through every role.** This is useful for screenshots:
-
-1. Sign in as **Extension Director** → **New request**. Fill it in and submit it. While you type, EXTRACK checks every campus for similar work.
-2. Sign out, then sign in as **Campus Director** → **Requests**. Open the request and **Approve** it.
-3. Sign out, then sign in as **President**. Open it and give **final approval**.
-4. Back as **Extension Director**, open it and click **Mark as started**. Then write the **accomplishment report** with photos. Submitting the report moves it to the **Archive**.
-
-Every role can filter the archive and click **Export report** to preview a consolidated report of the filtered records, then save it as a PDF or download it for Excel. The report layout is a placeholder until the official format is available. The President can also delete records from the archive.
-
-**Demo controls (hidden by default).** There are testing controls that let one person act out the other roles (buttons like "Campus Director approves") and a **Reset demo data** button that puts the sample data back. They're hidden so the screens are clean for presenting. To turn them on, open `routes/web.php` and change `'demoControls' => false` to `true`. They show up in the sidebar and in each request's details.
+Open **http://127.0.0.1:8000**. Keep the terminal open while you use the site; press `Ctrl + C` to stop it. Next time you only need **Start All** in Laragon and then `php artisan serve`.
 
 ---
 
-## 6. Something went wrong?
+## 4. Sign in
+
+Click **Sign in** on the landing page. With `APP_DEMO=true`, the login page lists a **Sign in as** button for every active account, so you can switch roles without typing. You can also type the email and the password `password`.
+
+| Role | Name | Email |
+|---|---|---|
+| University President | Mr. Anthony M. Penaso | `president@extrack.test` |
+| Campus Uploader, Balilihan | Sir Marc Olaguir | `uploader.balilihan@extrack.test` |
+| Campus Director, Balilihan | Mrs. Marietta Macalolot | `cd.balilihan@extrack.test` |
+| Campus Uploader, Main | Extension Director of Main Campus | `uploader.main@extrack.test` |
+| Campus Uploader, Bilar | Extension Director of Bilar Campus | `uploader.bilar@extrack.test` |
+| Campus Uploader, Calape | Extension Director of Calape Campus | `uploader.calape@extrack.test` |
+| Campus Uploader, Candijay | Extension Director of Candijay Campus | `uploader.candijay@extrack.test` |
+| Campus Uploader, Clarin | Extension Director of Clarin Campus | `uploader.clarin@extrack.test` |
+
+All of them use the password `password`. The two drafts belong to the Balilihan uploader and are only visible to that campus.
+
+**Turning the demo buttons off.** Set `APP_DEMO=false` in `.env` (then run `php artisan config:clear`). The login page then shows only the email and password form, and `php artisan db:seed` adds no demo accounts or records (unless `APP_ENV=local`, where the seeder always adds them). The demo accounts that already exist stay in the database, so on a real install, set `APP_ENV=production` and `APP_DEMO=false` before you seed, or switch off the `@extrack.test` users on the Users page.
+
+**Setting the University President on a real install.** There is only ever one active President. For a real (non-demo) install, set them from the terminal:
+
+```bash
+php artisan extrack:president dr.someone@bisu.edu.ph --name="Dr. Someone"
+```
+
+If the email already has an account, it becomes the President; otherwise `--name` creates and invites the account. Any other President account is switched off. Add `--force` to skip the confirmation question.
+
+**Two things to try.** As the Balilihan uploader, add a record with a report and two photos, save it as a draft, then publish it; it gets the next `BAL-2026-0xx` code. As the President, find it in the repository, open its report, export a report and check the activity log and the map.
+
+---
+
+## 5. Something went wrong?
 
 | What you see | What to do |
 |---|---|
 | `SQLSTATE[HY000] [2002] No connection could be made` | MySQL isn't running. Click **Start All** in Laragon. |
-| `Unknown database 'extract'` | You skipped step 3.4. Create the database, then run `php artisan migrate --seed`. |
+| `Unknown database 'extract'` | You skipped step 3.2. Create the database, then run `php artisan migrate:fresh --seed`. |
 | `composer` is not recognized | Use Laragon's **Terminal**, not the normal Windows one. |
 | `Your requirements could not be resolved` / PHP version error | Your PHP is older than 8.3. See step 1. |
-| `ext-intl` (or another `ext-…`) missing | Turn that extension on in Laragon → PHP → Extensions, then run `composer install` again. |
+| `ext-intl` (or another `ext-...`) missing | Turn that extension on in Laragon, PHP, Extensions, then run `composer install` again. |
 | `No application encryption key` | Run `php artisan key:generate`. |
-| Login says the credentials don't match | Run `php artisan db:seed` to create the account again. |
+| The page is unstyled, or says the Vite manifest is missing | Run `npm install` and `npm run build`. |
+| "This file is larger than the 20 MB limit" for a small file, or an upload fails with no message | The php.ini limits in step 1 are still at their defaults. Set them, reload PHP, and try again. |
+| No "Sign in as" buttons | `APP_DEMO` is not `true` in `.env`, or the config is cached. Run `php artisan config:clear`. |
+| Login says the credentials don't match | The account doesn't exist yet. Run `php artisan migrate:fresh --seed` (this erases the data) or invite the user from the Users page. |
 | Page looks broken or old after pulling changes | Run `composer install`, `php artisan migrate` and `php artisan optimize:clear`, then refresh with `Ctrl + F5`. |
 | Port 8000 is busy | Run `php artisan serve --port=8001` and open http://127.0.0.1:8001. |
 
 ---
 
-## 7. Getting the latest changes
+## 6. Getting the latest changes
 
 If you **cloned** the original repository:
 
 ```bash
 git pull
 composer install
+npm install
+npm run build
 php artisan migrate
 ```
 
-If you **forked** it, first click **Sync fork** on your fork's GitHub page, then run the same three commands.
+If you **forked** it, first click **Sync fork** on your fork's GitHub page, then run the same commands.
 
 ---
 
 ## What it's built with
 
-Laravel 13 · Filament 3 (login) · Blade and Alpine.js (dashboards) · MySQL · Leaflet with OpenStreetMap (maps).
-
-The campus budget allocation feature is built but turned off for now. Requests show their proposed budget as information only.
+Laravel 13, PHP 8.3 or newer, Blade and Alpine.js, Vite, plain CSS, MySQL, and Leaflet with OpenStreetMap for the map.

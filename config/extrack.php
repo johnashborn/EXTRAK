@@ -5,6 +5,9 @@ return [
     'report_reader' => env('EXTRACK_REPORT_READER', 'null'),   // later: 'template'
     'auth_provider' => env('AUTH_PROVIDER', 'local'),          // later: 'zitadel'
     'invite_days' => 7,
+    // Opening the same file again by the same person within this many minutes is not logged again (a record page
+    // loads every photo, so each visit would otherwise add a row per photo). Downloads are always logged.
+    'activity' => ['view_repeat_minutes' => 30],
     // Campus name => code, used once to give the six campuses their stable `code` (migration and seeder). After that the
     // code, not the name, drives reference codes (BAL-2026-001) and map colours, so a campus can be renamed safely.
     'campus_prefixes' => ['Main' => 'MAIN', 'Balilihan' => 'BAL', 'Bilar' => 'BIL', 'Calape' => 'CAL', 'Candijay' => 'CAN', 'Clarin' => 'CLA'],

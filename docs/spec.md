@@ -1,6 +1,6 @@
 # EXTRACK system specification
 
-Status: draft v0.12 (2026-12-13). After the research proposal defense, the panel scaled the system down to a **repository of completed extension services**. After meeting the mentor, the extension directors added four modules: the document repository, campus tracking, departments, and targets with analytics (sections 3.4, 4.1, 6.4 and 6.5). EXTRACK still stores **completed** services only; campus tracking shows each campus's recently completed services and its progress against its target (section 6.4). Anything marked **[Open]** is not final, and section 12 lists those items. Record changes in the [change log](#13-change-log).
+Status: draft v0.13 (2026-12-14). After the research proposal defense, the panel scaled the system down to a **repository of completed extension services**. After meeting the mentor, the extension directors added four modules: the document repository, campus tracking, departments, and targets with analytics (sections 3.4, 4.1, 6.4 and 6.5). EXTRACK still stores **completed** services only; campus tracking shows each campus's recently completed services and its progress against its target (section 6.4). Anything marked **[Open]** is not final, and section 12 lists those items. Record changes in the [change log](#13-change-log).
 
 ## 1. Purpose
 
@@ -70,15 +70,16 @@ Source: *BISU Software and Integration Standardization*, version 1, September 25
 | Role | Scope | Adds and edits records | Views records | Manages the system |
 |---|---|---|---|---|
 | University President (**super admin**, the "university admin") | All campuses | No. Can delete a published record, with a reason | All campuses, every department | Yes: accounts, campuses, departments, categories, barangays, sectors, targets and settings |
-| Campus Uploader | Own campus | Yes, for their own campus | All campuses' published records; own campus's drafts | No |
+| Department Uploader (added 2026-12-14) | Own department of own campus | Yes, for their own department only | All campuses' published records; own department's drafts | No |
+| Extension Director (was Campus Uploader) | Own campus | Yes, for any department of their campus (seldom used) | All campuses' published records; own campus's drafts | No |
 | Campus Director | Own campus | No | All campuses' published records; own campus's tracking page (section 6.4) | No |
 
-- Who uploads at each campus is not decided yet, so the role is named **Campus Uploader** rather than after a position (decided 2026-11-18). Role names are kept in configuration and can be renamed without code changes.
+- Each department (college) has its own uploader: the **Department Uploader**, tied to one campus and one department, adds and edits only that department's records. A department can have more than one Department Uploader account (a co-worker, leave cover or a handover). The campus's **Extension Director** (the role first called Campus Uploader, 2026-11-18) can still add records for any department of the campus, but seldom does (decided 2026-12-14). Role names are kept in configuration and can be renamed without code changes.
 - The separate System Admin role is gone. The University President is the super admin.
 - There is exactly one University President (decided 2026-12-13). The Users page cannot invite, edit, deactivate or reactivate a President; handing the office to someone else is done by IT with a server command (`php artisan extrack:president`), which makes one account President and switches off the old one, and is written to the activity log.
 - **[Open]** Who is the "university admin" that sets targets and tracks campuses? It could be the University President, as above, or a university-level extension office (for example the Director for Extension). In that case it would get its own role with the same view and target rights.
 - **[Open]** Who does the day-to-day account work? If the President delegates it, a staff member (for example in the Extension Office) could get an "Admin" account with the same system rights but no reporting role.
-- A Campus Uploader uploads for every department of their campus and is not tied to one (decided 2026-12-12).
+- Uploading is by department (decided 2026-12-14, replacing the 2026-12-12 rule that one uploader covered the whole campus).
 
 ### 2.1 Accounts
 
@@ -90,7 +91,7 @@ Source: *BISU Software and Integration Standardization*, version 1, September 25
 
 ### 2.2 Campus scoping
 
-- Campus-bound users can add and edit only their own campus's records. This is enforced in queries and policies, not only hidden in the UI.
+- Campus-bound users can add and edit only their own campus's records, and Department Uploaders only their own department's. This is enforced in queries and policies, not only hidden in the UI.
 - **[Open]** Can campus users read other campuses' records (the earlier design showed every campus's completed work on the map so directors could learn from each other), or only their own?
 
 ## 3. Service records
@@ -125,13 +126,13 @@ Draft ─publish─▶ Published ─(super admin)─▶ Deleted (soft, with a re
 
 | State | Meaning | Who can see it |
 |---|---|---|
-| Draft | Being encoded, can be incomplete | The campus's Campus Uploaders |
+| Draft | Being encoded, can be incomplete | The department's Department Uploaders and the campus's Extension Director |
 | Published | In the repository, counted in dashboards and reports | Everyone allowed to view the campus (section 2.2) |
 | Deleted | Hidden from the repository, kept in the database with who deleted it and why | Super admin |
 
-- Campus Uploaders publish their campus's records. **[Open]** whether someone else at the campus should publish instead, once it is decided who uploads.
+- Department Uploaders publish their department's records; the Extension Director can publish any of the campus's records.
 - **[Open]** Does a published record need the Campus Director's confirmation first? The panel removed approvals, so the current design says no.
-- Editing a published record is allowed for its campus's Campus Uploaders and is written to the activity log (section 9). **[Open]** whether records lock after a period, such as the end of the reporting year.
+- Editing a published record is allowed for its department's Department Uploaders and its campus's Extension Director, and is written to the activity log (section 9). **[Open]** whether records lock after a period, such as the end of the reporting year.
 
 ### 3.3 Past reports
 
@@ -144,9 +145,9 @@ Each campus has departments (colleges), for example CCIS (College of Computing a
 - **List:** the super admin keeps each campus's departments in Reference data, with a short code (CCIS) and the full name. A department can be hidden when it closes. Hidden departments stay on old records but no longer appear in the form.
 - **On the form:** the uploader picks the department from their own campus's list. The field is required before publishing.
 - **Viewing:** in the repository, on the map, in campus tracking (section 6.4) and in the analytics (section 6.5), the university admin picks a campus, then one of its departments, and sees that department's services.
-- **Who sees it:** everyone who can view published records can filter by department. The President picks a campus, then a department. Campus Uploaders and Campus Directors also see their own campus's breakdown by department on their dashboard (decided 2026-12-12).
+- **Who sees it:** everyone who can view published records can filter by department. The President picks a campus, then a department. Extension Directors, Department Uploaders and Campus Directors also see their own campus's breakdown by department on their dashboard (decided 2026-12-12).
 - **One department per service** (decided 2026-12-12). Allowing several would need a list instead of a single field.
-- **Records published before departments existed** show as "Unassigned". The next time a Campus Uploader edits one, the form asks for its department (decided 2026-12-12).
+- **Records published before departments existed** show as "Unassigned". The next time the Extension Director edits one, the form asks for its department (decided 2026-12-12).
 - **Departments by campus** (given by the user, 2026-12-12):
 
 | Campus | Departments |
@@ -202,10 +203,10 @@ The extension directors describe EXTRACK as "a repository for documents needed f
 
 7. **Added 2026-12-09:** the university target for the year and each campus's progress against its share (section 6.5), linking to each campus's tracking page (section 6.4)
 
-### 6.2 Campus Uploader
+### 6.2 Extension Director and Department Uploader
 
 1. "Add completed service" button
-2. Drafts not yet published
+2. Drafts not yet published (a Department Uploader sees only their department's)
 3. Campus totals for the year: services, people reached, barangays, amount spent
 4. Recently published records from the campus
 5. Campus coverage map
@@ -274,7 +275,7 @@ A map of Bohol with a pin for every barangay that has a published service. Pins 
 ## 9. Activity log and notifications
 
 - **Activity log:** every create, publish, edit, delete, file upload, file replacement and file download, with who, when and what changed. The super admin can view it.
-- **Notifications (in-app):** a record is published (to the President, and to the campus's Campus Director). No notification is sent for account changes: the only person who could receive it is the one President (decided 2026-12-13). A new account gets its invite link from the Users page. **[Open]** whether email is sent for anything besides the invite.
+- **Notifications (in-app):** a record is published (to the President, the campus's Campus Director and the campus's Extension Director; added 2026-12-14). No notification is sent for account changes: the only person who could receive it is the one President (decided 2026-12-13). A new account gets its invite link from the Users page. **[Open]** whether email is sent for anything besides the invite.
 
 ## 10. Data model (v2)
 
@@ -285,8 +286,9 @@ municipalities      id, name
 barangays           id, municipality_id, name, latitude, longitude
 categories          id, name
 sectors             id, name
-users               id, name, email, password, role (president | campus_uploader | campus_director),
-                    campus_id (null for the President), is_active, last_login_at
+users               id, name, email, password, role (president | extension_director | department_uploader | campus_director),
+                    campus_id (null for the President), department_id (Department Uploaders only;
+                    added 2026-12-14), is_active, last_login_at
 targets             id, year, campus_id (null = the university target), services_target,
                     set_by, timestamps                                       (added 2026-12-09)
 services            id, code, campus_id, department_id, title, description, category_id,
@@ -308,7 +310,7 @@ Removed from v1: `extension_requests` (replaced by `services`), `request_events`
 
 - Laravel 13 (MVC, as the BISU standard requires). **[Open]** the UI stack, to be settled in architecture planning. It has to fit the university header, footer, left sidebar, application shell and component library (section 1.4), so the prototype's Filament panel may not carry over.
 - REST API under `/api/v1`, following the BISU naming rules, with responses formatted in one place (section 1.4, items 2, 5 and 6), and a Postman collection in the BISU project.
-- Roles: a PHP enum `App\Enums\Role` (`President`, `CampusUploader`, `CampusDirector`) and policies, with labels and permissions in `config/extrack.php`. The President's super admin rights come from the role, not a separate flag. **[Open]** add `Admin` if the President delegates account work, or a university-level extension role if someone other than the President sets targets.
+- Roles: a PHP enum `App\Enums\Role` (`President`, `ExtensionDirector`, `DepartmentUploader`, `CampusDirector`) and policies, with labels and permissions in `config/extrack.php`. The President's super admin rights come from the role, not a separate flag. **[Open]** add `Admin` if the President delegates account work, or a university-level extension role if someone other than the President sets targets.
 - Campus scoping: a global scope on `Service` when the user is campus-bound, plus policy checks on every action.
 - Business logic in Actions (`app/Actions`): `CreateService`, `UpdateService`, `PublishService`, `DeleteService`, `AttachDocument`, `ReplaceDocument`, `CreateUser`, `DeactivateUser`. Each writes the activity log.
 - Files: a controller streams documents from the private disk after a policy check and logs the download.
@@ -368,7 +370,7 @@ These features are agreed in principle but are not yet in the build plan. Each o
 
 ## 12. Open questions
 
-1. Roles: who uploads at each campus (the Campus Uploader), and who publishes a record? Does the President do account work personally or delegate it? (The Extension Director's Assistant was removed on 2026-11-18.)
+1. Roles: ~~who uploads at each campus~~ **answered 2026-12-14:** each department's Department Uploader, with the Extension Director as a campus-wide fallback. Still open: Does the President do account work personally or delegate it? (The Extension Director's Assistant was removed on 2026-11-18.)
 2. Visibility: can campuses see each other's records, or only their own?
 3. Records: are approvals truly gone, or does the Campus Director still confirm a report? Do records lock after a period?
 4. Fields: the official category list and reference code format.
@@ -391,7 +393,7 @@ These features are agreed in principle but are not yet in the build plan. Each o
 21. ~~Status and happenings~~ **Answered 2026-12-09:** EXTRACK keeps completed services only. A campus's happenings are its recently completed services, and its status is its progress against its target (section 6.4).
 22. Targets: does a target count services, people reached, or both? Is the period a calendar year, a school year or a semester? Do campuses divide their share among departments? Are there targets per category (section 6.5)?
 23. ~~Departments~~ **Answered 2026-12-12:** the list for each campus is in section 3.4; one department per service; older records show "Unassigned" until edited. Still open: Calape's official department names and codes.
-24. ~~Campus Uploader and departments~~ **Answered 2026-12-12:** an uploader covers the whole campus (section 2).
+24. ~~Campus Uploader and departments~~ **Answered 2026-12-12, changed 2026-12-14:** each department has its own uploader; the Extension Director covers the whole campus (section 2).
 25. Document repository: should EXTRACK also keep documents not tied to one service, such as templates, forms, policies and standing MOAs? Who uploads and who sees them (section 4.1)?
 26. Analytics: which figures the extension directors need most, and any required format (section 6.5).
 27. Campus Directors: can they see other campuses' tracking pages (section 6.4)?
@@ -420,3 +422,4 @@ These features are agreed in principle but are not yet in the build plan. Each o
 | 2026-12-09 | Campus tracking: EXTRACK keeps completed services only. A campus's "happenings" are its recently completed services, and its "status" is its progress against its target (section 6.4, question 21). Records keep all their fields, including people reached, sectors, amount spent and the narrative. Added a planned feature that fills these in from the accomplishment report for the uploader to check (section 11.3, question 28) | Clarified by the user |
 | 2026-12-13 | One University President, enforced. The Users page never offers or accepts the President role and cannot change the President's account; IT hands the office over with the `extrack:president` command (promotes or invites the new President, switches off the old one, logs `president_changed`). Removed the account-change notification, since it only went to other Presidents | Decided by the user |
 | 2026-12-12 | Departments: added each campus's list (section 3.4). One department per service; older records show "Unassigned"; uploaders cover the whole campus; campus users see their own campus's breakdown by department. Questions 23 and 24 answered; Calape's names still to confirm | Given by the user |
+| 2026-12-14 | Uploading is by department. New role Department Uploader (one campus and one department; adds, edits and publishes only that department's records and sees only its drafts; any number per department). The Campus Uploader is renamed Extension Director and can still upload for any department of the campus, seldom used. Publish notifications also go to the campus's Extension Director. Added `users.department_id`. Question 24 changed, question 1 partly answered | Decided by the user |
