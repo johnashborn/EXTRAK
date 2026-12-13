@@ -39,8 +39,8 @@ trait ServiceFixtures
 
     protected function setUpReferenceData(): void
     {
-        $this->balilihan = Campus::create(['name' => 'Balilihan', 'municipality' => 'Balilihan']);
-        $this->calape = Campus::create(['name' => 'Calape', 'municipality' => 'Calape']);
+        $this->balilihan = Campus::create(['name' => 'Balilihan', 'municipality' => 'Balilihan', 'code' => 'BAL']);
+        $this->calape = Campus::create(['name' => 'Calape', 'municipality' => 'Calape', 'code' => 'CAL']);
         $this->category = Category::create(['name' => 'Livelihood']);
         $this->sector = BeneficiarySector::create(['name' => 'Farmers']);
 

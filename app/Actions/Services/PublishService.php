@@ -5,9 +5,11 @@ namespace App\Actions\Services;
 use App\Enums\ServiceState;
 use App\Models\Service;
 use App\Models\User;
+use App\Notifications\RecordPublished;
 use App\Services\ActivityLogger;
 use App\Services\ServiceCodeAssigner;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
@@ -19,8 +21,7 @@ class PublishService
     public function __construct(
         private readonly ActivityLogger $log,
         private readonly ServiceCodeAssigner $codes,
-    ) {
-    }
+    ) {}
 
     public function handle(User $by, Service $s): Service
     {
@@ -47,7 +48,10 @@ class PublishService
             $this->log->log($by, 'published', $service, ['code' => $service->code]);
         });
 
-        return $s->refresh();
+        $s->refresh();
+        Notification::send(RecordPublished::recipients($s), new RecordPublished($s));
+
+        return $s;
     }
 
     /**

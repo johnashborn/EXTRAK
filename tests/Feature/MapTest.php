@@ -130,12 +130,12 @@ class MapTest extends TestCase
     public function test_pin_colour_follows_campus_config_and_mixed_campuses_are_neutral(): void
     {
         $barangay = $this->barangay($this->town(), lat: 9.8, lng: 124.2);
-        $bilar = Campus::factory()->create(['name' => 'Bilar']);
-        $calape = Campus::factory()->create(['name' => 'Calape']);
+        $bilar = Campus::factory()->create(['name' => 'Bilar', 'code' => 'BIL']);
+        $calape = Campus::factory()->create(['name' => 'Calape', 'code' => 'CAL']);
         $this->service($barangay, campus: $bilar);
 
         $this->actingAs(User::factory()->president()->create());
-        $this->assertSame(config('extrack.campus_colours.Bilar'), $this->data()->json('data.0.colour'));
+        $this->assertSame(config('extrack.campus_colours.BIL'), $this->data()->json('data.0.colour'));
 
         $this->service($barangay, campus: $calape);
         $this->assertSame(config('extrack.campus_colour_neutral'), $this->data()->json('data.0.colour'));

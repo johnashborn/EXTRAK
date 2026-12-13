@@ -54,7 +54,7 @@ app/Actions/Users/{InviteUser,UpdateUser,SetUserActive}.php
 app/Auth/{Authenticator,LocalAuthenticator,FindUserForSignIn}.php
 app/Services/{ActivityLogger,ServiceCodeGenerator,RepositoryQuery,DashboardStats,ReportExport,ApiResponse}.php
 app/Services/ReportReading/{ReportReader,NullReportReader,ReportFields}.php
-app/Notifications/{RecordPublished,UserAccessChanged}.php
+app/Notifications/RecordPublished.php
 app/Http/Controllers/{Auth/*,DashboardController,ServiceController,DocumentController,MapController,
            ExportController,UserController,ReferenceDataController,ActivityController,NotificationController}.php
 app/Http/Requests/{SaveServiceRequest,DeleteServiceRequest,InviteUserRequest,UpdateUserRequest,AcceptInviteRequest}.php
@@ -487,20 +487,21 @@ Added 2026-12-12 at the user's request (docs/spec.md v0.11, §3.4). People can p
 ### Task 12: Notifications, reference data and the activity log page
 
 **Files:**
-- Create: `database/migrations/2026_11_17_000006_add_is_hidden_to_reference_tables.php`, `app/Notifications/{RecordPublished,UserAccessChanged}.php` (database channel), `app/Http/Controllers/{ReferenceDataController,ActivityController}.php`, views `settings/{index,list}.blade.php`, `activity/index.blade.php`, `resources/views/terms.blade.php`
-- Modify: `PublishService` (notify), `InviteUser` and `SetUserActive` (notify), `routes/web.php`
+- Create: `database/migrations/2026_11_17_000006_add_is_hidden_to_reference_tables.php`, `app/Notifications/RecordPublished.php` (database channel), `app/Actions/Users/HandOverPresidency.php` and `app/Console/Commands/HandOverPresidencyCommand.php`, `app/Http/Controllers/{ReferenceDataController,ActivityController}.php`, views `settings/{index,list}.blade.php`, `activity/index.blade.php`, `resources/views/terms.blade.php`
+- Modify: `PublishService` (notify), `UserPolicy` and the invite/update requests (one President), `routes/web.php`
 - Test: `tests/Feature/NotificationsTest.php`, `tests/Feature/ReferenceDataTest.php`, `tests/Feature/ActivityPageTest.php`
 
 **Interfaces:**
 - Produces:
   - `RecordPublished(Service $s)` goes to every active President and that campus's active Campus Director. Its text is "{campus} Campus published {title} ({code})." and it links to the record page.
-  - `UserAccessChanged(User $target, string $change)` goes to every active President except the actor. `$change` is `invited`, `deactivated` or `reactivated`.
+  - There is no account-change notification: the University President is the only one, so nobody would receive it (decided 2026-12-13).
+  - One President: the Users page never offers or accepts the President role, and `UserPolicy` forbids updating, deactivating or reactivating a President. `php artisan extrack:president {email} {--name=} {--force}` (action `HandOverPresidency`) promotes an existing account, or creates and invites a new one when `--name` is given, switches off every other President account, runs in one transaction and logs `president_changed` with no user.
   - `/settings/{type}` where `type` ∈ `campuses|categories|sectors|barangays|departments`: list, add and rename. Departments are listed per campus (code and name) and can be hidden with their existing `is_hidden` column (Task 11b). Hiding uses a new `is_hidden` boolean column on `categories`, `beneficiary_sectors` and `barangays`. Hidden items stay on old records but are left out of form choices. Campuses can only be renamed. Barangays are filtered by municipality. All of it needs `manage_reference`.
   - `/activity`: paginated, filterable by user, action and date range. Needs `view_activity`.
 
 - [ ] **Step 1: Write failing tests:**
   - `NotificationsTest::test_publish_notifies_president_and_campus_director_only`.
-  - `test_deactivation_notifies_other_presidents`.
+  - `PresidentTest`: role=president rejected on invite and edit; the President row is 403 for edit and toggle; the command promotes, invites, refuses an unknown email without `--name`, and logs.
   - `ReferenceDataTest::test_hidden_category_not_offered_but_kept_on_records`.
   - `test_only_president_manages_reference_data`.
   - `ActivityPageTest::test_president_filters_log_by_action`.

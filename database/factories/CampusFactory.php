@@ -15,6 +15,7 @@ class CampusFactory extends Factory
         return [
             'name' => fake()->unique()->city(),
             'municipality' => fake()->city(),
+            'code' => strtoupper(fake()->unique()->lexify('????')),
         ];
     }
 }

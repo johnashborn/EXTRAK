@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\Auth\InviteController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
@@ -7,8 +8,10 @@ use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\MapController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\ReferenceDataController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\UserController;
+use App\Services\ReferenceTypes;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'landing');
@@ -35,6 +38,17 @@ Route::middleware('auth')->group(function () {
 
     Route::resource('users', UserController::class)->except(['show', 'destroy']);
     Route::patch('/users/{user}/active', [UserController::class, 'setActive'])->name('users.active');
+
+    Route::get('/settings', [ReferenceDataController::class, 'index'])->name('settings.index');
+    Route::get('/settings/{type}', [ReferenceDataController::class, 'list'])->name('settings.list')->where('type', ReferenceTypes::pattern());
+    // Campuses can only be renamed: adding and hiding are not routes for them.
+    Route::post('/settings/{type}', [ReferenceDataController::class, 'store'])->name('settings.store')->where('type', ReferenceTypes::EDITABLE_PATTERN);
+    Route::patch('/settings/{type}/{item}', [ReferenceDataController::class, 'update'])->name('settings.update')
+        ->where(['type' => ReferenceTypes::pattern(), 'item' => '[0-9]+']);
+    Route::patch('/settings/{type}/{item}/hidden', [ReferenceDataController::class, 'hide'])->name('settings.hide')
+        ->where(['type' => ReferenceTypes::EDITABLE_PATTERN, 'item' => '[0-9]+']);
+
+    Route::get('/activity', [ActivityController::class, 'index'])->name('activity.index');
 
     // {service} resolves through the draft scope: another campus's draft is a 404.
     Route::get('/services', [ServiceController::class, 'index'])->name('services.index');

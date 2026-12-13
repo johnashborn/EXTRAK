@@ -70,7 +70,7 @@ class ReferenceSeeder extends Seeder
     public function run(): void
     {
         foreach (self::CAMPUSES as $name => $municipality) {
-            Campus::firstOrCreate(['name' => $name], ['municipality' => $municipality]);
+            Campus::firstOrCreate(['name' => $name], ['municipality' => $municipality, 'code' => config("extrack.campus_prefixes.{$name}")]);
         }
 
         foreach (self::DEPARTMENTS as $campusName => $departments) {

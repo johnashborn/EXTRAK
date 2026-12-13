@@ -12,9 +12,9 @@ use App\Enums\ServiceState;
 use App\Http\Requests\DeleteServiceRequest;
 use App\Http\Requests\RepositoryFiltersRequest;
 use App\Http\Requests\SaveServiceRequest;
+use App\Models\ActivityLog;
 use App\Models\Barangay;
 use App\Models\BeneficiarySector;
-use App\Models\ActivityLog;
 use App\Models\Campus;
 use App\Models\Category;
 use App\Models\Department;
@@ -181,13 +181,15 @@ class ServiceController extends Controller
      */
     private function formData(Service $service): array
     {
+        $current = fn (string $relation) => $service->exists ? $service->{$relation}->pluck('id')->all() : [];
+
         return [
             'service' => $service,
-            'categories' => Category::orderBy('name')->get(),
+            'categories' => Category::offered([$service->category_id])->orderBy('name')->get(),
             'departments' => Department::offeredTo((int) $service->campus_id, $service->department_id),
             'municipalities' => Municipality::orderBy('name')->get(),
-            'barangays' => Barangay::orderBy('name')->get()->groupBy('municipality_id'),
-            'sectors' => BeneficiarySector::orderBy('position')->orderBy('name')->get(),
+            'barangays' => Barangay::offered($current('barangays'))->orderBy('name')->get()->groupBy('municipality_id'),
+            'sectors' => BeneficiarySector::offered($current('sectors'))->orderBy('position')->orderBy('name')->get(),
             'kinds' => array_filter(DocumentKind::cases(), fn ($kind) => ! in_array($kind, [DocumentKind::AccomplishmentReport, DocumentKind::Photo], true)),
         ];
     }

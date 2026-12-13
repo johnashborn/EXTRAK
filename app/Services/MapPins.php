@@ -78,7 +78,7 @@ class MapPins
     private function pin(Barangay $barangay, array $services): array
     {
         [$lat, $lng] = $this->position($barangay);
-        $campuses = collect($services)->pluck('campus.name')->unique();
+        $campuses = collect($services)->pluck('campus.code')->unique();
 
         return [
             'barangay_id' => $barangay->id,
@@ -93,16 +93,16 @@ class MapPins
                 'title' => $service->title,
                 'campus' => $service->campus->name,
                 'department' => $service->department?->code,
-                'colour' => $this->colour($service->campus->name),
+                'colour' => $this->colour($service->campus->code),
                 'end_date' => $service->end_date?->toDateString(),
                 'url' => route('services.show', $service),
             ])->all(),
         ];
     }
 
-    private function colour(?string $campus): string
+    private function colour(?string $code): string
     {
-        return config('extrack.campus_colours')[$campus] ?? config('extrack.campus_colour_neutral');
+        return config('extrack.campus_colours')[$code] ?? config('extrack.campus_colour_neutral');
     }
 
     /**

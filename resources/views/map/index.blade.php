@@ -63,8 +63,8 @@
                 </div>
                 <h3 class="map-legend-title">Campus colours</h3>
                 <ul class="map-legend">
-                    @foreach ($colours as $campus => $colour)
-                        <li><span class="swatch" style="background: {{ $colour }}" aria-hidden="true"></span>{{ $campus }}</li>
+                    @foreach ($campuses as $campus)
+                        <li><span class="swatch" style="background: {{ $colours[$campus->code] ?? $neutral }}" aria-hidden="true"></span>{{ $campus->name }}</li>
                     @endforeach
                     <li><span class="swatch" style="background: {{ $neutral }}" aria-hidden="true"></span>More than one campus</li>
                 </ul>

@@ -170,7 +170,7 @@ Alpine.data('liveFilters', () => ({
         const form = this.$el.querySelector('form');
         form.addEventListener('change', (event) => {
             // A short wait lets departmentFilter clear a department that the new campus does not have.
-            if (event.target.matches('select')) this.queue(form, 150);
+            if (event.target.matches('select, input[type="date"]')) this.queue(form, 150);
         });
         form.addEventListener('input', (event) => {
             if (event.target.type === 'search') this.queue(form, 400);
@@ -189,7 +189,10 @@ Alpine.data('liveFilters', () => ({
         for (const [key, value] of new FormData(form)) {
             if (value !== '' && !(key === 'sort' && value === 'newest')) params.append(key, value);
         }
-        const url = form.action + (params.toString() ? `?${params}` : '');
+        // getAttribute, not form.action: a field named "action" (the activity log's filter) shadows that property.
+        const target = new URL(form.getAttribute('action') || location.pathname, location.href);
+        target.search = params.toString();
+        const url = target.href;
         if (url === window.location.href) return;
 
         this.request?.abort();

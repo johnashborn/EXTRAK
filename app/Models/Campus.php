@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * One of the six BISU campuses.
  */
-#[Fillable(['name', 'municipality'])]
+#[Fillable(['name', 'municipality', 'code'])]
 class Campus extends Model
 {
     /** @use HasFactory<CampusFactory> */

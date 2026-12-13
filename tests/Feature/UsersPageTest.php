@@ -35,41 +35,22 @@ class UsersPageTest extends TestCase
         $this->assertTrue($president->fresh()->is_active);
     }
 
-    public function test_president_cannot_change_own_role(): void
+    public function test_president_account_is_not_editable_from_the_users_page(): void
     {
-        $campus = Campus::factory()->create();
         $president = User::factory()->president()->create(['name' => 'Boss']);
-        User::factory()->president()->create(); // a second manager, so only the self rule applies
 
-        $this->actingAs($president)->put("/users/{$president->id}", [
-            'name' => 'Boss', 'role' => 'campus_director', 'campus_id' => $campus->id,
-        ])->assertSessionHasErrors(['role' => "You can't change your own role or campus."]);
+        $this->actingAs($president)->get("/users/{$president->id}/edit")->assertForbidden();
+        $this->put("/users/{$president->id}", ['name' => 'Renamed Boss', 'role' => 'campus_director', 'campus_id' => Campus::factory()->create()->id])
+            ->assertForbidden();
         $this->assertSame(Role::President, $president->fresh()->role);
-
-        // name may still change
-        $this->put("/users/{$president->id}", ['name' => 'Renamed Boss', 'role' => 'president'])
-            ->assertSessionHasNoErrors()->assertRedirect('/users');
-        $this->assertSame('Renamed Boss', $president->fresh()->name);
-
-        // the edit form locks role and campus for yourself but still submits them
-        $this->get("/users/{$president->id}/edit")->assertOk()
-            ->assertSee('type="hidden" name="role" value="president"', false);
-        $this->get('/users/create')->assertOk();
+        $this->assertSame('Boss', $president->fresh()->name);
     }
 
     public function test_last_user_manager_cannot_be_demoted_or_deactivated(): void
     {
+        // Only reachable outside the UI now (the policy keeps the President out of it), so the actions' own guard is tested directly.
         $campus = Campus::factory()->create();
         $a = User::factory()->president()->create();
-        $b = User::factory()->president()->create();
-
-        // Two Presidents: A can demote B.
-        $this->actingAs($a)->put("/users/{$b->id}", [
-            'name' => $b->name, 'role' => 'campus_director', 'campus_id' => $campus->id,
-        ])->assertSessionHasNoErrors();
-        $this->assertSame(Role::CampusDirector, $b->fresh()->role);
-
-        // A is now the only manager. A non-manager reaching the actions directly is still refused.
         $outsider = User::factory()->campusUploader($campus)->create();
         $message = 'At least one active user must be able to manage users.';
 
@@ -87,10 +68,6 @@ class UsersPageTest extends TestCase
             $this->assertSame($message, $e->errors()['is_active'][0]);
         }
 
-        // Over HTTP the sole manager cannot demote themselves either.
-        $this->actingAs($a)->put("/users/{$a->id}", [
-            'name' => $a->name, 'role' => 'campus_director', 'campus_id' => $campus->id,
-        ])->assertSessionHasErrors(['role' => $message]);
         $this->assertSame(Role::President, $a->fresh()->role);
         $this->assertTrue($a->fresh()->is_active);
     }

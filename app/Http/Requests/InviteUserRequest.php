@@ -22,8 +22,9 @@ class InviteUserRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'role' => ['required', Rule::enum(Role::class)],
-            'campus_id' => ['required_unless:role,president', 'prohibited_if:role,president', 'nullable', 'integer', 'exists:campuses,id'],
+            // There is exactly one President; the IT handover command (extrack:president) is the only way to make one.
+            'role' => ['required', Rule::enum(Role::class)->except([Role::President])],
+            'campus_id' => ['required', 'integer', 'exists:campuses,id'],
         ];
     }
 }

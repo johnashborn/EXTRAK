@@ -70,7 +70,12 @@
                         </td>
                         <td class="cell-nowrap">{{ $row->last_login_at?->format('M j, Y g:i A') ?? 'Never' }}</td>
                         <td class="cell-actions">
-                            <a class="btn btn-ghost btn-sm" href="{{ route('users.edit', $row) }}">Edit</a>
+                            @can('update', $row)
+                                <a class="btn btn-ghost btn-sm" href="{{ route('users.edit', $row) }}">Edit</a>
+                            @endcan
+                            @if ($row->role === \App\Enums\Role::President)
+                                <span class="cell-secondary">Changed by IT with the handover command</span>
+                            @endif
                             @can('setActive', $row)
                                 <form method="POST" action="{{ route('users.active', $row) }}">
                                     @csrf

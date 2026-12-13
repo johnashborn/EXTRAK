@@ -10,8 +10,9 @@ use App\Models\Service;
 use App\Rules\AllowedFileType;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Validation\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Exists;
+use Illuminate\Validation\Validator;
 
 /**
  * The add/edit form. Which fields are required depends on the button pressed (intent = draft | publish)
@@ -56,7 +57,7 @@ class SaveServiceRequest extends FormRequest
             'intent' => ['required', Rule::in(self::INTENTS)],
             'title' => [$need('title'), 'string', 'max:255'],
             'description' => [$need('description'), 'string', 'max:5000'],
-            'category_id' => [$need('category_id'), 'integer', 'exists:categories,id'],
+            'category_id' => [$need('category_id'), 'integer', $this->offered('categories', [$service?->category_id])],
             // Only a department of the record's own campus; a hidden one only while the record already has it.
             'department_id' => [$need('department_id'), 'integer', Rule::exists('departments', 'id')->where(
                 fn ($query) => $query->where('campus_id', $this->recordCampusId())
@@ -66,13 +67,14 @@ class SaveServiceRequest extends FormRequest
             'barangay_ids' => [$need('barangay_ids'), 'array', ...$this->atLeastOne('barangay_ids', $required)],
             'barangay_ids.*' => [
                 'integer', 'distinct',
-                Rule::exists('barangays', 'id')->where('municipality_id', $this->integer('municipality_id') ?: null),
+                $this->offered('barangays', $service?->barangays()->pluck('barangays.id')->all() ?? [])
+                    ->where('municipality_id', $this->integer('municipality_id') ?: null),
             ],
             'start_date' => [$need('start_date'), 'date'],
             'end_date' => [$need('end_date'), 'date', ...($this->filled('start_date') ? ['after_or_equal:start_date'] : [])],
             'beneficiaries' => [$need('beneficiaries'), 'integer', 'min:0', 'max:4000000000'],
             'sector_ids' => [$need('sector_ids'), 'array', ...$this->atLeastOne('sector_ids', $required)],
-            'sector_ids.*' => ['integer', 'distinct', 'exists:beneficiary_sectors,id'],
+            'sector_ids.*' => ['integer', 'distinct', $this->offered('beneficiary_sectors', $service?->sectors()->pluck('beneficiary_sectors.id')->all() ?? [])],
             'partners' => [$need('partners'), 'string', 'max:255'],
             'amount_spent' => [$need('amount_spent'), 'numeric', 'min:0', 'max:9999999999.99'],
             'narrative' => [$need('narrative'), 'string', 'max:20000'],
@@ -272,6 +274,20 @@ class SaveServiceRequest extends FormRequest
         $service = $this->route('service');
 
         return $service instanceof Service ? $service : null;
+    }
+
+    /**
+     * A reference row a form can pick: a visible one, or a hidden one the record already has.
+     *
+     * @param  array<int, int|null>  $current
+     */
+    private function offered(string $table, array $current): Exists
+    {
+        $current = array_filter($current, fn ($id) => $id !== null);
+
+        return Rule::exists($table, 'id')->where(
+            fn ($query) => $query->where('is_hidden', false)->orWhereIn('id', $current)
+        );
     }
 
     /** The campus the record belongs to: its own when editing, the uploader's when adding. */

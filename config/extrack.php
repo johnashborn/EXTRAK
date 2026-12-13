@@ -5,9 +5,11 @@ return [
     'report_reader' => env('EXTRACK_REPORT_READER', 'null'),   // later: 'template'
     'auth_provider' => env('AUTH_PROVIDER', 'local'),          // later: 'zitadel'
     'invite_days' => 7,
+    // Campus name => code, used once to give the six campuses their stable `code` (migration and seeder). After that the
+    // code, not the name, drives reference codes (BAL-2026-001) and map colours, so a campus can be renamed safely.
     'campus_prefixes' => ['Main' => 'MAIN', 'Balilihan' => 'BAL', 'Bilar' => 'BIL', 'Calape' => 'CAL', 'Candijay' => 'CAN', 'Clarin' => 'CLA'],
-    // Pin colours on the map, by campus name. Unknown campuses, and pins mixing several campuses, use the neutral colour.
-    'campus_colours' => ['Main' => '#3A3272', 'Balilihan' => '#0F7A52', 'Bilar' => '#2B5CAB', 'Calape' => '#B25E09', 'Candijay' => '#8E3B8C', 'Clarin' => '#127C86'],
+    // Pin colours on the map, by campus code. Unknown campuses, and pins mixing several campuses, use the neutral colour.
+    'campus_colours' => ['MAIN' => '#3A3272', 'BAL' => '#0F7A52', 'BIL' => '#2B5CAB', 'CAL' => '#B25E09', 'CAN' => '#8E3B8C', 'CLA' => '#127C86'],
     'campus_colour_neutral' => '#47445F',
     // The map shows Bohol only. `outline` is NOT an administrative boundary: it is a polygon drawn through open sea
     // around the province and its islands, and everything outside it is covered with the `sea` colour (OSM's water).

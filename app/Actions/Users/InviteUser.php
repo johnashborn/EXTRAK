@@ -9,17 +9,15 @@ use Illuminate\Support\Facades\URL;
 
 class InviteUser
 {
-    public function __construct(private readonly ActivityLogger $log)
-    {
-    }
+    public function __construct(private readonly ActivityLogger $log) {}
 
     /**
-     * Creates the user with no password and returns the signed invite link. Nothing is sent.
+     * Creates the user with no password and returns the signed invite link. Nothing is sent. `$by` is null for a server command.
      *
      * @param  array{name: string, email: string, role: string|Role, campus_id?: int|null}  $data
      * @return array{user: User, url: string}
      */
-    public function handle(User $by, array $data): array
+    public function handle(?User $by, array $data): array
     {
         $role = $data['role'] instanceof Role ? $data['role'] : Role::from($data['role']);
 

@@ -1,5 +1,4 @@
 @php($editing = $user->exists)
-@php($self = $editing && $user->is(auth()->user()))
 @php($title = $editing ? 'Edit user' : 'Invite a user')
 
 <x-layouts.app :title="$title" :breadcrumbs="[
@@ -41,28 +40,22 @@
         <div class="field-row">
             <div class="field">
                 <label for="role">Role</label>
-                <select id="role" @unless($self) name="role" @endunless required @disabled($self)>
-                    @foreach (\App\Enums\Role::cases() as $role)
+                <select id="role" name="role" required>
+                    @foreach (array_filter(\App\Enums\Role::cases(), fn ($role) => $role !== \App\Enums\Role::President) as $role)
                         <option value="{{ $role->value }}" @selected(old('role', $user->role?->value) === $role->value)>{{ $role->label() }}</option>
                     @endforeach
                 </select>
             </div>
             <div class="field">
                 <label for="campus_id">Campus</label>
-                <select id="campus_id" @unless($self) name="campus_id" @endunless @disabled($self) aria-describedby="campus-hint">
-                    <option value="">None</option>
+                <select id="campus_id" name="campus_id" required>
+                    <option value="">Choose a campus</option>
                     @foreach ($campuses as $campus)
                         <option value="{{ $campus->id }}" @selected((string) old('campus_id', $user->campus_id) === (string) $campus->id)>{{ $campus->name }}</option>
                     @endforeach
                 </select>
-                <p class="hint" id="campus-hint">Not used for the University President.</p>
             </div>
         </div>
-        @if ($self)
-            <input type="hidden" name="role" value="{{ $user->role->value }}">
-            <input type="hidden" name="campus_id" value="{{ $user->campus_id }}">
-            <p class="hint">You can't change your own role or campus.</p>
-        @endif
         <div class="form-actions">
             <a class="btn btn-ghost" href="{{ route('users.index') }}">Cancel</a>
             <button type="submit" class="btn btn-primary">{{ $editing ? 'Save' : 'Create invite' }}</button>

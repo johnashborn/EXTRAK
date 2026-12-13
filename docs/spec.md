@@ -1,6 +1,6 @@
 # EXTRACK system specification
 
-Status: draft v0.11 (2026-12-12). After the research proposal defense, the panel scaled the system down to a **repository of completed extension services**. After meeting the mentor, the extension directors added four modules: the document repository, campus tracking, departments, and targets with analytics (sections 3.4, 4.1, 6.4 and 6.5). EXTRACK still stores **completed** services only; campus tracking shows each campus's recently completed services and its progress against its target (section 6.4). Anything marked **[Open]** is not final, and section 12 lists those items. Record changes in the [change log](#13-change-log).
+Status: draft v0.12 (2026-12-13). After the research proposal defense, the panel scaled the system down to a **repository of completed extension services**. After meeting the mentor, the extension directors added four modules: the document repository, campus tracking, departments, and targets with analytics (sections 3.4, 4.1, 6.4 and 6.5). EXTRACK still stores **completed** services only; campus tracking shows each campus's recently completed services and its progress against its target (section 6.4). Anything marked **[Open]** is not final, and section 12 lists those items. Record changes in the [change log](#13-change-log).
 
 ## 1. Purpose
 
@@ -75,6 +75,7 @@ Source: *BISU Software and Integration Standardization*, version 1, September 25
 
 - Who uploads at each campus is not decided yet, so the role is named **Campus Uploader** rather than after a position (decided 2026-11-18). Role names are kept in configuration and can be renamed without code changes.
 - The separate System Admin role is gone. The University President is the super admin.
+- There is exactly one University President (decided 2026-12-13). The Users page cannot invite, edit, deactivate or reactivate a President; handing the office to someone else is done by IT with a server command (`php artisan extrack:president`), which makes one account President and switches off the old one, and is written to the activity log.
 - **[Open]** Who is the "university admin" that sets targets and tracks campuses? It could be the University President, as above, or a university-level extension office (for example the Director for Extension). In that case it would get its own role with the same view and target rights.
 - **[Open]** Who does the day-to-day account work? If the President delegates it, a staff member (for example in the Extension Office) could get an "Admin" account with the same system rights but no reporting role.
 - A Campus Uploader uploads for every department of their campus and is not tied to one (decided 2026-12-12).
@@ -273,7 +274,7 @@ A map of Bohol with a pin for every barangay that has a published service. Pins 
 ## 9. Activity log and notifications
 
 - **Activity log:** every create, publish, edit, delete, file upload, file replacement and file download, with who, when and what changed. The super admin can view it.
-- **Notifications (in-app):** a record is published (to the President, and to the campus's Campus Director); an account is created (invite email to the new user). **[Open]** whether email is sent for anything besides the invite.
+- **Notifications (in-app):** a record is published (to the President, and to the campus's Campus Director). No notification is sent for account changes: the only person who could receive it is the one President (decided 2026-12-13). A new account gets its invite link from the Users page. **[Open]** whether email is sent for anything besides the invite.
 
 ## 10. Data model (v2)
 
@@ -417,4 +418,5 @@ These features are agreed in principle but are not yet in the build plan. Each o
 | 2026-12-02 | Added section 11.3, Planned features, with scanning the report by phone through a QR code. It is not in the build plan yet | Requested by the user |
 | 2026-12-09 | Added four modules. (1) EXTRACK is the repository of documents needed for extension; a library for documents not tied to one service is an open question (section 4.1). (2) Campus tracking: the university admin sees each campus's activity and progress (section 6.4). (3) Departments within each campus, with every record tied to one; the admin can pick a campus, then a department such as CCIS, and see its services (section 3.4). (4) The university admin sets a university target for extension services and divides it among campuses, with analytics (section 6.5). Added `departments` and `targets` to the data model and questions 20 to 27. Also updated section 2 to the roles in use since 2026-11-18 (University President, Campus Uploader, Campus Director) | Extension directors, after the mentor meeting |
 | 2026-12-09 | Campus tracking: EXTRACK keeps completed services only. A campus's "happenings" are its recently completed services, and its "status" is its progress against its target (section 6.4, question 21). Records keep all their fields, including people reached, sectors, amount spent and the narrative. Added a planned feature that fills these in from the accomplishment report for the uploader to check (section 11.3, question 28) | Clarified by the user |
+| 2026-12-13 | One University President, enforced. The Users page never offers or accepts the President role and cannot change the President's account; IT hands the office over with the `extrack:president` command (promotes or invites the new President, switches off the old one, logs `president_changed`). Removed the account-change notification, since it only went to other Presidents | Decided by the user |
 | 2026-12-12 | Departments: added each campus's list (section 3.4). One department per service; older records show "Unassigned"; uploaders cover the whole campus; campus users see their own campus's breakdown by department. Questions 23 and 24 answered; Calape's names still to confirm | Given by the user |
