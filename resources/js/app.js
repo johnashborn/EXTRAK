@@ -136,6 +136,90 @@ Alpine.data('barangayPicker', ({ municipality = '', selected = [], options = [],
 }));
 
 /**
+ * Campus and department filters: once a campus is chosen, only its department group is offered, and a department
+ * of another campus is cleared. Without JavaScript every group stays listed and the server returns no records for a mismatch.
+ */
+Alpine.data('departmentFilter', (campus = '') => ({
+    campus: String(campus || ''),
+    init() {
+        this.sync();
+        this.$watch('campus', () => this.sync());
+    },
+    sync() {
+        const select = this.$el.querySelector('[data-department-select]');
+        if (!select) return;
+        select.querySelectorAll('optgroup[data-campus]').forEach((group) => {
+            const off = this.campus !== '' && group.dataset.campus !== this.campus;
+            group.hidden = off;
+            group.disabled = off;
+        });
+        if (select.selectedOptions[0]?.parentElement.disabled) select.value = '';
+    },
+}));
+
+/**
+ * Filters that apply themselves (repository and map): a changed filter reloads the results at once, typing in a
+ * search box after a short pause. The page is fetched as usual and only its [data-live] parts are swapped (lists,
+ * counts, Clear button, Export link), so focus stays put; then `filters:changed` tells the map to reload its pins.
+ * Any failure falls back to a normal page load.
+ */
+Alpine.data('liveFilters', () => ({
+    timer: null,
+    request: null,
+    init() {
+        const form = this.$el.querySelector('form');
+        form.addEventListener('change', (event) => {
+            // A short wait lets departmentFilter clear a department that the new campus does not have.
+            if (event.target.matches('select')) this.queue(form, 150);
+        });
+        form.addEventListener('input', (event) => {
+            if (event.target.type === 'search') this.queue(form, 400);
+        });
+        form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            this.queue(form, 0);
+        });
+    },
+    queue(form, delay) {
+        clearTimeout(this.timer);
+        this.timer = setTimeout(() => this.load(form), delay);
+    },
+    async load(form) {
+        const params = new URLSearchParams();
+        for (const [key, value] of new FormData(form)) {
+            if (value !== '' && !(key === 'sort' && value === 'newest')) params.append(key, value);
+        }
+        const url = form.action + (params.toString() ? `?${params}` : '');
+        if (url === window.location.href) return;
+
+        this.request?.abort();
+        const request = new AbortController();
+        this.request = request;
+        const parts = document.querySelectorAll('[data-live]');
+        parts.forEach((part) => part.setAttribute('aria-busy', 'true'));
+        try {
+            const response = await fetch(url, { headers: { Accept: 'text/html' }, signal: request.signal });
+            if (!response.ok || response.redirected) throw new Error('reload');
+            const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+            if (page.querySelector('[role="alert"]')) throw new Error('reload');
+            parts.forEach((part) => {
+                const fresh = page.querySelector(`[data-live="${part.dataset.live}"]`);
+                if (!fresh) return;
+                part.innerHTML = fresh.innerHTML;
+                if (fresh.hasAttribute('href')) part.setAttribute('href', fresh.getAttribute('href'));
+            });
+            window.history.replaceState(null, '', url);
+            // The map page reloads its pins on this (map.js).
+            window.dispatchEvent(new CustomEvent('filters:changed', { detail: { query: params.toString() } }));
+        } catch (error) {
+            if (error.name !== 'AbortError') window.location.assign(url);
+        } finally {
+            if (this.request === request) parts.forEach((part) => part.removeAttribute('aria-busy'));
+        }
+    },
+}));
+
+/**
  * Photo picker for the record form. Keeps the real file input in step with the thumbnails (DataTransfer),
  * so a normal post and the XHR upload both send exactly the photos shown.
  */

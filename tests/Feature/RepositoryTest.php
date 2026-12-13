@@ -46,6 +46,20 @@ class RepositoryTest extends TestCase
             ->assertDontSee('Deleted thing');
     }
 
+    public function test_filters_apply_live_with_a_plain_form_as_fallback(): void
+    {
+        $campus = $this->campus();
+        $this->published(['title' => 'Published thing'], $campus);
+
+        // app.js swaps these parts in place; the form still submits normally when JavaScript is off.
+        $this->actingAs(User::factory()->campusUploader($campus)->create())
+            ->get(route('services.index', ['q' => 'Published']))
+            ->assertOk()
+            ->assertSee('x-data="liveFilters"', false)
+            ->assertSeeInOrder(['data-live="export"', 'method="GET"', 'type="submit"', 'data-live="clear"', 'data-live="count"', 'data-live="results"', 'Published thing'], false)
+            ->assertSee(e(route('exports.consolidated', ['q' => 'Published'])), false);
+    }
+
     public function test_search_matches_title_code_and_barangay(): void
     {
         $municipality = Municipality::create(['psgc_code' => '1', 'name' => 'Carmen', 'latitude' => 9.8, 'longitude' => 124.1]);

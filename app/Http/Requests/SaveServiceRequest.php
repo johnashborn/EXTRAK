@@ -57,6 +57,11 @@ class SaveServiceRequest extends FormRequest
             'title' => [$need('title'), 'string', 'max:255'],
             'description' => [$need('description'), 'string', 'max:5000'],
             'category_id' => [$need('category_id'), 'integer', 'exists:categories,id'],
+            // Only a department of the record's own campus; a hidden one only while the record already has it.
+            'department_id' => [$need('department_id'), 'integer', Rule::exists('departments', 'id')->where(
+                fn ($query) => $query->where('campus_id', $this->recordCampusId())
+                    ->where(fn ($visible) => $visible->where('is_hidden', false)->orWhere('id', $service?->department_id ?? 0))
+            )],
             'municipality_id' => [$need('municipality_id'), 'integer', 'exists:municipalities,id'],
             'barangay_ids' => [$need('barangay_ids'), 'array', ...$this->atLeastOne('barangay_ids', $required)],
             'barangay_ids.*' => [
@@ -113,6 +118,7 @@ class SaveServiceRequest extends FormRequest
             'attachments.*.kind.enum' => 'Add photos in the Photos area.',
             'photos.*.max' => $tooLarge,
             'photos.*.uploaded' => $tooLarge,
+            'department_id.exists' => 'Choose a department of this campus.',
             'barangay_ids.*.exists' => 'Each barangay must be in the chosen municipality.',
             'end_date.after_or_equal' => 'The end date must be on or after the start date.',
         ];
@@ -125,6 +131,7 @@ class SaveServiceRequest extends FormRequest
     {
         return [
             'category_id' => 'category',
+            'department_id' => 'department',
             'municipality_id' => 'municipality',
             'barangay_ids' => 'barangays',
             'sector_ids' => 'sectors',
@@ -265,6 +272,12 @@ class SaveServiceRequest extends FormRequest
         $service = $this->route('service');
 
         return $service instanceof Service ? $service : null;
+    }
+
+    /** The campus the record belongs to: its own when editing, the uploader's when adding. */
+    private function recordCampusId(): ?int
+    {
+        return $this->service()?->campus_id ?? $this->user()?->campus_id;
     }
 
     /** A stand-in for the record about to be created, so the publish policy can be asked about it. */

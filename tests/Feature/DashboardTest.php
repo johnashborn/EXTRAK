@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Enums\ServiceState;
-use App\Models\Barangay;
 use App\Models\Campus;
 use App\Models\Service;
 use App\Models\User;
@@ -50,6 +49,8 @@ class DashboardTest extends TestCase
             ->get(route('dashboard', ['year' => 2026]))
             ->assertOk()
             ->assertSee('₱1,500.50')
+            // People reached leads as the big tile; the other three follow as small ones.
+            ->assertSeeInOrder(['tile is-lead', 'People reached', 'Across 2 services ended in 2026', 'Services completed', 'Barangays served', 'Amount spent'], false)
             ->assertSee('Balilihan: 1 service, 40 people reached')
             ->assertSee(e(route('services.index', ['campus_id' => $this->balilihan->id, 'year' => 2026])), false);
     }
@@ -69,6 +70,15 @@ class DashboardTest extends TestCase
             ->assertSee($mine->encoder->name)
             ->assertSee('Add completed service')
             ->assertDontSee('Other campus draft');
+    }
+
+    public function test_signed_in_pages_carry_the_campus_gate_drawing(): void
+    {
+        $this->actingAs(User::factory()->president()->create());
+
+        foreach (['dashboard', 'services.index', 'map.index'] as $page) {
+            $this->get(route($page))->assertOk()->assertSee('<div class="shell-art" aria-hidden="true"></div>', false);
+        }
     }
 
     public function test_campus_director_sees_no_add_button(): void

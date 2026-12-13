@@ -436,6 +436,54 @@ return [
 
 ---
 
+### Task 11b: Departments (colleges) within each campus
+
+Added 2026-12-12 at the user's request (docs/spec.md v0.11, §3.4). People can pick a campus, then one of its departments, and see that department's extension services. EXTRACK still stores completed services only.
+
+**Files:**
+- Create: `database/migrations/2026_12_12_000001_create_departments.php` (a new migration; the earlier ones are not edited, so `php artisan migrate` upgrades the dev database), `app/Models/Department.php`, `database/factories/DepartmentFactory.php`, `resources/views/components/department-select.blade.php` (the filter dropdown shared by the repository and the map), `resources/views/dashboard/_departments.blade.php`
+- Modify: `app/Models/{Campus,Service}.php`, `database/seeders/ReferenceSeeder.php`, `config/extrack.php` (`department_id` joins `publish.required`), `app/Actions/Services/ServiceFields.php`, `app/Http/Requests/{SaveServiceRequest,RepositoryFiltersRequest,MapFiltersRequest}.php`, `app/Services/{RepositoryQuery,MapPins,ReportExport,DashboardStats}.php`, `app/Http/Controllers/{ServiceController,MapController,DashboardController}.php`, views `services/{_step-details,show,index,_row}.blade.php`, `map/index.blade.php`, `exports/{consolidated,service}.blade.php`, `dashboard/{campus,president}.blade.php`, `database/factories/ServiceFactory.php`, `resources/css/app.css`
+- Test: `tests/Feature/DepartmentTest.php`, plus updates to existing tests that publish through the form
+
+**Interfaces:**
+- **Schema:** `departments` (`id`, `campus_id` FK, `code` string(20), `name`, `is_hidden` boolean default false, timestamps, unique `campus_id + code`). `services.department_id`: nullable FK to `departments`, indexed. It stays nullable because records published before departments existed have none.
+- **Models:** `Campus::departments()` (hasMany, ordered by code), `Department::campus()`, `Department::services()`, the `Department::visible()` scope (not hidden), and `Service::department()` (belongsTo). A department is shown as `"{code} · {name}"`, or as its code where space is short. A record with no department is shown as **"Unassigned"**.
+- **Seeded list** (`ReferenceSeeder::DEPARTMENTS`, keyed by campus name, `code => name`; `firstOrCreate` on `campus_id + code`, so running it again is safe):
+  - Main: CEA College of Engineering and Architecture; CTE College of Teacher Education; CAS College of Arts and Sciences; CBM College of Business and Management; COT College of Technology
+  - Balilihan: CCIS College of Computing and Information Sciences; CTAS College of Technology and Allied Sciences; CCJ College of Criminal Justice
+  - Bilar: CAS College of Agricultural Sciences; CBM College of Business and Management; CTAS College of Technology and Allied Sciences
+  - Calape: CTE College of Teacher Education; CF College of Fisheries; CTAS College of Technology and Allied Sciences; CHAS College of Health and Allied Sciences
+  - Candijay: CFMS College of Fisheries and Marine Sciences; CTE College of Teacher Education; CTAS College of Technology and Allied Sciences
+  - Clarin: CSM College of Science and Management; CTE College of Teacher Education
+  - Calape's CF and CHAS codes and its CTAS name are provisional (spec §3.4 [Open]). The list is reference data that Task 12 will make editable; nothing hard-codes a code or a name outside the seeder.
+- **Record form** (Step 2 "The details", next to Category): a "Department" select listing the **visible** departments of the record's campus (`$service->campus_id` when editing, the uploader's campus when adding). A record that already has a hidden department keeps it as an option, labelled "(hidden)". Validation: `department_id` must exist **and belong to the record's campus** (a tampered id from another campus is rejected with "Choose a department of this campus."), and must not be hidden unless it is the record's current department. It is required when publishing (because it is in `config('extrack.publish.required')`), so editing an old published record asks for one. `department_id` joins `ServiceFields::COLUMNS`, and the activity log's change list labels it "Department".
+- **Record page:** a "Department" row in Details (`CCIS · College of Computing and Information Sciences`, or "Unassigned").
+- **Repository:** a new `department_id` filter (validated as an integer that exists in `departments`) applied by `RepositoryQuery`. `<x-department-select>` renders one `<option>` per department inside an `<optgroup>` per campus ("Balilihan Campus"), so it works without JavaScript. A small Alpine enhancement hides the other campuses' groups once a campus is chosen and clears a department that no longer matches. A department from another campus than the chosen one simply returns no records. The results row shows the department code under the campus name. The active-filter summary and "Clear filters" include the department.
+- **Map:** the same `department_id` filter on `/map` and `/map/data` (`MapFiltersRequest`, `MapPins::forFilters`), with the same select on the page. Each service in a pin's list carries `department` (its code or null), shown in the panel and the places list as "Balilihan Campus · CCIS · BAL-2026-001".
+- **Exports:** the consolidated report and CSV respect `department_id` (through `RepositoryQuery`). The meta block adds "Department: CCIS · College of …" when filtered. Each services-completed row shows the department code in its meta line. When the report is filtered to one campus it adds a **"Summary by department"** table (services, people reached, amount spent, plus an "Unassigned" row when any record has none). The per-service report and its CSV gain a "Department" line.
+- **Dashboards:** `DashboardStats::byDepartment(int $year, Campus $campus): list<array{id:?int, code:string, name:string, services:int, reached:int}>` lists every visible department of the campus (zero rows included), plus any hidden department that has records that year, plus "Unassigned" (id null) when any record has no department. It is ordered by services (most first), then code.
+  - **Campus dashboard** (Campus Uploader and Campus Director): a "By department" panel for their own campus and the chosen year.
+  - **President dashboard:** the same panel with a small GET form to pick the campus (`?dept_campus=`; it keeps `year`), defaulting to the first campus by name.
+  - Each department row links to the repository filtered by `campus_id`, `department_id` and `year`. The "Unassigned" row links with the campus and year only.
+- **Not in this task:** the campus tracking page and a single-department page (§6.4), targets (§6.5), editing or hiding departments (Task 12), and tying an uploader to one department (spec decision: an uploader covers every department of their campus).
+
+- [ ] **Step 1: Write failing tests** in `tests/Feature/DepartmentTest.php`:
+  - `test_seeder_creates_each_campus_departments_and_is_safe_to_rerun` (counts per campus from `ReferenceSeeder::DEPARTMENTS`; running it twice adds nothing).
+  - `test_publishing_requires_a_department` (reads `config('extrack.publish.required')`).
+  - `test_department_from_another_campus_is_rejected`.
+  - `test_hidden_department_is_not_offered_but_stays_on_its_record`.
+  - `test_old_record_without_department_shows_unassigned`.
+  - `test_repository_and_map_filter_by_department`.
+  - `test_consolidated_export_filters_by_department_and_summarises_departments_for_one_campus`.
+  - `test_dashboard_breakdown_counts_published_records_of_the_year_per_department` (drafts, deleted records and other years are excluded; zero rows and Unassigned are included).
+  - `test_president_dashboard_picks_campus_for_the_breakdown`.
+- [ ] **Step 2: Run** `php artisan test --filter=DepartmentTest` → FAIL.
+- [ ] **Step 3: Implement.** Update existing tests and the `ServiceFactory` (`published()` gives the record a department of its campus) so that tests which publish through the form send a valid `department_id`.
+- [ ] **Step 4: Run** `php artisan test` → all pass; `npm run build` → OK.
+- [ ] **Step 5: Commit** `feat: departments within each campus`.
+
+---
+
 ### Task 12: Notifications, reference data and the activity log page
 
 **Files:**
@@ -447,7 +495,7 @@ return [
 - Produces:
   - `RecordPublished(Service $s)` goes to every active President and that campus's active Campus Director. Its text is "{campus} Campus published {title} ({code})." and it links to the record page.
   - `UserAccessChanged(User $target, string $change)` goes to every active President except the actor. `$change` is `invited`, `deactivated` or `reactivated`.
-  - `/settings/{type}` where `type` ∈ `campuses|categories|sectors|barangays`: list, add and rename. Hiding uses a new `is_hidden` boolean column on `categories`, `beneficiary_sectors` and `barangays`. Hidden items stay on old records but are left out of form choices. Campuses can only be renamed. Barangays are filtered by municipality. All of it needs `manage_reference`.
+  - `/settings/{type}` where `type` ∈ `campuses|categories|sectors|barangays|departments`: list, add and rename. Departments are listed per campus (code and name) and can be hidden with their existing `is_hidden` column (Task 11b). Hiding uses a new `is_hidden` boolean column on `categories`, `beneficiary_sectors` and `barangays`. Hidden items stay on old records but are left out of form choices. Campuses can only be renamed. Barangays are filtered by municipality. All of it needs `manage_reference`.
   - `/activity`: paginated, filterable by user, action and date range. Needs `view_activity`.
 
 - [ ] **Step 1: Write failing tests:**

@@ -32,9 +32,19 @@
                 </select>
             </div>
             <div class="field">
-                <label for="beneficiaries">People reached {!! $check('beneficiaries') !!}</label>
-                <input id="beneficiaries" name="beneficiaries" type="number" min="0" step="1" inputmode="numeric" value="{{ old('beneficiaries', $service->beneficiaries) }}">
+                <label for="department_id">Department {!! $check('department_id') !!}</label>
+                <select id="department_id" name="department_id">
+                    <option value="">Choose a department</option>
+                    @foreach ($departments as $department)
+                        <option value="{{ $department->id }}" @selected((string) old('department_id', $service->department_id) === (string) $department->id)>{{ $department->label() }}{{ $department->is_hidden ? ' (hidden)' : '' }}</option>
+                    @endforeach
+                </select>
             </div>
+        </div>
+
+        <div class="field">
+            <label for="beneficiaries">People reached {!! $check('beneficiaries') !!}</label>
+            <input id="beneficiaries" name="beneficiaries" type="number" min="0" step="1" inputmode="numeric" value="{{ old('beneficiaries', $service->beneficiaries) }}">
         </div>
 
         <div class="field">

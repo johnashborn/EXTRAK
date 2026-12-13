@@ -9,18 +9,21 @@
         </div>
     @endif
 
-    <section class="panel panel-flush" aria-labelledby="map-title">
+    {{-- liveFilters (app.js) reloads the places and the pins as the filters change; without JavaScript the Apply button does it. --}}
+    <section class="panel panel-flush" aria-labelledby="map-title" x-data="liveFilters">
         <h2 id="map-title" class="sr-only">Map of published services</h2>
-        <form method="GET" action="{{ route('map.index') }}" class="filters" role="search" aria-label="Filter the map">
+        <form method="GET" action="{{ route('map.index') }}" class="filters" role="search" aria-label="Filter the map"
+              x-data="departmentFilter(@js((string) ($filters['campus_id'] ?? '')))">
             <div class="field">
                 <label for="campus_id">Campus</label>
-                <select id="campus_id" name="campus_id">
+                <select id="campus_id" name="campus_id" x-model="campus">
                     <option value="">All campuses</option>
                     @foreach ($campuses as $campus)
                         <option value="{{ $campus->id }}" @selected(($filters['campus_id'] ?? '') == $campus->id)>{{ $campus->name }}</option>
                     @endforeach
                 </select>
             </div>
+            <x-department-select :departments="$departments" :selected="$filters['department_id'] ?? null" />
             <div class="field">
                 <label for="category_id">Category</label>
                 <select id="category_id" name="category_id">
@@ -40,10 +43,9 @@
                 </select>
             </div>
             <div class="filters-actions">
-                <button type="submit" class="btn btn-primary">Apply filters</button>
-                @if ($filtered)
-                    <a class="btn btn-secondary" href="{{ route('map.index') }}">Clear filters</a>
-                @endif
+                <button type="submit" class="btn btn-primary" x-bind:hidden="true">Apply filters</button>
+                {{-- Kept on one line so the span is truly :empty when there is nothing to clear. --}}
+                <span data-live="clear">@if ($filtered)<a class="btn btn-secondary" href="{{ route('map.index') }}">Clear filters</a>@endif</span>
             </div>
         </form>
 
@@ -73,8 +75,9 @@
     <section class="panel" aria-labelledby="places-title">
         <header class="panel-head">
             <h2 id="places-title">Places shown</h2>
-            <span class="panel-meta" role="status">{{ count($pins) }} {{ Str::plural('place', count($pins)) }}</span>
+            <span class="panel-meta" role="status" data-live="places-count">{{ count($pins) }} {{ Str::plural('place', count($pins)) }}</span>
         </header>
+        <div data-live="places">
         @if (count($pins) === 0)
             <p class="empty">No published services match{{ $filtered ? ' these filters' : '' }}. {{ $filtered ? 'Try different filters.' : 'Pins appear once a campus publishes a record with a barangay.' }}</p>
         @else
@@ -93,7 +96,7 @@
                                     <ul>
                                         @foreach ($place['services'] as $service)
                                             <li><a href="{{ $service['url'] }}">{{ $service['title'] ?: 'Untitled service' }}</a>
-                                                <span class="cell-secondary">{{ $service['campus'] }} Campus{{ $service['code'] ? ' · '.$service['code'] : '' }}</span></li>
+                                                <span class="cell-secondary">{{ $service['campus'] }} Campus{{ $service['department'] ? ' · '.$service['department'] : '' }}{{ $service['code'] ? ' · '.$service['code'] : '' }}</span></li>
                                         @endforeach
                                     </ul>
                                 </li>
@@ -103,5 +106,6 @@
                 @endforeach
             </div>
         @endif
+        </div>
     </section>
 </x-layouts.app>

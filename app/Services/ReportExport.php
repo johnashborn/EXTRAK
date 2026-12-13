@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\BeneficiarySector;
 use App\Models\Campus;
 use App\Models\Category;
+use App\Models\Department;
 use App\Models\Municipality;
 use App\Models\Service;
 use App\Models\User;
@@ -28,7 +29,7 @@ class ReportExport
     {
         $services = app(RepositoryQuery::class)
             ->apply(Service::query(), $filters)
-            ->with(['campus', 'category', 'municipality', 'barangays', 'sectors'])
+            ->with(['campus', 'department', 'category', 'municipality', 'barangays', 'sectors'])
             ->get();
 
         $campus = filled($filters['campus_id'] ?? null) ? Campus::find((int) $filters['campus_id']) : null;
@@ -45,7 +46,11 @@ class ReportExport
         ];
 
         $generated = now()->format('F j, Y');
-        $meta = [['Reporting period', $period], ['Campus', $scope], ['Category', $this->name(Category::class, $filters['category_id'] ?? null, 'All categories')]];
+        $meta = [['Reporting period', $period], ['Campus', $scope]];
+        if (filled($filters['department_id'] ?? null)) {
+            $meta[] = ['Department', Department::find((int) $filters['department_id'])?->label() ?? 'Unknown department'];
+        }
+        $meta[] = ['Category', $this->name(Category::class, $filters['category_id'] ?? null, 'All categories')];
         if (filled($filters['municipality_id'] ?? null)) {
             $meta[] = ['Municipality', $this->name(Municipality::class, $filters['municipality_id'], 'Unknown municipality')];
         }
@@ -59,6 +64,8 @@ class ReportExport
 
         $byCampus = $this->tally($rows, 'campus');
         $byCategory = $this->tally($rows, 'category');
+        // Departments belong to one campus, so they are only summarised when the report covers a single campus.
+        $byDepartment = filled($filters['campus_id'] ?? null) ? $this->tally($rows, 'department', 'Unassigned') : null;
 
         return [
             'filename' => $this->fileName('EXTRACK Consolidated Report '.$scope.' '.$period),
@@ -70,9 +77,10 @@ class ReportExport
             'showCampus' => ! filled($filters['campus_id'] ?? null),
             'byCampus' => $byCampus,
             'byCategory' => $byCategory,
+            'byDepartment' => $byDepartment,
             'rows' => $rows,
             'signers' => $this->consolidatedSigners($preparedBy, filled($filters['campus_id'] ?? null) ? $campus : null),
-            'csv' => $this->consolidatedCsv($scope, $meta, $totals, $byCampus, $byCategory, $rows),
+            'csv' => $this->consolidatedCsv($scope, $meta, $totals, $byCampus, $byCategory, $byDepartment, $rows),
         ];
     }
 
@@ -81,7 +89,7 @@ class ReportExport
      */
     public function service(Service $service): array
     {
-        $service->load(['campus', 'category', 'municipality', 'barangays', 'sectors', 'publisher']);
+        $service->load(['campus', 'department', 'category', 'municipality', 'barangays', 'sectors', 'publisher']);
         $photos = $service->photos()->orderBy('id')->get();
         $row = $this->row($service);
         $generated = now()->format('F j, Y');
@@ -91,6 +99,7 @@ class ReportExport
         $meta = [
             ['Reference code', $service->code ?? 'Not assigned'],
             ['Campus', $service->campus->name.' Campus'],
+            ['Department', $row['department']],
             ['Category', $service->category?->name ?? 'Not stated'],
             ['Location', $row['place']],
             ['Dates', $this->dates($row)],
@@ -186,6 +195,8 @@ class ReportExport
             'code' => $s->code ?? '',
             'title' => $s->title,
             'campus' => $s->campus->name,
+            'department' => $s->department?->label() ?? 'Unassigned',
+            'departmentCode' => $s->department?->code ?? 'Unassigned',
             'category' => $s->category?->name ?? 'No category',
             'place' => $place,
             'start' => $s->start_date?->format('Y-m-d') ?? '',
@@ -204,7 +215,7 @@ class ReportExport
      * @param  array<int, array<string, mixed>>  $rows
      * @return array<int, array<string, mixed>>
      */
-    private function tally(array $rows, string $key): array
+    private function tally(array $rows, string $key, ?string $last = null): array
     {
         $groups = [];
         foreach ($rows as $row) {
@@ -216,7 +227,8 @@ class ReportExport
             unset($g);
         }
         $groups = array_values($groups);
-        usort($groups, fn (array $a, array $b) => strcasecmp($a['name'], $b['name']));
+        // A group named $last ("Unassigned") always comes after the named ones.
+        usort($groups, fn (array $a, array $b) => [$a['name'] === $last, strtolower($a['name'])] <=> [$b['name'] === $last, strtolower($b['name'])]);
 
         return array_map(fn (array $g) => $g + ['spent' => $g['cents'] / 100], $groups);
     }
@@ -331,10 +343,11 @@ class ReportExport
      * @param  array<string, mixed>  $totals
      * @param  array<int, array<string, mixed>>  $byCampus
      * @param  array<int, array<string, mixed>>  $byCategory
+     * @param  array<int, array<string, mixed>>|null  $byDepartment
      * @param  array<int, array<string, mixed>>  $rows
      * @return array<int, array<int, mixed>>
      */
-    private function consolidatedCsv(string $scope, array $meta, array $totals, array $byCampus, array $byCategory, array $rows): array
+    private function consolidatedCsv(string $scope, array $meta, array $totals, array $byCampus, array $byCategory, ?array $byDepartment, array $rows): array
     {
         $lines = [
             ['Bohol Island State University'], [$scope.' - Extension Services'], ['Consolidated Accomplishment Report'], [],
@@ -354,6 +367,9 @@ class ReportExport
         };
         if (count($byCampus) > 1) {
             $summary('Campus', $byCampus);
+        }
+        if ($byDepartment !== null) {
+            $summary('Department', $byDepartment);
         }
         $summary('Category', $byCategory);
 

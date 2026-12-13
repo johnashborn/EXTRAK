@@ -17,6 +17,7 @@ use App\Models\BeneficiarySector;
 use App\Models\ActivityLog;
 use App\Models\Campus;
 use App\Models\Category;
+use App\Models\Department;
 use App\Models\Municipality;
 use App\Models\Service;
 use App\Services\ApiResponse;
@@ -42,11 +43,12 @@ class ServiceController extends Controller
 
         return view('services.index', [
             'services' => $repository->apply(Service::query(), $filters)
-                ->with(['campus', 'category', 'municipality'])
+                ->with(['campus', 'department', 'category', 'municipality'])
                 ->paginate(20)
                 ->withQueryString(),
             'filters' => $filters,
             'campuses' => Campus::orderBy('name')->get(),
+            'departments' => Department::forFilter(filled($filters['department_id'] ?? null) ? (int) $filters['department_id'] : null),
             'categories' => Category::orderBy('name')->get(),
             'municipalities' => Municipality::orderBy('name')->get(),
             'sectors' => BeneficiarySector::orderBy('position')->orderBy('name')->get(),
@@ -91,7 +93,7 @@ class ServiceController extends Controller
         Gate::authorize('view', $service);
 
         $service->load([
-            'campus', 'category', 'municipality', 'barangays', 'sectors', 'encoder', 'publisher',
+            'campus', 'department', 'category', 'municipality', 'barangays', 'sectors', 'encoder', 'publisher',
             'documents' => fn ($q) => $q->orderBy('id'),
         ]);
 
@@ -182,6 +184,7 @@ class ServiceController extends Controller
         return [
             'service' => $service,
             'categories' => Category::orderBy('name')->get(),
+            'departments' => Department::offeredTo((int) $service->campus_id, $service->department_id),
             'municipalities' => Municipality::orderBy('name')->get(),
             'barangays' => Barangay::orderBy('name')->get()->groupBy('municipality_id'),
             'sectors' => BeneficiarySector::orderBy('position')->orderBy('name')->get(),

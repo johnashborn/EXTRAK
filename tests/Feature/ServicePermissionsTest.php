@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Enums\ServiceState;
+use App\Models\Department;
 use App\Models\Service;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -154,10 +155,15 @@ class ServicePermissionsTest extends TestCase
     {
         $this->actingAs($user);
         $keepReport = ['report_file' => null, 'report_copy_type' => null];
+        // A new record takes a department of the uploader's own campus.
+        $own = ['department_id' => $user->campus_id === null ? null : Department::firstOrCreate(
+            ['campus_id' => $user->campus_id, 'code' => $user->campus_id === $this->balilihan->id ? 'BASE' : 'OTH'],
+            ['name' => 'A department'],
+        )->id];
 
         return match ($action) {
-            'create' => $this->postJson(route('services.store'), $this->fullPayload(['intent' => 'draft'])),
-            'create_and_publish' => $this->postJson(route('services.store'), $this->fullPayload(['intent' => 'publish'])),
+            'create' => $this->postJson(route('services.store'), $this->fullPayload(['intent' => 'draft'] + $own)),
+            'create_and_publish' => $this->postJson(route('services.store'), $this->fullPayload(['intent' => 'publish'] + $own)),
             'edit_draft' => $this->putJson(
                 route('services.update', $this->draft()),
                 $this->fullPayload(['intent' => 'draft', 'title' => 'Renamed'] + $keepReport),
@@ -174,6 +180,6 @@ class ServicePermissionsTest extends TestCase
     /** A complete Balilihan draft with its report. */
     private function draft(): Service
     {
-        return $this->completeService($this->balilihan);
+        return $this->completeService($this->balilihan, ServiceState::Draft, ['department_id' => $this->baseDepartment()->id]);
     }
 }

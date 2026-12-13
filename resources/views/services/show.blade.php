@@ -1,7 +1,7 @@
 @php($published = $service->state === \App\Enums\ServiceState::Published)
 @php($photos = $service->documents->where('kind', \App\Enums\DocumentKind::Photo)->values())
 @php($files = $service->documents->where('kind', '!=', \App\Enums\DocumentKind::Photo)->groupBy(fn ($d) => $d->kind->value))
-@php($fieldLabels = ['title' => 'Title', 'description' => 'Description', 'category_id' => 'Category', 'municipality_id' => 'Municipality', 'start_date' => 'Start date', 'end_date' => 'End date', 'beneficiaries' => 'People reached', 'partners' => 'Partners', 'amount_spent' => 'Amount spent', 'narrative' => 'Narrative', 'barangays' => 'Barangays', 'sectors' => 'Beneficiary sectors', 'documents' => 'Documents'])
+@php($fieldLabels = ['title' => 'Title', 'description' => 'Description', 'category_id' => 'Category', 'department_id' => 'Department', 'municipality_id' => 'Municipality', 'start_date' => 'Start date', 'end_date' => 'End date', 'beneficiaries' => 'People reached', 'partners' => 'Partners', 'amount_spent' => 'Amount spent', 'narrative' => 'Narrative', 'barangays' => 'Barangays', 'sectors' => 'Beneficiary sectors', 'documents' => 'Documents'])
 <x-layouts.app :title="$service->title ?: 'Untitled draft'" :breadcrumbs="[
     $published
         ? ['label' => 'Repository', 'url' => route('services.index')]
@@ -48,6 +48,7 @@
                 <div class="panel-head"><h2 id="details-heading">Details</h2></div>
                 <dl class="details">
                     <div><dt>Campus</dt><dd>{{ $service->campus->name }}</dd></div>
+                    <div><dt>Department</dt><dd>{{ $service->department?->label() ?? 'Unassigned' }}</dd></div>
                     <div><dt>Category</dt><dd>{{ $service->category?->name ?? 'Not set' }}</dd></div>
                     <div>
                         <dt>Dates</dt>

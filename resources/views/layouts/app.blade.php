@@ -14,6 +14,7 @@
 <body class="shell" x-data="{ nav: false }" :class="{ 'nav-open': nav }" @keydown.escape.window="nav = false">
 <a class="skip-link" href="#main">Skip to content</a>
 <div class="page-progress" data-page-progress aria-hidden="true"></div>
+<div class="shell-art" aria-hidden="true"></div>
 
 <x-shell.header />
 

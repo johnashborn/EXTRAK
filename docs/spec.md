@@ -1,6 +1,6 @@
 # EXTRACK system specification
 
-Status: draft v0.10 (2026-12-09). After the research proposal defense, the panel scaled the system down to a **repository of completed extension services**. After meeting the mentor, the extension directors added four modules: the document repository, campus tracking, departments, and targets with analytics (sections 3.4, 4.1, 6.4 and 6.5). EXTRACK still stores **completed** services only; campus tracking shows each campus's recently completed services and its progress against its target (section 6.4). Anything marked **[Open]** is not final, and section 12 lists those items. Record changes in the [change log](#13-change-log).
+Status: draft v0.11 (2026-12-12). After the research proposal defense, the panel scaled the system down to a **repository of completed extension services**. After meeting the mentor, the extension directors added four modules: the document repository, campus tracking, departments, and targets with analytics (sections 3.4, 4.1, 6.4 and 6.5). EXTRACK still stores **completed** services only; campus tracking shows each campus's recently completed services and its progress against its target (section 6.4). Anything marked **[Open]** is not final, and section 12 lists those items. Record changes in the [change log](#13-change-log).
 
 ## 1. Purpose
 
@@ -77,7 +77,7 @@ Source: *BISU Software and Integration Standardization*, version 1, September 25
 - The separate System Admin role is gone. The University President is the super admin.
 - **[Open]** Who is the "university admin" that sets targets and tracks campuses? It could be the University President, as above, or a university-level extension office (for example the Director for Extension). In that case it would get its own role with the same view and target rights.
 - **[Open]** Who does the day-to-day account work? If the President delegates it, a staff member (for example in the Extension Office) could get an "Admin" account with the same system rights but no reporting role.
-- **[Open]** Should a Campus Uploader be tied to one department, or upload for every department of the campus (section 3.4)?
+- A Campus Uploader uploads for every department of their campus and is not tied to one (decided 2026-12-12).
 
 ### 2.1 Accounts
 
@@ -143,9 +143,21 @@ Each campus has departments (colleges), for example CCIS (College of Computing a
 - **List:** the super admin keeps each campus's departments in Reference data, with a short code (CCIS) and the full name. A department can be hidden when it closes. Hidden departments stay on old records but no longer appear in the form.
 - **On the form:** the uploader picks the department from their own campus's list. The field is required before publishing.
 - **Viewing:** in the repository, on the map, in campus tracking (section 6.4) and in the analytics (section 6.5), the university admin picks a campus, then one of its departments, and sees that department's services.
-- **[Open]** the official list of departments for each campus, and whether every campus uses the same college names.
-- **[Open]** whether one service can be run by more than one department. The current design allows one department per service; more would need a list instead of a single field.
-- **[Open]** what happens to records published before departments existed, for example "Unassigned" until a Campus Uploader sets one.
+- **Who sees it:** everyone who can view published records can filter by department. The President picks a campus, then a department. Campus Uploaders and Campus Directors also see their own campus's breakdown by department on their dashboard (decided 2026-12-12).
+- **One department per service** (decided 2026-12-12). Allowing several would need a list instead of a single field.
+- **Records published before departments existed** show as "Unassigned". The next time a Campus Uploader edits one, the form asks for its department (decided 2026-12-12).
+- **Departments by campus** (given by the user, 2026-12-12):
+
+| Campus | Departments |
+|---|---|
+| Main | CEA College of Engineering and Architecture; CTE College of Teacher Education; CAS College of Arts and Sciences; CBM College of Business and Management; COT College of Technology |
+| Balilihan | CCIS College of Computing and Information Sciences; CTAS College of Technology and Allied Sciences; CCJ College of Criminal Justice |
+| Bilar | CAS College of Agricultural Sciences; CBM College of Business and Management; CTAS College of Technology and Allied Sciences |
+| Calape | CTE College of Teacher Education; CF College of Fisheries; CTAS College of Technology and Allied Sciences; CHAS College of Health and Allied Sciences |
+| Candijay | CFMS College of Fisheries and Marine Sciences; CTE College of Teacher Education; CTAS College of Technology and Allied Sciences |
+| Clarin | CSM College of Science and Management; CTE College of Teacher Education |
+
+- **[Open]** Calape's official names: the list given was "College of Fisheries / Fisheries & Aquatics", "College of Technology (CT) / College of Technology and Allied Sciences (CTAS)" and "Midwifery / Health and Allied Sciences". The system uses CF College of Fisheries, CTAS and CHAS College of Health and Allied Sciences until they are confirmed. The CF and CHAS codes are placeholders. The super admin can rename them in Reference data.
 
 ## 4. Document storage
 
@@ -377,8 +389,8 @@ These features are agreed in principle but are not yet in the build plan. Each o
 20. University admin: is it the University President, or a university-level extension office with its own role (section 2)?
 21. ~~Status and happenings~~ **Answered 2026-12-09:** EXTRACK keeps completed services only. A campus's happenings are its recently completed services, and its status is its progress against its target (section 6.4).
 22. Targets: does a target count services, people reached, or both? Is the period a calendar year, a school year or a semester? Do campuses divide their share among departments? Are there targets per category (section 6.5)?
-23. Departments: the official list for each campus; can one service belong to more than one department; what happens to records published before departments existed (section 3.4)?
-24. Campus Uploader: tied to one department, or uploads for the whole campus (section 2)?
+23. ~~Departments~~ **Answered 2026-12-12:** the list for each campus is in section 3.4; one department per service; older records show "Unassigned" until edited. Still open: Calape's official department names and codes.
+24. ~~Campus Uploader and departments~~ **Answered 2026-12-12:** an uploader covers the whole campus (section 2).
 25. Document repository: should EXTRACK also keep documents not tied to one service, such as templates, forms, policies and standing MOAs? Who uploads and who sees them (section 4.1)?
 26. Analytics: which figures the extension directors need most, and any required format (section 6.5).
 27. Campus Directors: can they see other campuses' tracking pages (section 6.4)?
@@ -405,3 +417,4 @@ These features are agreed in principle but are not yet in the build plan. Each o
 | 2026-12-02 | Added section 11.3, Planned features, with scanning the report by phone through a QR code. It is not in the build plan yet | Requested by the user |
 | 2026-12-09 | Added four modules. (1) EXTRACK is the repository of documents needed for extension; a library for documents not tied to one service is an open question (section 4.1). (2) Campus tracking: the university admin sees each campus's activity and progress (section 6.4). (3) Departments within each campus, with every record tied to one; the admin can pick a campus, then a department such as CCIS, and see its services (section 3.4). (4) The university admin sets a university target for extension services and divides it among campuses, with analytics (section 6.5). Added `departments` and `targets` to the data model and questions 20 to 27. Also updated section 2 to the roles in use since 2026-11-18 (University President, Campus Uploader, Campus Director) | Extension directors, after the mentor meeting |
 | 2026-12-09 | Campus tracking: EXTRACK keeps completed services only. A campus's "happenings" are its recently completed services, and its "status" is its progress against its target (section 6.4, question 21). Records keep all their fields, including people reached, sectors, amount spent and the narrative. Added a planned feature that fills these in from the accomplishment report for the uploader to check (section 11.3, question 28) | Clarified by the user |
+| 2026-12-12 | Departments: added each campus's list (section 3.4). One department per service; older records show "Unassigned"; uploaders cover the whole campus; campus users see their own campus's breakdown by department. Questions 23 and 24 answered; Calape's names still to confirm | Given by the user |

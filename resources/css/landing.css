@@ -1,4 +1,12 @@
-/* EXTRACK landing page. Theme: university violet and gold. Signature: the Bohol map, which runs a live overlap check in the hero and pins the campuses below. */
+/* EXTRACK landing page. Theme: university violet and gold. Signature: the BISU campus gate drawing itself in the
+   hero. Fonts are bundled from @fontsource; no CDN. */
+@import '@fontsource/montserrat/latin-500.css';
+@import '@fontsource/montserrat/latin-600.css';
+@import '@fontsource/montserrat/latin-700.css';
+@import '@fontsource/montserrat/latin-800.css';
+@import '@fontsource/public-sans/latin-400.css';
+@import '@fontsource/public-sans/latin-500.css';
+@import '@fontsource/public-sans/latin-600.css';
 :root{
   --bg:#F2F0F8; --surface:#FFFFFF; --surface-2:#F7F5FC; --line:#DDD8EC;
   --ink:#1D1A3D; --ink-2:#55507A; --ink-3:#67638C;
@@ -53,62 +61,50 @@ main:focus-visible{outline:none}
 /* hero */
 /* The nav sits over the hero, so the hero itself can be part of the main content. */
 .topbar{position:absolute;top:0;left:0;right:0;z-index:2}
-/* Campus photo on the right: its sign sits behind the preview card, clear of the headline. */
-.hero{background-color:var(--deep);color:var(--deep-ink);position:relative;overflow:hidden;isolation:isolate}
-.hero::before{content:"";position:absolute;inset:0 0 0 38%;z-index:-1;background:url("../images/campus.jpg") center/cover;opacity:.4;filter:blur(2px) saturate(.85);-webkit-mask-image:linear-gradient(to right,transparent,#000 55%);mask-image:linear-gradient(to right,transparent,#000 55%)}
 .nav{display:flex;align-items:center;gap:28px;padding-block:22px}
 .brand{display:flex;align-items:center;gap:11px;text-decoration:none}
 .brand b{font:800 21px/1 var(--f-display);letter-spacing:.04em;color:#fff}
 .nav .links{display:flex;gap:28px;margin-left:auto;font-size:14.5px}
 .nav .links a{text-decoration:none;color:var(--deep-ink);padding-block:4px;border-bottom:1px solid transparent}
 .nav .links a:hover{color:#fff;border-bottom-color:var(--gold)}
-
-.hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:64px;align-items:center;padding-block:140px 88px}
+/* The hero: violet, the headline on the left, and the BISU campus gate drawing itself on the right. */
+.hero{position:relative;overflow:hidden;isolation:isolate;color:var(--deep-ink);background:radial-gradient(55% 65% at 78% 60%,rgba(138,124,232,.22),transparent 70%),var(--deep)}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,var(--deep) 0,color-mix(in srgb,var(--deep) 88%,transparent) 30%,transparent 54%)}
+.hero-copy{position:relative;max-width:560px;min-height:clamp(640px,92svh,860px);display:flex;flex-direction:column;justify-content:center;padding-block:120px 80px}
 .org{font-size:14px;font-weight:600;color:var(--gold);padding-left:14px;border-left:3px solid var(--gold)}
-.hero h1{font-size:clamp(40px,5.4vw,68px);color:#fff;font-weight:800;margin-top:22px;letter-spacing:-.035em;line-height:1.02}
+.hero h1{font-size:clamp(40px,5.4vw,70px);color:#fff;font-weight:800;margin-top:22px;letter-spacing:-.035em;line-height:1.02}
 .hero .lead{margin-top:24px;max-width:48ch;font-size:18px;line-height:1.65;color:var(--deep-ink)}
 .hero .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:34px}
 .hero .note{margin-top:20px;font-size:13px;color:var(--deep-dim);max-width:52ch}
 
-/* hero preview: the one animated moment on the page */
-.preview{background:var(--surface);color:var(--ink);border-radius:18px;box-shadow:0 50px 90px -40px rgba(5,3,25,.8);overflow:hidden;min-width:0}
-.pv-map{position:relative;background:var(--surface-2);border-bottom:1px solid var(--line);padding:14px 14px 6px}
-.pv-map .pv-fallback{display:block;width:100%;height:auto}
-.pv-live{position:absolute;inset:0;z-index:0;background:var(--surface-2);opacity:0;transition:opacity .4s ease}
-.pv-map.live .pv-live{opacity:1}
-.pv-map.live .pv-fallback{visibility:hidden}
-.pv-map .legend{z-index:1;background:color-mix(in srgb,var(--surface) 88%,transparent);padding:3px 8px;border-radius:6px}
+/* The gate sketch (a transparent PNG) is used as a mask, so its lines take any colour. */
+.gate{position:absolute;right:-2%;bottom:-1%;z-index:-2;width:min(66vw,1040px);aspect-ratio:1024/765;animation:gate-drift 28s ease-in-out 4s infinite alternate}
+.gate span{position:absolute;inset:0}
+.gate-pencil,.gate-ink{-webkit-mask:url('/images/campus-gate-sketch.png') no-repeat center/contain;mask:url('/images/campus-gate-sketch.png') no-repeat center/contain}
+.gate-pencil{background:#B9B1F0;opacity:.18;animation:gate-fade 1s ease .1s backwards}
+/* The ink: the sketch intersected with a soft-edged band that slides across, left to right. */
+.gate-ink{background:#EEEAFF;opacity:.82;
+  -webkit-mask:url('/images/campus-gate-sketch.png') no-repeat center/contain,linear-gradient(100deg,#000 42%,transparent 58%) 0 0/300% 100% no-repeat;
+  -webkit-mask-composite:source-in;
+  mask:url('/images/campus-gate-sketch.png') no-repeat center/contain,linear-gradient(100deg,#000 42%,transparent 58%) 0 0/300% 100% no-repeat;
+  mask-composite:intersect;
+  animation:gate-draw 10s cubic-bezier(.45,.05,.3,1) .5s infinite backwards}
+/* The BISU seal on the gate lights up once the drawing is done. */
+.gate .gate-seal{inset:auto;left:26.2%;top:37%;width:11%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle,rgba(226,189,82,.5) 0,rgba(226,189,82,.18) 40%,transparent 70%);animation:seal-glow 10s ease-in-out .5s infinite backwards}
+@media (max-width:1180px) and (min-width:901px){.gate{right:-17%;width:72vw}}
+@keyframes gate-fade{from{opacity:0}}
+/* One 10 s cycle: draw (0-3.2 s), hold with the seal lit, fade out, start again. Without motion the base state is the finished drawing. */
+@keyframes gate-draw{
+  0%{-webkit-mask-position:center,100% 0;mask-position:center,100% 0;opacity:.82}
+  32%,86%{-webkit-mask-position:center,0 0;mask-position:center,0 0;opacity:.82}
+  95%{-webkit-mask-position:center,0 0;mask-position:center,0 0;opacity:0}
+  100%{-webkit-mask-position:center,100% 0;mask-position:center,100% 0;opacity:0}}
+@keyframes gate-drift{to{transform:translate(-1.2%,-.8%) scale(1.025)}}
+@keyframes seal-glow{0%,30%{opacity:0;scale:.6}40%,62%,84%{opacity:1;scale:1}51%,73%{opacity:.55;scale:1.12}93%,100%{opacity:0;scale:1}}
 .live-map .leaflet-tile-pane{filter:saturate(.55);opacity:.72}
 .live-map .leaflet-control-attribution{font-size:9px;background:color-mix(in srgb,var(--surface) 80%,transparent);color:var(--ink-3)}
 .live-map .leaflet-control-attribution a{color:inherit}
-.pv-ring i{display:block;position:relative;width:100%;height:100%;border:2.5px solid var(--flag);border-radius:50%}
-.pv-ring i::after{content:"";position:absolute;inset:-2.5px;border:inherit;border-radius:50%;opacity:0;animation:pulse 2.4s ease-out 1s 3}
-@keyframes pulse{0%{transform:scale(1);opacity:.9}70%,100%{transform:scale(1.5);opacity:0}}
 .land{fill:var(--land);stroke:var(--land-line);stroke-width:.7}
-.m.ong{fill:var(--s-ong)} .m.comp{fill:var(--s-comp)} .m.prop{fill:var(--s-prop)}
-.ring{fill:none;stroke:var(--flag);stroke-width:1.2;stroke-dasharray:100;stroke-dashoffset:0;animation:ring 1s cubic-bezier(.6,0,.3,1) .5s backwards}
-.legend{position:absolute;right:14px;bottom:10px;display:flex;gap:12px;font-size:11px;color:var(--ink-3)}
-.legend li::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:1px;background:currentColor}
-.legend .ong::before{background:var(--s-ong)} .legend .comp::before{background:var(--s-comp)} .legend .prop::before{background:var(--s-prop)}
-.pv-body{padding:18px 20px 20px;display:flex;flex-direction:column;gap:12px}
-.flagrow{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
-.chip-ok{display:inline-block;font-size:12px;font-weight:600;color:var(--s-comp);background:color-mix(in srgb,var(--s-comp) 16%,transparent);padding:2px 9px;border-radius:6px;animation:fade .4s ease 2s backwards}
-.pc.ok{color:var(--s-comp)}
-.pv-ring.ok i{border-color:var(--s-comp)}
-.chip-flag{display:inline-block;font-size:12px;font-weight:600;color:var(--flag);background:var(--flag-soft);padding:2px 9px;border-radius:6px;animation:fade .4s ease 2s backwards}
-.pv-body b{font-weight:600;display:block;line-height:1.3;margin-top:8px}
-.pv-body small{color:var(--ink-3);font-size:12.5px}
-.pc{font:800 34px/1 var(--f-display);color:var(--flag);text-align:right;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
-.pc small{display:block;font:500 12px var(--f-body);letter-spacing:0;color:var(--ink-3);margin-top:4px}
-.meter{height:6px;border-radius:99px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden}
-.meter i{display:block;height:100%;width:87%;background:var(--flag);border-radius:inherit;transform-origin:left center;animation:fill 1.3s cubic-bezier(.2,.7,.2,1) .7s backwards}
-.vs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.vs div{border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.45;min-width:0}
-.vs div span{display:block;font-size:11.5px;font-weight:600;color:var(--ink-3);margin-bottom:4px}
-@keyframes fill{from{transform:scaleX(0)}}
-@keyframes ring{from{stroke-dashoffset:100;opacity:0}}
-@keyframes fade{from{opacity:0;transform:translateY(3px)}}
-
 /* sections */
 section.s{padding-block:104px}
 section.s.band{background:var(--surface);border-block:1px solid var(--line)}
@@ -155,7 +151,7 @@ section.s.band{background:var(--surface);border-block:1px solid var(--line)}
 .campus-map-wrap{position:relative;border-radius:18px;overflow:hidden}
 .campus-live{position:absolute;inset:0;z-index:0;background:var(--surface-2);opacity:0;transition:opacity .4s ease}
 .campus-map-wrap.live .campus-live{opacity:1}
-.campus-map-wrap.live .pv-fallback{visibility:hidden}
+.campus-map-wrap.live .campus-map{visibility:hidden}
 .campus-pin{fill:var(--gold);stroke:var(--deep)}
 .leaflet-tooltip.campus-label{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 12px -6px rgba(5,3,25,.5);padding:2px 8px;font:600 13px var(--f-body)}
 .leaflet-tooltip.campus-label::before{display:none}
@@ -171,9 +167,10 @@ footer{background:var(--deep);color:var(--deep-dim);border-top:1px solid rgba(22
 footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 
 @media (max-width:900px){
-  .hero-grid,.check,.campus-grid,.s-head{grid-template-columns:minmax(0,1fr)}
-  .hero-grid{gap:44px;padding-block:116px 64px}
-  .hero::before{inset:auto 0 0 0;height:58%;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 45%);mask-image:linear-gradient(to bottom,transparent,#000 45%)}
+  .check,.campus-grid,.s-head{grid-template-columns:minmax(0,1fr)}
+  .hero::before{background:linear-gradient(180deg,var(--deep) 0,var(--deep) 48%,transparent 78%)}
+  .hero-copy{min-height:0;padding-block:112px 0}
+  .gate{position:relative;right:auto;bottom:auto;width:118%;margin:8px -9% -4px}
   .check{padding:28px 22px;gap:28px}
   .more{grid-template-columns:minmax(0,1fr);gap:28px}
   .steps{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:40px}
@@ -184,8 +181,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   .s-head{margin-bottom:36px}
 }
 @media (max-width:520px){
-  .steps,.vs,.pair,.campus-list{grid-template-columns:minmax(0,1fr)}
-  .legend{position:static;justify-content:flex-end;padding:4px 0 2px}
+  .steps,.pair,.campus-list{grid-template-columns:minmax(0,1fr)}
   .hero .cta .btn{width:100%;justify-content:center}
 }
 @media (prefers-reduced-motion:reduce){

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\MapFiltersRequest;
 use App\Models\Campus;
 use App\Models\Category;
+use App\Models\Department;
 use App\Services\ApiResponse;
 use App\Services\DashboardStats;
 use App\Services\MapPins;
@@ -26,6 +27,7 @@ class MapController extends Controller
             'towns' => $map->byMunicipality($pins),
             'filters' => $filters,
             'campuses' => Campus::orderBy('name')->get(),
+            'departments' => Department::forFilter(filled($filters['department_id'] ?? null) ? (int) $filters['department_id'] : null),
             'categories' => Category::orderBy('name')->get(),
             'years' => $stats->years(),
             'mapSettings' => config('extrack.map'),

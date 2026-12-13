@@ -9,6 +9,7 @@ use App\Models\Barangay;
 use App\Models\BeneficiarySector;
 use App\Models\Campus;
 use App\Models\Category;
+use App\Models\Department;
 use App\Models\Document;
 use App\Models\Municipality;
 use App\Models\Service;
@@ -57,6 +58,15 @@ trait ServiceFixtures
         ]);
     }
 
+    /** A department of the Balilihan campus (made the first time it is asked for), the one fullPayload() sends. */
+    protected function baseDepartment(): Department
+    {
+        return Department::firstOrCreate(
+            ['campus_id' => $this->balilihan->id, 'code' => 'BASE'],
+            ['name' => 'College of Base Studies'],
+        );
+    }
+
     /** A small file whose bytes really are a PDF. */
     protected function pdf(string $name = 'report.pdf'): UploadedFile
     {
@@ -78,6 +88,7 @@ trait ServiceFixtures
             'title' => 'Mushroom growing for farmers',
             'description' => 'Hands-on training on oyster mushrooms.',
             'category_id' => $this->category->id,
+            'department_id' => $this->baseDepartment()->id,
             'municipality_id' => $this->municipality->id,
             'barangay_ids' => [$this->barangay->id],
             'start_date' => '2026-03-02',

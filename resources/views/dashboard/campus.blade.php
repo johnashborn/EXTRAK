@@ -37,4 +37,5 @@
         @include('dashboard._recent', ['campusId' => $campus->id])
         @include('dashboard._categories')
     </div>
+    @include('dashboard._departments')
 </x-layouts.app>

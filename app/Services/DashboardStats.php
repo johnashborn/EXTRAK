@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\ServiceState;
 use App\Models\Campus;
+use App\Models\Department;
 use App\Models\Service;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -81,6 +82,46 @@ class DashboardStats
             'recent' => $inYear()->with(['campus:id,name', 'category:id,name'])
                 ->orderByDesc('published_at')->orderByDesc('id')->limit(self::RECENT)->get(),
         ];
+    }
+
+    /**
+     * Published records of the year for each department of one campus: every visible department (even with none),
+     * any hidden department that has records that year, and "Unassigned" (id null) when a record has no department.
+     * Most services first, then by code, with "Unassigned" last.
+     *
+     * @return list<array{id:?int, code:string, name:string, services:int, reached:int}>
+     */
+    public function byDepartment(int $year, Campus $campus): array
+    {
+        $records = $this->published($campus)->whereYear('end_date', $year)->get(['id', 'department_id', 'beneficiaries'])->groupBy('department_id');
+
+        $rows = Department::where('campus_id', $campus->id)
+            ->where(fn (Builder $q) => $q->where('is_hidden', false)->orWhereIn('id', $records->keys()->filter()->all()))
+            ->get()
+            ->map(fn (Department $d) => [
+                'id' => $d->id,
+                'code' => $d->code,
+                'name' => $d->name,
+                'services' => $records->get($d->id, collect())->count(),
+                'reached' => (int) $records->get($d->id, collect())->sum('beneficiaries'),
+            ]);
+
+        if ($records->has('')) {
+            $rows->push([
+                'id' => null,
+                'code' => 'Unassigned',
+                'name' => 'Unassigned',
+                'services' => $records->get('')->count(),
+                'reached' => (int) $records->get('')->sum('beneficiaries'),
+            ]);
+        }
+
+        // Busiest first; "Unassigned" always last so it never reads like a department.
+        return $rows->sortBy([
+            fn (array $a, array $b) => ($a['id'] === null) <=> ($b['id'] === null),
+            ['services', 'desc'],
+            ['code', 'asc'],
+        ])->values()->all();
     }
 
     /**

@@ -49,6 +49,11 @@ class Service extends Model
         return $this->belongsTo(Category::class);
     }
 
+    public function department(): BelongsTo
+    {
+        return $this->belongsTo(Department::class);
+    }
+
     public function municipality(): BelongsTo
     {
         return $this->belongsTo(Municipality::class);

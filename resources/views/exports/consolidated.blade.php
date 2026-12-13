@@ -40,6 +40,20 @@
             </section>
         @endif
 
+        @if ($report['byDepartment'] !== null)
+            <section>
+                <h2>Summary by department</h2>
+                <div class="rp-scroll"><table class="rp-table">
+                    <thead><tr><th scope="col">Department</th><th scope="col" class="n">Services</th><th scope="col" class="n">People reached</th><th scope="col" class="n">Amount spent</th></tr></thead>
+                    <tbody>
+                    @foreach ($report['byDepartment'] as $group)
+                        <tr><td>{{ $group['name'] }}</td><td class="n">{{ number_format($group['services']) }}</td><td class="n">{{ number_format($group['reached']) }}</td><td class="n">{{ $peso($group['spent']) }}</td></tr>
+                    @endforeach
+                    </tbody>
+                </table></div>
+            </section>
+        @endif
+
         <section>
             <h2>Summary by category</h2>
             <div class="rp-scroll"><table class="rp-table">
@@ -63,7 +77,7 @@
                         <td>
                             <b>{{ $row['title'] }}</b>
                             <small>{{ ($report['showCampus'] ? $row['campus'].' Campus · ' : '').$row['place'] }}</small>
-                            <small>{{ $row['category'] }}</small>
+                            <small>{{ $row['departmentCode'] }} · {{ $row['category'] }}</small>
                             @if ($row['sectors'] !== '')<small>Sectors: {{ $row['sectors'] }}</small>@endif
                             @if ($row['partners'] !== '')<small>Partners: {{ $row['partners'] }}</small>@endif
                             @if ($row['narrative'] !== '')<small class="rp-outcome">{{ $row['narrative'] }}</small>@endif

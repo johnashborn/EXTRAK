@@ -58,7 +58,7 @@ const showPlace = (pin) => {
         const item = document.createElement('li');
         const link = text('a', service.title || 'Untitled service');
         link.href = service.url;
-        const meta = text('span', `${service.campus} Campus${service.code ? ` · ${service.code}` : ''}${service.end_date ? ` · ended ${service.end_date}` : ''}`, 'cell-secondary');
+        const meta = text('span', `${service.campus} Campus${service.department ? ` · ${service.department}` : ''}${service.code ? ` · ${service.code}` : ''}${service.end_date ? ` · ended ${service.end_date}` : ''}`, 'cell-secondary');
         item.append(link, meta);
         list.appendChild(item);
     });
@@ -128,31 +128,53 @@ if (el && panel) {
         showPlace(pin);
     };
 
-    const url = `${el.dataset.url}${el.dataset.query ? `?${el.dataset.query}` : ''}`;
-    fetch(url, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
-        .then((response) => (response.ok ? response.json() : Promise.reject(new Error('The map data could not be loaded.'))))
-        .then(({ data }) => {
-            data.forEach((pin) => {
-                const marker = L.marker([pin.lat, pin.lng], {
-                    icon: pinIcon(pin, false),
-                    title: `${pin.name}, ${pin.municipality}: ${plural(pin.services.length)}`,
-                    keyboard: true,
-                }).on('click', () => select(pin))
-                    // Leaflet fires `keypress` on a focused marker for Enter and Space; it never turns that into a click.
-                    .on('keypress', (event) => {
-                        const key = event.originalEvent;
-                        if (key.key !== 'Enter' && key.key !== ' ' && key.keyCode !== 13 && key.keyCode !== 32) return;
-                        key.preventDefault();
-                        select(pin);
-                    })
-                    .addTo(layer);
-                markers.set(pin.barangay_id, { marker, pin });
+    // Loads the pins for the current filters. Called once on page load, and again by liveFilters (app.js) whenever
+    // the filters change: the old pins go, the side panel resets, and the view fits the new pins (or all of Bohol).
+    let request = null;
+    const loadPins = (query) => {
+        request?.abort();
+        const current = new AbortController();
+        request = current;
+        const url = `${el.dataset.url}${query ? `?${query}` : ''}`;
+        fetch(url, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin', signal: current.signal })
+            .then((response) => (response.ok ? response.json() : Promise.reject(new Error('The map data could not be loaded.'))))
+            .then(({ data }) => {
+                layer.clearLayers();
+                markers.clear();
+                selected = null;
+                data.forEach((pin) => {
+                    const marker = L.marker([pin.lat, pin.lng], {
+                        icon: pinIcon(pin, false),
+                        title: `${pin.name}, ${pin.municipality}: ${plural(pin.services.length)}`,
+                        keyboard: true,
+                    }).on('click', () => select(pin))
+                        // Leaflet fires `keypress` on a focused marker for Enter and Space; it never turns that into a click.
+                        .on('keypress', (event) => {
+                            const key = event.originalEvent;
+                            if (key.key !== 'Enter' && key.key !== ' ' && key.keyCode !== 13 && key.keyCode !== 32) return;
+                            key.preventDefault();
+                            select(pin);
+                        })
+                        .addTo(layer);
+                    markers.set(pin.barangay_id, { marker, pin });
+                });
+                if (data.length > 0) {
+                    fitPins(data.map((pin) => [pin.lat, pin.lng]));
+                } else {
+                    panel.replaceChildren(text('p', 'No places match these filters.', 'empty'));
+                    if (query !== el.dataset.query) map.fitBounds(bounds, { animate: false });
+                }
+                el.dataset.query = query;
+            })
+            .catch((error) => {
+                if (error.name === 'AbortError') return;
+                panel.replaceChildren(text('p', `${error.message} The list of places below still works.`, 'empty'));
             });
-            if (data.length > 0) {
-                fitPins(data.map((pin) => [pin.lat, pin.lng]));
-            }
-        })
-        .catch((error) => {
-            panel.replaceChildren(text('p', `${error.message} The list of places below still works.`, 'empty'));
-        });
+    };
+
+    loadPins(el.dataset.query);
+    window.addEventListener('filters:changed', (event) => {
+        panel.replaceChildren(text('p', 'Select a pin to see its services.', 'empty'));
+        loadPins(event.detail.query);
+    });
 }

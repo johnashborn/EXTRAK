@@ -173,6 +173,17 @@ class MapTest extends TestCase
             ->get(route('map.index'))->assertOk()->assertSee('Tagbilaran')->assertSee('Bool')->assertSee('1 service');
     }
 
+    public function test_filters_apply_live_with_a_plain_form_as_fallback(): void
+    {
+        $campus = Campus::factory()->create();
+
+        // app.js swaps these parts and map.js reloads the pins; the form still submits normally when JavaScript is off.
+        $this->actingAs(User::factory()->president()->create())
+            ->get(route('map.index', ['campus_id' => $campus->id]))->assertOk()
+            ->assertSee('x-data="liveFilters"', false)
+            ->assertSeeInOrder(['method="GET"', 'type="submit"', 'data-live="clear"', 'Clear filters', 'id="service-map"', 'data-live="places-count"', 'data-live="places"'], false);
+    }
+
     public function test_places_are_grouped_by_municipality_and_a_shared_service_counts_once(): void
     {
         $dauis = $this->town('Dauis');

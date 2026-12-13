@@ -7,4 +7,5 @@
         @include('dashboard._recent', ['campusId' => null])
         @include('dashboard._categories')
     </div>
+    @include('dashboard._departments', ['picker' => true])
 </x-layouts.app>

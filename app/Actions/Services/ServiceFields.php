@@ -9,7 +9,7 @@ final class ServiceFields
 {
     /** Columns on the services table. */
     public const COLUMNS = [
-        'title', 'description', 'category_id', 'municipality_id', 'start_date', 'end_date',
+        'title', 'description', 'category_id', 'department_id', 'municipality_id', 'start_date', 'end_date',
         'beneficiaries', 'partners', 'amount_spent', 'narrative',
     ];
 

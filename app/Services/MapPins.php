@@ -19,7 +19,7 @@ class MapPins
     private const MIN_OFFSET = 0.002;
 
     /**
-     * @param  array<string, mixed>  $filters  campus_id, category_id, year (the year the service ended)
+     * @param  array<string, mixed>  $filters  campus_id, campus_id, department_id, category_id, year (the year the service ended)
      * @return list<array<string, mixed>>
      */
     public function forFilters(array $filters): array
@@ -27,10 +27,11 @@ class MapPins
         $services = Service::query()
             ->where('state', ServiceState::Published->value)
             ->when(filled($filters['campus_id'] ?? null), fn (Builder $q) => $q->where('campus_id', (int) $filters['campus_id']))
+            ->when(filled($filters['department_id'] ?? null), fn (Builder $q) => $q->where('department_id', (int) $filters['department_id']))
             ->when(filled($filters['category_id'] ?? null), fn (Builder $q) => $q->where('category_id', (int) $filters['category_id']))
             ->when(filled($filters['year'] ?? null), fn (Builder $q) => $q->whereYear('end_date', (int) $filters['year']))
             ->whereHas('barangays')
-            ->with(['campus', 'barangays.municipality'])
+            ->with(['campus', 'department', 'barangays.municipality'])
             ->orderByDesc('end_date')->orderByDesc('id')
             ->get();
 
@@ -91,6 +92,7 @@ class MapPins
                 'code' => $service->code,
                 'title' => $service->title,
                 'campus' => $service->campus->name,
+                'department' => $service->department?->code,
                 'colour' => $this->colour($service->campus->name),
                 'end_date' => $service->end_date?->toDateString(),
                 'url' => route('services.show', $service),
