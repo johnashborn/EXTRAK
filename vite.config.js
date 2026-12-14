@@ -12,6 +12,7 @@ export default defineConfig({
                 'resources/js/landing.js',
                 'resources/js/map.js',
                 'resources/js/upload.js',
+                'resources/js/scan-phone.js',
                 'resources/js/viewer.js',
             ],
             refresh: true,

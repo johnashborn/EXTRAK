@@ -623,3 +623,206 @@ Added 2026-12-14 at the user's request (docs/spec.md v0.13, §2, §3.2, §6.2, �
 - [ ] **Step 3: Implement.** Rename the `campusUploader()` factory state to `extensionDirector()`, add `departmentUploader(Department $d)`, and update the existing tests.
 - [ ] **Step 4: Run** `vendor/bin/phpunit` → all pass; `npm run build` → OK. The controller migrates the dev MySQL (`php artisan migrate`, which converts the existing uploader accounts) and walks the flows in a browser.
 - [ ] **Step 5: Commit** `feat: department uploaders`.
+
+---
+
+## Phone scanning (added 2026-12-14)
+
+**Goal:** On the record form, an uploader who picks "Scanned copy" can scan the paper accomplishment report with their phone through a QR code. The photographed pages become one PDF, which is the record's report.
+
+**Architecture:**
+- A `scan_sessions` row plus private page images under `scans/{id}/` hold the pages until the form is saved.
+- The phone reaches an unauthenticated page through a hashed, single-device token. It uploads downscaled JPEG pages one at a time.
+- When the form is saved, the pages are joined into a PDF by an in-house JPEG-to-PDF writer. The PDF goes through the existing report path (`CreateService` / `UpdateService` → `AttachDocument`), and the session is consumed.
+
+**New dependency:** `bacon/bacon-qr-code` ^3 (SVG renderer). There is no PDF library.
+
+**Spec:** `docs/superpowers/specs/2026-12-14-phone-scan-design.md` (approved 2026-12-14). It implements `docs/spec.md` §11.3 for the report only.
+
+### Global Constraints (this feature)
+
+- Report only. Attendance sheets and photos keep their current upload.
+- The phone page uses `<input type="file" accept="image/*" capture="environment">`, never `getUserMedia`.
+- **Config** `extrack.scan`:
+  - `phone_url` = `env('PHONE_SCAN_URL', env('APP_URL'))`
+  - `open_minutes` 15: the time to first open the link.
+  - `phone_minutes` 60: the time from claim during which the phone may send pages.
+  - `keep_hours` 24: the time from creation during which the form may still use the pages.
+  - `max_pages` 30
+  - `page_max_px` 2000
+  - `page_max_kb` 15360: the raw upload limit per page.
+- The joined PDF must be at most `extrack.files.max_mb`. Otherwise the save fails with a `report_file` validation error, "The scanned report is larger than {max} MB. Remove some pages or scan again.", and the scan is kept.
+- A chosen report file wins over a scan. The scan is then neither used nor consumed.
+- Using a scan forces `CopyType::Scanned`. The PDF's original name is `<title> – scanned report.pdf`, using `Str::limit` and a filename-safe title, with "Accomplishment report" as the fallback title.
+- The session is consumed only after the record saves. Consuming deletes the page files.
+- **Exact phone-page copy:**
+  - "Take a photo of page {n}", "Add next page", "Retake", "Send to computer"
+  - "Sent. You can put your phone away."
+  - "This link is already in use on another phone."
+  - "This link has expired. Make a new QR code on the computer."
+  - "This scan has been saved to the record."
+  - "That file is not a photo."
+- **Exact computer-panel copy:**
+  - "Scan with my phone"
+  - "Scan this with your phone's camera. The link works for 15 minutes."
+  - "Waiting for your phone…", "Phone connected", "{n} pages received" (and "1 page received")
+  - "Your phone sent {n} pages. They will be saved as the report when you save this record."
+  - "Start over", "Cancel"
+  - localhost note: "Phones can't open localhost. Set PHONE_SCAN_URL to this computer's network address."
+- The rules from earlier tasks still apply: Eloquent only, thin controllers (logic in `app/Actions/Scans` and `app/Services/Scans`), PSR-12, pint on changed files only, `vendor/bin/phpunit`, and `Storage::fake('local')` in tests. Never touch the dev MySQL or the project's `storage/`.
+
+### Review Focus
+
+1. **The phone retries an upload after a dropped connection.** Each page POST carries a client `page_id` (UUID), and a repeated `page_id` does not add a second page. This is tested in Task 15.
+2. **A gallery pick that isn't a decodable image** (HEIC the browser didn't convert, a PDF, a corrupt file) gets 422 "That file is not a photo." and is never stored. This is tested in Task 15.
+3. **The form is posted with another user's, a consumed, or an expired `scan_session_id`.** The form gets a validation error and nothing is consumed or attached. This is tested in Task 16.
+4. **The form fails validation after a scan.** The page comes back with the panel showing the same pages, and a corrected save uses them. This is tested in Task 16.
+5. **"Start over" or "Cancel" while the phone still holds the old link.** The old link shows the expired message, and its pages are deleted. This is tested in Task 15 (the cancel endpoint) and Task 16 (the panel calls it).
+
+### Task 15: Scan sessions, the phone page and the PDF writer
+
+**Files:**
+- Create:
+  - `database/migrations/2026_12_14_000002_create_scan_sessions.php`
+  - `app/Models/ScanSession.php`, `database/factories/ScanSessionFactory.php`
+  - `app/Actions/Scans/{StartScan,AddScanPage,RemoveScanPage,FinishScan,CancelScan,ConsumeScan}.php`
+  - `app/Services/Scans/{ScanPageImage,JpegPdf,ScanQrCode}.php`
+  - `app/Http/Controllers/{ScanController,PhoneScanController}.php`, `app/Http/Requests/{StartScanRequest,AddScanPageRequest}.php`
+  - `app/Console/Commands/PruneScansCommand.php`
+  - `resources/views/scan/phone.blade.php` (its own minimal mobile layout, with no shell)
+  - `resources/js/scan-phone.js` (a separate Vite entry)
+  - `tests/Feature/PhoneScanTest.php`, `tests/Unit/JpegPdfTest.php`
+- Modify: `routes/web.php`, `routes/console.php`, `config/extrack.php`, `vite.config.js`, `resources/css/app.css` (phone page styles), `composer.json` / `composer.lock`.
+
+**Interfaces:**
+- **Table `scan_sessions`:**
+  - `id`
+  - `user_id`: FK, cascade.
+  - `service_id`: nullable FK, cascade. It is set when scanning from the edit form.
+  - `token_hash`: char 64, unique (sha256).
+  - `device_hash`: nullable char 64.
+  - `status`: string, one of `open|finished|consumed|cancelled`.
+  - `pages`: JSON array of stored filenames in page order, each paired with its client `page_id`.
+  - `claimed_at`, `finished_at`, `consumed_at`: nullable timestamps.
+  - timestamps.
+- **`ScanSession` model:**
+  - `pageCount(): int`
+  - `isUsableByPhone(): bool`: status is open, and either unclaimed within `open_minutes` of creation or claimed within `phone_minutes` of `claimed_at`.
+  - `isUsableByForm(User $u, ?Service $s): bool`: owner is `$u`, `service_id` matches (`null` for a new record), status is `open` or `finished`, at least one page, and within `keep_hours` of creation.
+  - `directory(): string` returns `scans/{id}`.
+- **`StartScan::handle(User $by, ?Service $service): array{session: ScanSession, url: string}`**
+  - Prunes expired sessions first.
+  - The URL is `rtrim(config('extrack.scan.phone_url'), '/').'/scan/'.$plainToken`. The plain token is `Str::random(48)` and is never stored.
+- `AddScanPage::handle(ScanSession $s, UploadedFile $photo, string $pageId): void`: normalises the photo through `ScanPageImage`. It is a no-op if `$pageId` is already present, and throws a `ValidationException` (`photo`) at `max_pages`.
+- `RemoveScanPage::handle(ScanSession $s, string $pageId): void`
+- `FinishScan::handle(ScanSession $s): void`
+- `CancelScan::handle(ScanSession $s): void`: sets the status to `cancelled` and deletes the files.
+- `ConsumeScan::handle(ScanSession $s): void`: sets the status to `consumed` and `consumed_at`, and deletes the files.
+- `ScanPageImage::normalise(string $bytes): string` returns JPEG bytes. It uses GD, applies the EXIF orientation when present, and scales the long edge down to `page_max_px`. The JPEG quality is 85. It throws `InvalidArgumentException` when GD cannot decode the bytes.
+- `JpegPdf::make(array $jpegBytes): string` returns PDF 1.4 bytes. Each JPEG is embedded as-is (`/Filter /DCTDecode`). Each page is 595 pt wide with height `595 × h / w`, and the image fills the page.
+- `ScanQrCode::svg(string $url): string` returns an inline SVG of about 220 px through bacon's `ImageRenderer` + `SvgImageBackEnd`.
+- **Routes (computer, `auth`):**
+  - `POST /scans` → `scans.store`. Body: optional `service_id`. Authorizes `update` on that service, or `create` on `Service`. Returns JSON `{id, url, qr, localhost}`, where `localhost` is true when the URL's host is `localhost` or `127.0.0.1`.
+  - `GET /scans/{scanSession}` → `scans.show`. Owner only, otherwise 404. Returns JSON `{state: waiting|connected|finished|consumed|expired|cancelled, pages: int}`.
+  - `DELETE /scans/{scanSession}` → `scans.destroy`. Owner only. Calls `CancelScan`.
+- **Routes (phone, `web` middleware, no `auth`, `throttle:120,1`):**
+  - `GET /scan/{token}` → `scan.phone`.
+  - `POST /scan/{token}/pages`. Body: `photo` (image file, max `page_max_kb`) and `page_id` (uuid).
+  - `DELETE /scan/{token}/pages/{pageId}`
+  - `POST /scan/{token}/finish`
+  - Lookup is by `hash('sha256', $token)`. An unknown token gets a 404 page.
+- **Phone claim rule:**
+  - The first `GET` of a usable, unclaimed session sets `claimed_at` and stores `device_hash = sha256(random key)`. The random key goes in an http-only cookie, `scan_device_{id}`, that lasts `phone_minutes`.
+  - Any request without the matching cookie renders "This link is already in use on another phone." (status 409 for the JSON routes).
+  - A consumed session renders "This scan has been saved to the record."
+  - An expired or cancelled session renders "This link has expired. Make a new QR code on the computer."
+  - After finish, the page shows "Sent. You can put your phone away." and the page routes return 409.
+- **`extrack:prune-scans`** deletes the files and rows of sessions older than `keep_hours`, and the files of consumed or cancelled sessions. It is scheduled `->hourly()` in `routes/console.php`.
+- Later tasks rely on: `ScanSession::isUsableByForm()`, `JpegPdf::make()`, `ConsumeScan`, `StartScan`, and the routes `scans.store`, `scans.show` and `scans.destroy`.
+
+- [ ] **Step 1:** `composer require bacon/bacon-qr-code:^3`, then add the `extrack.scan` config block. Add it below the existing blocks and keep the permissions block's alignment intact.
+- [ ] **Step 2: Write the failing tests** `tests/Unit/JpegPdfTest.php`:
+  - `test_makes_a_pdf_with_one_page_per_jpeg`: output starts with `%PDF-1.4`, has exactly 2 `/Type /Page` objects (excluding `/Pages`), has 2 `/DCTDecode` images, and ends with `%%EOF`.
+  - `test_page_height_follows_the_photo_aspect`: a 1000×1500 JPEG gives `/MediaBox [0 0 595 892.5]` (or the 2-decimal equivalent).
+- [ ] **Step 3: Write the failing tests** `tests/Feature/PhoneScanTest.php`. Use GD-made JPEG fixtures with `Storage::fake('local')`.
+  - `test_uploader_starts_a_scan_and_gets_a_qr_code_and_link`: JSON has `qr` containing `<svg`, and `url` containing `/scan/`. The plain token is not in the DB.
+  - `test_campus_director_cannot_start_a_scan`: 403.
+  - `test_department_uploader_cannot_start_a_scan_for_another_departments_record`: 403 or 404.
+  - `test_first_phone_claims_the_link_and_a_second_device_is_refused`: the second GET without the cookie sees "This link is already in use on another phone."
+  - `test_link_not_opened_within_15_minutes_expires`: uses `travel(16)->minutes()`.
+  - `test_phone_adds_pages_and_status_counts_them`
+  - `test_repeated_page_id_does_not_add_a_second_page` (Review Focus 1)
+  - `test_non_image_upload_is_refused_with_a_clear_message` (Review Focus 2): 422 "That file is not a photo.", and no file stored.
+  - `test_page_limit_is_30`
+  - `test_phone_removes_a_page`
+  - `test_finish_stops_further_pages`: 409.
+  - `test_cancel_expires_the_link_and_deletes_pages` (Review Focus 5)
+  - `test_status_is_hidden_from_other_users`: 404.
+  - `test_prune_removes_old_sessions_and_their_files`
+  - `test_pages_are_normalised_to_jpeg_within_2000_px`: a 3000×1000 PNG is stored as a JPEG 2000×667.
+- [ ] **Step 4: Run** `vendor/bin/phpunit tests/Unit/JpegPdfTest.php tests/Feature/PhoneScanTest.php` → FAIL.
+- [ ] **Step 5: Implement** everything listed in Files and Interfaces.
+  - The phone page uses Alpine from `scan-phone.js`:
+    - It downscales each photo client-side before upload: `createImageBitmap(file, {imageOrientation: 'from-image'})` → canvas, long edge ≤ 2000 → `toBlob('image/jpeg', 0.85)`.
+    - It uploads each photo immediately with a `crypto.randomUUID()` page id.
+    - It shows numbered thumbnails, an upload state and a retry message on failure.
+  - The phone page is plain, mobile-first, and shows the EXTRACK logo. Its title is the record's title (edit form), otherwise "Accomplishment report".
+- [ ] **Step 6: Run** the two test files → PASS. Then run `vendor/bin/phpunit` (all pass) and `npm run build` (OK).
+- [ ] **Step 7: Commit** (the user commits): `feat: phone scan sessions and phone page`.
+
+### Task 16: "Scan with my phone" on the record form
+
+**Files:**
+- Modify:
+  - `resources/views/services/_step-report.blade.php`
+  - `resources/js/app.js` (a new `Alpine.data('scanPanel', …)`), `resources/css/app.css`
+  - `app/Http/Requests/SaveServiceRequest.php`, `app/Http/Controllers/ServiceController.php`
+  - `README.md` (local phone-scan setup), `docs/spec.md` (§11.3 → built, report only, and a change-log row)
+- Create: `app/Actions/Scans/ScanToReportFile.php`, `tests/Feature/ScanOnFormTest.php`
+
+**Interfaces:**
+- Consumes from Task 15: `ScanSession::isUsableByForm()`, `JpegPdf::make()`, `ConsumeScan::handle()`, and the routes `scans.store`, `scans.show` and `scans.destroy`.
+- **Form field:** hidden `scan_session_id`, re-rendered from `old('scan_session_id')`.
+- **Report panel:**
+  - With "Scanned copy" selected, the report step shows the file input and a "Scan with my phone" button. With "Soft copy" selected it shows only the file input, as today.
+  - The panel shows the QR (`x-html` of the server's SVG), the link as text, and the localhost note when `localhost` is true.
+  - It polls `scans.show` every 3 s while the panel is open and the state is not final, and stops polling when the panel closes.
+  - Start over = `DELETE` the current session, then `POST` a new one. Cancel = `DELETE`, close the panel, and clear the hidden field.
+  - If both a chosen file and scanned pages are present, the panel says "The file you chose will be used, not the scanned pages."
+  - When the form comes back with errors, the component starts from `old('scan_session_id')`, fetches the status and shows the page count.
+- **`SaveServiceRequest`:**
+  - `report_file` becomes `required_without:scan_session_id` when a report is needed.
+  - `scan_session_id` has the rules `nullable`, `integer`, plus an `after()` check of `ScanSession::isUsableByForm($user, $service)`. On failure the error on `report_file` reads "That phone scan can't be used any more. Scan again or choose a file."
+  - New method `scanSession(): ?ScanSession`. It returns null when a report file was uploaded, because the chosen file wins.
+  - `reportCopy()` returns `CopyType::Scanned` whenever `scanSession()` is not null.
+- **`ScanToReportFile::handle(ScanSession $s, string $title): UploadedFile`**
+  - Reads the pages in order and writes `JpegPdf::make()` to a temp file.
+  - Returns `new UploadedFile($tmp, "<title> – scanned report.pdf", 'application/pdf', null, true)`.
+  - Throws `ValidationException` on `report_file` with the size message from Global Constraints when the PDF is over `max_mb`.
+- **`ServiceController` store and update:**
+  - The report is `$request->reportFile() ?? ($scan ? $scanToReport->handle($scan, $title) : null)`.
+  - `ConsumeScan` runs only after create or update returned.
+  - The temp file is deleted in `finally`.
+  - The controller stays thin: no PDF logic in it.
+
+- [ ] **Step 1: Write the failing tests** `tests/Feature/ScanOnFormTest.php`. Use `Storage::fake('local')` and a session with 2 GD-made JPEG pages.
+  - `test_new_record_saves_scanned_pages_as_one_pdf_report`:
+    - One `AccomplishmentReport` document has `copy_type` scanned, mime `application/pdf`, and original name `<title> – scanned report.pdf`.
+    - The stored bytes start with `%PDF` and have 2 pages.
+    - The session is consumed and `scans/{id}` is empty.
+  - `test_edit_form_scan_replaces_the_report`: uses the session's `service_id`. The old report is replaced exactly as with an uploaded file.
+  - `test_chosen_file_wins_over_scan`: the uploaded file is stored, and the session stays `finished` and unconsumed.
+  - `test_other_users_or_consumed_or_expired_scan_is_refused` (Review Focus 3): the error message is as above, no document is created, and the session is unchanged.
+  - `test_failed_validation_keeps_the_scan_for_the_next_save` (Review Focus 4): post with a missing title. The session is still usable and `old('scan_session_id')` is rendered in the form. A corrected post saves the PDF.
+  - `test_scanned_pdf_over_the_size_limit_is_a_validation_error`: set `extrack.files.max_mb` tiny. You get the size message and the session is not consumed.
+  - `test_department_uploader_can_publish_with_a_scan`: intent publish ends Published in their department.
+  - `test_report_step_shows_scan_with_my_phone`: the create form contains "Scan with my phone".
+- [ ] **Step 2: Run** `vendor/bin/phpunit tests/Feature/ScanOnFormTest.php` → FAIL.
+- [ ] **Step 3: Implement** the panel, the request, `ScanToReportFile` and the controller wiring as in Interfaces. Then update the README with a "Scan with a phone in a local demo" section:
+  - Same Wi-Fi.
+  - `php artisan serve --host=0.0.0.0 --port=8000`
+  - Set `PHONE_SCAN_URL=http://<laptop IP>:8000`.
+  - Allow the Windows firewall prompt.
+  - Then update `docs/spec.md` §11.3 and its change log.
+- [ ] **Step 4: Run** `vendor/bin/phpunit` (all pass) and `npm run build` (OK). The controller then walks the flow in Edge, using a scratch DB and scratch storage: the panel, the QR, the phone page in a mobile viewport adding 2 pages and sending, the count on the computer, saving, and the PDF opening in the viewer.
+- [ ] **Step 5: Commit** (the user commits): `feat: scan the report with a phone`.

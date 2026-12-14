@@ -31,6 +31,16 @@ return [
     'draft' => ['required' => ['report_file', 'title']],
     'publish' => ['required' => ['title', 'category_id', 'department_id', 'municipality_id', 'barangay_ids', 'start_date', 'end_date', 'beneficiaries', 'sector_ids', 'narrative', 'report_file']],
     'files' => ['max_mb' => 20, 'types' => ['pdf', 'docx', 'xlsx', 'jpg', 'jpeg', 'png', 'webp'], 'report_types' => ['pdf', 'docx', 'jpg', 'jpeg', 'png'], 'max_photos' => 15, 'photo_types' => ['jpg', 'jpeg', 'png', 'webp']],
+    // Phone scanning (docs/superpowers/specs/2026-12-14-phone-scan-design.md). `phone_url` is the base of the QR link.
+    'scan' => [
+        'phone_url' => env('PHONE_SCAN_URL', env('APP_URL')),
+        'open_minutes' => 15,   // time to first open the link
+        'phone_minutes' => 60,  // from claiming the link, the phone may send pages
+        'keep_hours' => 24,     // from creation, the form may still use the pages
+        'max_pages' => 30,
+        'page_max_px' => 2000,
+        'page_max_kb' => 15360, // raw upload limit per page
+    ],
     // ability => roles. The "own campus" and "own department" limits are applied by the policies and scopes, not here.
     'role_labels' => ['president' => 'University President', 'extension_director' => 'Extension Director', 'department_uploader' => 'Department Uploader', 'campus_director' => 'Campus Director'],
     'permissions' => [

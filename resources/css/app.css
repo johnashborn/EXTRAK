@@ -1098,3 +1098,25 @@ dialog.modal::backdrop { background: rgba(28, 0, 56, 0.45); }
 
 /* leaflet.css blends tiles additively; with 1px-larger tiles that would turn the overlaps white. */
 .service-map.leaflet-container .leaflet-tile-container img.leaflet-tile { mix-blend-mode: normal; }
+
+/* ---------------------------------------------------------------- phone scan page (resources/views/scan/phone.blade.php) */
+
+.phone-scan { margin: 0; min-height: 100vh; background: var(--page); }
+.phone-head { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--surface); border-bottom: 1px solid var(--line); }
+.phone-main { max-width: 30rem; margin: 0 auto; padding: var(--space-5) var(--space-4) var(--space-12); display: grid; gap: var(--space-4); }
+.phone-main h1 { margin: 0; font-size: var(--text-xl); overflow-wrap: anywhere; }
+.phone-message { margin: 0; padding: var(--space-4); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); font-size: var(--text-lg); }
+.phone-message.is-done { background: var(--color-success-soft); border-color: #B9E0CC; color: #0A4F37; }
+.phone-error { margin: 0; padding: var(--space-3) var(--space-4); background: var(--color-danger-soft); border: 1px solid #F4C7C1; border-radius: var(--radius-lg); color: #7A1A12; }
+.phone-hint { margin: 0; color: var(--ink-muted); }
+.phone-pages { list-style: none; margin: 0 0 var(--space-4); padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); }
+.phone-page { position: relative; aspect-ratio: 3 / 4; background: var(--surface-muted); border: 1px solid var(--line-strong); border-radius: var(--radius-md); overflow: hidden; display: grid; place-items: center; }
+.phone-page.is-failed { border-color: var(--color-danger); }
+.phone-page img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.phone-page-number { position: absolute; left: var(--space-1); bottom: var(--space-1); min-width: 1.5rem; padding: 0 var(--space-2); border-radius: var(--radius-sm); background: var(--color-primary); color: var(--ink-on-primary); font-weight: 700; text-align: center; }
+.phone-page-state { position: relative; padding: var(--space-1) var(--space-2); background: var(--surface); border-radius: var(--radius-sm); font-size: var(--text-sm); }
+.phone-page-retry { position: relative; padding: var(--space-2); background: var(--surface); border: 1px solid var(--color-danger); border-radius: var(--radius-sm); color: var(--color-danger); font-weight: 600; }
+.phone-page-remove { position: absolute; top: 2px; right: 2px; width: 28px; height: 28px; padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; background: rgba(255, 255, 255, 0.92); color: var(--ink); font-size: 1.1rem; line-height: 1; display: grid; place-items: center; }
+.phone-page-remove::after { content: ''; position: absolute; inset: -8px; } /* tap area of 44 px */
+.phone-actions { display: grid; gap: var(--space-3); }
+.phone-actions .btn { min-height: 3.25rem; }

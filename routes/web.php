@@ -8,7 +8,9 @@ use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\MapController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PhoneScanController;
 use App\Http\Controllers\ReferenceDataController;
+use App\Http\Controllers\ScanController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\UserController;
 use App\Services\ReferenceTypes;
@@ -24,6 +26,14 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+
+// The phone is not signed in: the link's token is the key (hashed, single device, time-limited).
+Route::middleware('throttle:120,1')->prefix('scan/{token}')->group(function () {
+    Route::get('/', [PhoneScanController::class, 'show'])->name('scan.phone');
+    Route::post('/pages', [PhoneScanController::class, 'store'])->name('scan.pages.store');
+    Route::delete('/pages/{pageId}', [PhoneScanController::class, 'destroy'])->name('scan.pages.destroy');
+    Route::post('/finish', [PhoneScanController::class, 'finish'])->name('scan.finish');
+});
 
 Route::middleware('signed')->group(function () {
     Route::get('/invites/{user}', [InviteController::class, 'show'])->name('invites.show');
@@ -60,6 +70,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/services/{service}/publish', [ServiceController::class, 'publish'])->name('services.publish');
     Route::delete('/services/{service}', [ServiceController::class, 'destroy'])->name('services.discard');
     Route::delete('/services/{service}/delete', [ServiceController::class, 'delete'])->name('services.delete');
+
+    Route::post('/scans', [ScanController::class, 'store'])->name('scans.store');
+    Route::get('/scans/{scanSession}', [ScanController::class, 'show'])->name('scans.show');
+    Route::delete('/scans/{scanSession}', [ScanController::class, 'destroy'])->name('scans.destroy');
 
     Route::get('/exports/consolidated', [ExportController::class, 'consolidated'])->name('exports.consolidated');
     Route::get('/exports/consolidated.csv', [ExportController::class, 'consolidatedCsv'])->name('exports.consolidated.csv');
