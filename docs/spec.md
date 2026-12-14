@@ -351,13 +351,14 @@ The deadline is the end of January 2027 (section 1.3). That leaves about 11 work
 
 These features are agreed in principle but are not yet in the build plan. Each one needs the answers listed with it.
 
-**Scan with a phone (QR code).** When the uploader marks the report as a scanned copy, EXTRACK shows a QR code on the computer screen. The uploader scans it with their phone, photographs the paper report page by page, and the pages go to that record.
+**Scan with a phone (QR code). Built 2026-12-14, for the report only.** When the uploader marks the report as a scanned copy, EXTRACK shows a "Scan with my phone" button on the record form. It shows a QR code on the computer screen. The uploader scans it with their phone, photographs the paper report page by page, and the pages go to that record.
 
-- The phone is not signed in, so the QR code holds a short-lived, single-use link tied to that uploader and that record, like the invite links.
-- The photographed pages are joined into one PDF, so the record still has a single report file.
-- A draft cannot be saved without a report file today, so the QR code has to work before the record exists, through a temporary scanning session.
-- The phone has to reach the server. This works on the BISU server. In a local demo, the phone and the laptop must be on the same Wi-Fi.
-- **[Open]** why the campuses need it (for example, no scanner on hand); whether it covers only the report or also attendance sheets and photos; and whether the browser should clean up the photos (crop, straighten, black and white). To be asked on 2026-12-03.
+- The phone is not signed in, so the QR code holds a short-lived link that opens on one phone only and is tied to that uploader. Its token is stored only as a hash.
+- The photographed pages are joined into one PDF when the record is saved, so the record still has a single report file. It is saved as a scanned copy and named "<title> – scanned report.pdf". The PDF may not be larger than the file limit; if it is, the save fails and the pages are kept.
+- A draft cannot be saved without a report file, so the QR code works before the record exists, through a temporary scanning session. The pages are kept for 24 hours and deleted once the record is saved, or when the uploader cancels.
+- If the uploader also chooses a file, the chosen file is used and the scanned pages are not.
+- The phone has to reach the server. This works on the BISU server. In a local demo, the phone and the laptop must be on the same Wi-Fi (see the README).
+- Not built: attendance sheets and photos still use the normal upload, and the browser does not crop or straighten the photos. **[Open]** whether the campuses want either.
 
 **Fill in the form from the accomplishment report (added 2026-12-09).** When the uploader attaches the accomplishment report, EXTRACK reads it and fills in the fields that are already written there: the dates, people reached, sectors, amount spent and a first draft of the narrative. Filled fields are highlighted, and the uploader checks and corrects each one before saving. EXTRACK never saves a value from the report that no one has checked.
 
@@ -423,3 +424,4 @@ These features are agreed in principle but are not yet in the build plan. Each o
 | 2026-12-13 | One University President, enforced. The Users page never offers or accepts the President role and cannot change the President's account; IT hands the office over with the `extrack:president` command (promotes or invites the new President, switches off the old one, logs `president_changed`). Removed the account-change notification, since it only went to other Presidents | Decided by the user |
 | 2026-12-12 | Departments: added each campus's list (section 3.4). One department per service; older records show "Unassigned"; uploaders cover the whole campus; campus users see their own campus's breakdown by department. Questions 23 and 24 answered; Calape's names still to confirm | Given by the user |
 | 2026-12-14 | Uploading is by department. New role Department Uploader (one campus and one department; adds, edits and publishes only that department's records and sees only its drafts; any number per department). The Campus Uploader is renamed Extension Director and can still upload for any department of the campus, seldom used. Publish notifications also go to the campus's Extension Director. Added `users.department_id`. Question 24 changed, question 1 partly answered | Decided by the user |
+| 2026-12-14 | Scan with a phone is built for the accomplishment report (section 11.3): QR code on the record form, photos joined into one PDF when the record is saved. Attendance sheets and photos keep the normal upload | Decided by the user |

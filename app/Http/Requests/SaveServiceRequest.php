@@ -6,6 +6,7 @@ use App\Actions\Services\ServiceFields;
 use App\Enums\CopyType;
 use App\Enums\DocumentKind;
 use App\Enums\ServiceState;
+use App\Models\ScanSession;
 use App\Models\Service;
 use App\Rules\AllowedFileType;
 use Closure;
@@ -77,9 +78,10 @@ class SaveServiceRequest extends FormRequest
             'narrative' => [$need('narrative'), 'string', 'max:20000'],
 
             'report_file' => [
-                $reportNeeded ? 'required' : 'nullable', 'file', $maxKb,
+                ...($reportNeeded ? ['required_without:scan_session_id'] : []), 'nullable', 'file', $maxKb,
                 new AllowedFileType((array) config('extrack.files.report_types')),
             ],
+            'scan_session_id' => ['nullable', 'integer'],
             'report_copy_type' => ['nullable', 'required_with:report_file', Rule::enum(CopyType::class)],
 
             'attachments' => ['nullable', 'array'],
@@ -110,6 +112,7 @@ class SaveServiceRequest extends FormRequest
 
         return [
             'report_file.required' => 'Choose the accomplishment report file.',
+            'report_file.required_without' => 'Choose the accomplishment report file.',
             'report_file.max' => $tooLarge,
             'report_file.uploaded' => $tooLarge,
             'attachments.*.file.max' => $tooLarge,
@@ -160,6 +163,12 @@ class SaveServiceRequest extends FormRequest
     public function after(): array
     {
         return [function (Validator $validator) {
+            // A scan the form cannot use (someone else's, spent, too old) is refused; a chosen file makes the scan irrelevant.
+            if ($this->filled('scan_session_id') && ! $this->file('report_file') instanceof UploadedFile
+                && ! $validator->errors()->has('scan_session_id') && $this->scanSession() === null) {
+                $validator->errors()->add('report_file', "That phone scan can't be used any more. Scan again or choose a file.");
+            }
+
             $max = (int) config('extrack.files.max_photos');
             $new = count(array_filter((array) $this->file('photos', []), fn ($file) => $file instanceof UploadedFile));
             $kept = $this->service()
@@ -237,8 +246,24 @@ class SaveServiceRequest extends FormRequest
         return $file instanceof UploadedFile ? $file : null;
     }
 
+    /** The phone scan to turn into the report: only when no file was chosen (the chosen file wins) and the form may use it. */
+    public function scanSession(): ?ScanSession
+    {
+        if (! $this->filled('scan_session_id') || ! is_scalar($this->input('scan_session_id')) || $this->file('report_file') instanceof UploadedFile) {
+            return null;
+        }
+
+        $session = ScanSession::find((int) $this->input('scan_session_id'));
+
+        return $session !== null && $this->user() !== null && $session->isUsableByForm($this->user(), $this->service()) ? $session : null;
+    }
+
     public function reportCopy(): CopyType
     {
+        if ($this->scanSession() !== null) {
+            return CopyType::Scanned;
+        }
+
         return CopyType::tryFrom((string) $this->validated('report_copy_type')) ?? CopyType::Soft;
     }
 

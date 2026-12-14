@@ -142,6 +142,16 @@ php artisan extrack:president dr.someone@bisu.edu.ph --name="Dr. Someone"
 
 If the email already has an account, it becomes the President; otherwise `--name` creates and invites the account. Any other President account is switched off. Add `--force` to skip the confirmation question.
 
+**Scan with a phone in a local demo.** On the record form, choose **Scanned copy** and press **Scan with my phone**: a QR code appears, and the pages you photograph on the phone become the report when you save the record. The phone has to reach your laptop, so:
+
+1. Put the phone and the laptop on the same Wi-Fi.
+2. Start the server so that other devices can reach it: `php artisan serve --host=0.0.0.0 --port=8000`.
+3. In `.env`, set `PHONE_SCAN_URL=http://<your laptop's IP address>:8000` (find the address with `ipconfig`), then run `php artisan config:clear`.
+4. When Windows asks whether PHP may use the network, allow it (private networks).
+5. Open the site on the laptop at `http://<your laptop's IP address>:8000` too, so the record form and the phone use the same address.
+
+Without `PHONE_SCAN_URL` the QR code points at `APP_URL`, and the form warns that phones can't open localhost.
+
 **Two things to try.** As the Balilihan CCIS uploader, add a record with a report and two photos, save it as a draft, then publish it; it gets the next `BAL-2026-0xx` code. As the President, find it in the repository, open its report, export a report and check the activity log and the map.
 
 ---

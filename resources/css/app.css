@@ -1099,6 +1099,20 @@ dialog.modal::backdrop { background: rgba(28, 0, 56, 0.45); }
 /* leaflet.css blends tiles additively; with 1px-larger tiles that would turn the overlaps white. */
 .service-map.leaflet-container .leaflet-tile-container img.leaflet-tile { mix-blend-mode: normal; }
 
+/* ---------------------------------------------------------------- scan with my phone (record form, report step) */
+
+.scan-panel { display: grid; gap: var(--space-3); justify-items: start; }
+.scan-box { display: grid; gap: var(--space-3); width: 100%; padding: var(--space-4); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); background: var(--surface); }
+.scan-qr { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-4); }
+.scan-qr-image { flex: none; width: 11rem; padding: var(--space-2); background: #fff; border: 1px solid var(--line); border-radius: var(--radius-md); }
+.scan-qr-image svg { display: block; width: 100%; height: auto; }
+.scan-qr > div:last-child { display: grid; gap: var(--space-2); flex: 1 1 14rem; min-width: 0; }
+.scan-link { overflow-wrap: anywhere; font-size: var(--text-sm); }
+.scan-status { margin: 0; font-weight: 600; }
+.scan-note { margin: 0; color: var(--ink-muted); }
+.scan-error { margin: 0; color: #7A1A12; }
+.scan-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
 /* ---------------------------------------------------------------- phone scan page (resources/views/scan/phone.blade.php) */
 
 .phone-scan { margin: 0; min-height: 100vh; background: var(--page); }

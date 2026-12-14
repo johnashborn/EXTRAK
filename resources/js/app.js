@@ -296,6 +296,137 @@ Alpine.data('photoPicker', ({ max = 15, types = [], existing = [], removing = []
     },
 }));
 
+/**
+ * "Scan with my phone" in the report step. Starts a scan session, shows its QR code, and polls the session every 3 s
+ * while the panel is open so the page count appears. The form posts the session id (scan_session_id); the server
+ * turns the pages into the report when the record is saved. Choosing Soft copy, or Cancel, ends the session.
+ */
+Alpine.data('scanPanel', ({ endpoint, serviceId = null, scanId = '', copy = 'soft', needsFile = true, openMinutes = 15 }) => ({
+    endpoint,
+    serviceId,
+    scanId: scanId ? String(scanId) : '',
+    copy,
+    needsFile,
+    openMinutes,
+    chosen: false,
+    open: false,
+    busy: false,
+    qr: '',
+    url: '',
+    localhost: false,
+    state: 'waiting',
+    pages: 0,
+    error: '',
+    timer: null,
+    init() {
+        this.$watch('copy', (value) => {
+            if (value !== 'scanned' && this.scanId) this.cancel();
+        });
+        window.addEventListener('pagehide', () => this.stopPolling());
+        // The form came back with errors: the session is still there, so show what it holds.
+        if (this.scanId && this.copy === 'scanned') this.refresh(true);
+        else this.scanId = '';
+    },
+    get message() {
+        const n = this.pages;
+        const received = `${n} ${n === 1 ? 'page' : 'pages'} received`;
+        switch (this.state) {
+            case 'waiting': return 'Waiting for your phone…';
+            case 'connected': return n > 0 ? `Phone connected. ${received}` : 'Phone connected';
+            case 'finished': return n > 0 ? `Your phone sent ${n} ${n === 1 ? 'page' : 'pages'}. They will be saved as the report when you save this record.` : received;
+            case 'expired': return 'This scan has expired. Press Start over to make a new QR code.';
+            default: return '';
+        }
+    },
+    async call(method, url, body) {
+        const response = await fetch(url, {
+            method,
+            credentials: 'same-origin',
+            headers: {
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content ?? '',
+                ...(body ? { 'Content-Type': 'application/json' } : {}),
+            },
+            body: body ? JSON.stringify(body) : undefined,
+        });
+        if (!response.ok) throw new Error('request failed');
+        return response.json();
+    },
+    async start() {
+        this.busy = true;
+        this.error = '';
+        try {
+            const body = await this.call('POST', this.endpoint, this.serviceId ? { service_id: this.serviceId } : {});
+            this.scanId = String(body.id);
+            this.qr = body.qr;
+            this.url = body.url;
+            this.localhost = !!body.localhost;
+            this.state = 'waiting';
+            this.pages = 0;
+            this.open = true;
+            this.schedule();
+        } catch {
+            this.error = 'Could not start a phone scan. Try again.';
+        } finally {
+            this.busy = false;
+        }
+    },
+    async end() {
+        this.stopPolling();
+        const id = this.scanId;
+        this.scanId = '';
+        this.qr = '';
+        if (!id) return;
+        try {
+            await this.call('DELETE', `${this.endpoint}/${id}`);
+        } catch {
+            // The server drops unused sessions on its own; nothing to show.
+        }
+    },
+    async startOver() {
+        this.busy = true;
+        await this.end();
+        this.busy = false;
+        await this.start();
+    },
+    async cancel() {
+        this.busy = true;
+        await this.end();
+        this.busy = false;
+        this.open = false;
+        this.pages = 0;
+        this.error = '';
+    },
+    async refresh(restore = false) {
+        if (!this.scanId) return;
+        try {
+            const body = await this.call('GET', `${this.endpoint}/${this.scanId}`);
+            this.state = body.state;
+            this.pages = body.pages;
+            const over = ['consumed', 'cancelled', 'expired'].includes(body.state);
+            if (restore) this.open = !over;
+            if (over) {
+                // Nothing more to wait for, and the form must not send an id the server will refuse.
+                this.stopPolling();
+                this.scanId = '';
+                return;
+            }
+            this.schedule();
+        } catch {
+            this.schedule(); // a dropped connection: try again at the next beat
+        }
+    },
+    schedule() {
+        this.stopPolling();
+        if (this.open) this.timer = setTimeout(() => this.refresh(), 3000);
+    },
+    stopPolling() {
+        clearTimeout(this.timer);
+        this.timer = null;
+    },
+}));
+
 window.extrack = extrack;
 window.Alpine = Alpine;
 Alpine.start();

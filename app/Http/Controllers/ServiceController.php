@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Scans\ConsumeScan;
+use App\Actions\Scans\ScanToReportFile;
 use App\Actions\Services\CreateService;
 use App\Actions\Services\DeleteService;
 use App\Actions\Services\DiscardDraft;
@@ -26,6 +28,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -68,17 +71,29 @@ class ServiceController extends Controller
         return view('services.form', $this->formData($service));
     }
 
-    public function store(SaveServiceRequest $request, CreateService $create, PublishService $publish): JsonResponse|RedirectResponse
+    public function store(SaveServiceRequest $request, CreateService $create, PublishService $publish, ScanToReportFile $scanToReport, ConsumeScan $consume): JsonResponse|RedirectResponse
     {
         Gate::authorize('create', Service::class);
 
-        $service = $create->handle(
-            $request->user(),
-            $request->fields(),
-            $request->reportFile(),
-            $request->reportCopy(),
-            $request->attachments(),
-        );
+        $fields = $request->fields();
+        $scan = $request->scanSession();
+        $temporary = $scan ? $scanToReport->handle($scan, (string) $fields['title']) : null;
+
+        try {
+            $service = $create->handle(
+                $request->user(),
+                $fields,
+                $request->reportFile() ?? $temporary,
+                $request->reportCopy(),
+                $request->attachments(),
+            );
+
+            if ($scan) {
+                $consume->handle($scan); // the pages are in the saved report now
+            }
+        } finally {
+            $this->discard($temporary);
+        }
 
         if ($request->intent() === 'publish') {
             Gate::authorize('publish', $service);
@@ -114,17 +129,30 @@ class ServiceController extends Controller
         return view('services.form', $this->formData($service->load(['documents', 'barangays', 'sectors'])));
     }
 
-    public function update(SaveServiceRequest $request, Service $service, UpdateService $update, PublishService $publish): JsonResponse|RedirectResponse
+    public function update(SaveServiceRequest $request, Service $service, UpdateService $update, PublishService $publish, ScanToReportFile $scanToReport, ConsumeScan $consume): JsonResponse|RedirectResponse
     {
         Gate::authorize('update', $service);
 
+        $fields = $request->fields();
+        $scan = $request->scanSession();
+        $temporary = $scan ? $scanToReport->handle($scan, (string) ($fields['title'] ?? $service->title)) : null;
+
         $attachments = $request->attachments();
-        if ($report = $request->reportFile()) {
+        if ($report = $request->reportFile() ?? $temporary) {
             $attachments[] = ['file' => $report, 'kind' => DocumentKind::AccomplishmentReport, 'copy_type' => $request->reportCopy()];
         }
 
         $wasDraft = $service->state === ServiceState::Draft;
-        $update->handle($request->user(), $service, $request->fields(), $attachments, $request->removeDocumentIds());
+
+        try {
+            $update->handle($request->user(), $service, $fields, $attachments, $request->removeDocumentIds());
+
+            if ($scan) {
+                $consume->handle($scan);
+            }
+        } finally {
+            $this->discard($temporary);
+        }
 
         if ($wasDraft && $request->intent() === 'publish') {
             Gate::authorize('publish', $service);
@@ -165,6 +193,14 @@ class ServiceController extends Controller
         $delete->handle($request->user(), $service, $request->reason());
 
         return redirect()->route('services.index')->with('status', 'Record deleted.');
+    }
+
+    /** Deletes the temporary PDF made from a phone scan. */
+    private function discard(?UploadedFile $temporary): void
+    {
+        if ($temporary !== null) {
+            @unlink($temporary->getPathname());
+        }
     }
 
     private function saved(Request $request, Service $service, string $status): JsonResponse|RedirectResponse
