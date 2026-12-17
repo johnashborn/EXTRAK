@@ -51,41 +51,6 @@
                     @endforeach
                 </select>
             </div>
-            <div class="field">
-                <label for="category_id">Category</label>
-                <select id="category_id" name="category_id">
-                    <option value="">All categories</option>
-                    @foreach ($categories as $category)
-                        <option value="{{ $category->id }}" @selected(($filters['category_id'] ?? '') == $category->id)>{{ $category->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="field">
-                <label for="municipality_id">Municipality</label>
-                <select id="municipality_id" name="municipality_id">
-                    <option value="">All municipalities</option>
-                    @foreach ($municipalities as $municipality)
-                        <option value="{{ $municipality->id }}" @selected(($filters['municipality_id'] ?? '') == $municipality->id)>{{ $municipality->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="field">
-                <label for="sector_id">Beneficiary sector</label>
-                <select id="sector_id" name="sector_id">
-                    <option value="">All sectors</option>
-                    @foreach ($sectors as $sector)
-                        <option value="{{ $sector->id }}" @selected(($filters['sector_id'] ?? '') == $sector->id)>{{ $sector->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="field">
-                <label for="sort">Sort by</label>
-                <select id="sort" name="sort">
-                    @foreach ($sorts as $value => $label)
-                        <option value="{{ $value }}" @selected(($filters['sort'] ?? 'newest') === $value)>{{ $label }}</option>
-                    @endforeach
-                </select>
-            </div>
             <div class="filters-actions">
                 <button type="submit" class="btn btn-primary" x-bind:hidden="true">Apply</button>
                 {{-- Kept on one line so the span is truly :empty when there is nothing to clear. --}}

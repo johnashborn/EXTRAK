@@ -60,6 +60,20 @@ class RepositoryTest extends TestCase
             ->assertSee(e(route('exports.consolidated', ['q' => 'Published'])), false);
     }
 
+    public function test_filter_bar_shows_only_search_campus_department_and_year(): void
+    {
+        $response = $this->actingAs(User::factory()->extensionDirector($this->campus())->create())
+            ->get(route('services.index'))
+            ->assertOk();
+
+        foreach (['q', 'campus_id', 'department_id', 'year'] as $shown) {
+            $response->assertSee('name="'.$shown.'"', false);
+        }
+        foreach (['category_id', 'municipality_id', 'sector_id', 'sort'] as $removed) {
+            $response->assertDontSee('name="'.$removed.'"', false);
+        }
+    }
+
     public function test_search_matches_title_code_and_barangay(): void
     {
         $municipality = Municipality::create(['psgc_code' => '1', 'name' => 'Carmen', 'latitude' => 9.8, 'longitude' => 124.1]);

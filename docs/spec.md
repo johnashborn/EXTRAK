@@ -185,8 +185,8 @@ The extension directors describe EXTRACK as "a repository for documents needed f
 
 - **List:** every published record the user can see, newest first.
 - **Search:** title, description, narrative, code, municipality, barangay and partners. **[Open]** searching the text inside uploaded PDFs.
-- **Filters:** campus, then department within that campus, year, category, municipality and barangay, sector.
-- **Sort:** newest, oldest, most people reached, title.
+- **Filters:** campus, then department within that campus, and year. Places are found through the search box.
+- **Sort:** newest first.
 - **Record page:** all fields, a photo gallery, the document list with view and download, who encoded and published it, and the edit history.
 - **Similar services (optional) [Open]:** the earlier overlap check could become a "similar past services in this barangay" panel on the record page, using the same keyword method, or AI text embeddings in production. It is advice only and never blocks anything.
 
@@ -424,4 +424,5 @@ These features are agreed in principle but are not yet in the build plan. Each o
 | 2026-12-13 | One University President, enforced. The Users page never offers or accepts the President role and cannot change the President's account; IT hands the office over with the `extrack:president` command (promotes or invites the new President, switches off the old one, logs `president_changed`). Removed the account-change notification, since it only went to other Presidents | Decided by the user |
 | 2026-12-12 | Departments: added each campus's list (section 3.4). One department per service; older records show "Unassigned"; uploaders cover the whole campus; campus users see their own campus's breakdown by department. Questions 23 and 24 answered; Calape's names still to confirm | Given by the user |
 | 2026-12-14 | Uploading is by department. New role Department Uploader (one campus and one department; adds, edits and publishes only that department's records and sees only its drafts; any number per department). The Campus Uploader is renamed Extension Director and can still upload for any department of the campus, seldom used. Publish notifications also go to the campus's Extension Director. Added `users.department_id`. Question 24 changed, question 1 partly answered | Decided by the user |
+| 2026-12-17 | Repository filters cut to search, campus, department and year. The category, municipality, sector and sort controls are removed from the page; links that already carry them still work | Decided by the user |
 | 2026-12-14 | Scan with a phone is built for the accomplishment report (section 11.3): QR code on the record form, photos joined into one PDF when the record is saved. Attendance sheets and photos keep the normal upload | Decided by the user |

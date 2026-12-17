@@ -52,12 +52,8 @@ class ServiceController extends Controller
             'filters' => $filters,
             'campuses' => Campus::orderBy('name')->get(),
             'departments' => Department::forFilter(filled($filters['department_id'] ?? null) ? (int) $filters['department_id'] : null),
-            'categories' => Category::orderBy('name')->get(),
-            'municipalities' => Municipality::orderBy('name')->get(),
-            'sectors' => BeneficiarySector::orderBy('position')->orderBy('name')->get(),
             'years' => $published->whereNotNull('end_date')->orderByDesc('end_date')
                 ->pluck('end_date')->map(fn ($date) => $date->year)->unique()->values(),
-            'sorts' => ['newest' => 'Newest first', 'oldest' => 'Oldest first', 'reached' => 'Most people reached', 'title' => 'Title A to Z'],
             'filtered' => collect($filters)->except('sort')->filter(fn ($v) => filled($v))->isNotEmpty(),
         ]);
     }
