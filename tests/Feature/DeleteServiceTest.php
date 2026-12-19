@@ -24,7 +24,7 @@ class DeleteServiceTest extends TestCase
         $this->actingAs($president)->deleteJson($url, ['reason' => 'short'])->assertStatus(422);
         $this->actingAs($president)->deleteJson($url)->assertStatus(422);
 
-        $this->actingAs(User::factory()->campusUploader($campus)->create())
+        $this->actingAs(User::factory()->extensionDirector($campus)->create())
             ->delete($url, ['reason' => $reason])->assertForbidden();
         $this->assertNotSoftDeleted($service);
 
@@ -36,7 +36,7 @@ class DeleteServiceTest extends TestCase
         $this->assertSame($president->id, Service::withTrashed()->find($service->id)->deleted_by);
         $this->assertSame($reason, Service::withTrashed()->find($service->id)->delete_reason);
         $this->get(route('services.index'))->assertDontSee('Going away');
-        $this->get(route('services.show', $service))->assertNotFound();
+        $this->get(route('services.show', $service))->assertRedirect(route('deleted_services.show', $service));
 
         $log = ActivityLog::where('action', 'deleted')->where('subject_id', $service->id)->firstOrFail();
         $this->assertSame($reason, $log->changes['reason']);

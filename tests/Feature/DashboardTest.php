@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Enums\ServiceState;
-use App\Models\Barangay;
 use App\Models\Campus;
 use App\Models\Service;
 use App\Models\User;
@@ -50,6 +49,8 @@ class DashboardTest extends TestCase
             ->get(route('dashboard', ['year' => 2026]))
             ->assertOk()
             ->assertSee('₱1,500.50')
+            // People reached leads as the big tile; the other three follow as small ones.
+            ->assertSeeInOrder(['tile is-lead', 'People reached', 'Across 2 services ended in 2026', 'Services completed', 'Barangays served', 'Amount spent'], false)
             ->assertSee('Balilihan: 1 service, 40 people reached')
             ->assertSee(e(route('services.index', ['campus_id' => $this->balilihan->id, 'year' => 2026])), false);
     }
@@ -60,7 +61,7 @@ class DashboardTest extends TestCase
         $this->completeService($this->calape, ServiceState::Draft, ['title' => 'Other campus draft']);
         $untitled = $this->completeService($this->balilihan, ServiceState::Draft, ['title' => '']);
 
-        $this->actingAs(User::factory()->campusUploader($this->balilihan)->create())
+        $this->actingAs(User::factory()->extensionDirector($this->balilihan)->create())
             ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('Your drafts')
@@ -69,6 +70,15 @@ class DashboardTest extends TestCase
             ->assertSee($mine->encoder->name)
             ->assertSee('Add completed service')
             ->assertDontSee('Other campus draft');
+    }
+
+    public function test_signed_in_pages_carry_the_campus_gate_drawing(): void
+    {
+        $this->actingAs(User::factory()->president()->create());
+
+        foreach (['dashboard', 'services.index', 'map.index'] as $page) {
+            $this->get(route($page))->assertOk()->assertSee('<div class="shell-art" aria-hidden="true"></div>', false);
+        }
     }
 
     public function test_campus_director_sees_no_add_button(): void
@@ -97,6 +107,50 @@ class DashboardTest extends TestCase
             ->assertSee('₱1,234,566,789.05')
             ->assertSee('123,456,789')
             ->assertSee('title="₱1,234,566,789.05"', false);
+    }
+
+    public function test_dashboard_marks_its_figures_for_motion_and_still_prints_the_real_values(): void
+    {
+        $this->published($this->balilihan, ['beneficiaries' => 1234]);
+
+        $this->actingAs(User::factory()->president()->create())
+            ->get(route('dashboard', ['year' => 2026]))
+            ->assertOk()
+            ->assertSee('data-count>1,234</span>', false)
+            ->assertSee('data-grow="up" style="height: 100%"', false)
+            ->assertSee('data-grow="right" style="width: 100%"', false);
+    }
+
+    public function test_president_gets_a_campus_table_with_barangays_and_amount(): void
+    {
+        $a = $this->published($this->balilihan, ['beneficiaries' => 40, 'amount_spent' => '1500.50']);
+        $a->barangays()->sync([$this->barangay->id]);
+        $b = $this->published($this->balilihan, ['beneficiaries' => 10, 'amount_spent' => '99.50']);
+        $b->barangays()->sync([$this->barangay->id, $this->otherBarangay->id]);
+
+        $rows = collect(app(DashboardStats::class)->forYear(2026)['by_campus'])->keyBy('campus');
+        $this->assertSame(['services' => 2, 'reached' => 50, 'barangays' => 2, 'spent' => 1600.0],
+            collect($rows['Balilihan'])->only(['services', 'reached', 'barangays', 'spent'])->all());
+        $this->assertSame(0, $rows['Calape']['barangays']);
+
+        $this->actingAs(User::factory()->president()->create())->get(route('dashboard', ['year' => 2026]))
+            ->assertOk()->assertSee('Campus figures, 2026')->assertSee('₱1,600.00');
+    }
+
+    public function test_totals_and_categories_link_to_their_records(): void
+    {
+        $service = $this->published($this->balilihan);
+        $query = ['year' => 2026];
+
+        $this->actingAs(User::factory()->president()->create())->get(route('dashboard', $query))
+            ->assertSee('href="'.e(route('services.index', $query)).'" class="tile', false)
+            ->assertSee('href="'.e(route('map.index', $query)).'" class="tile', false)
+            ->assertSee(e(route('services.index', ['category_id' => $service->category_id] + $query)), false);
+
+        $own = ['campus_id' => $this->balilihan->id] + $query;
+        $this->actingAs(User::factory()->campusDirector($this->balilihan)->create())->get(route('dashboard', $query))
+            ->assertSee(e(route('services.index', $own)), false)
+            ->assertSee(e(route('services.index', ['category_id' => $service->category_id] + $own)), false);
     }
 
     public function test_campus_user_sees_only_own_campus_figures(): void

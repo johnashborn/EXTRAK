@@ -39,7 +39,7 @@
                 <x-icon name="chevron-down" class="chevron" />
             </button>
 
-            <div class="popover popover-user" id="user-menu" x-show="open" x-cloak x-transition.origin.top.right>
+            <div class="popover popover-user" id="user-menu" x-show="open" x-cloak x-motion.pop>
                 <div class="user-card">
                     <span class="avatar avatar-lg" aria-hidden="true">{{ $initials ?: '?' }}</span>
                     <span class="user-card-text">

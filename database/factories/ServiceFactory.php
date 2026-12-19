@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Enums\ServiceState;
 use App\Models\Campus;
+use App\Models\Department;
 use App\Models\Service;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -23,8 +24,13 @@ class ServiceFactory extends Factory
         ];
     }
 
+    /** A published record has a department, one of its own campus. */
     public function published(): static
     {
-        return $this->state(fn () => ['state' => ServiceState::Published, 'published_at' => now()]);
+        return $this->state(fn () => [
+            'state' => ServiceState::Published,
+            'published_at' => now(),
+            'department_id' => fn (array $attributes) => Department::factory()->create(['campus_id' => $attributes['campus_id']])->id,
+        ]);
     }
 }

@@ -29,7 +29,7 @@ class ViewOnlyAndPickerTest extends TestCase
     public function test_other_campus_record_is_view_only(): void
     {
         $service = $this->completeService($this->balilihan, ServiceState::Published);
-        $outsider = User::factory()->campusUploader($this->calape)->create();
+        $outsider = User::factory()->extensionDirector($this->calape)->create();
 
         $this->actingAs($outsider)->get(route('services.show', $service))
             ->assertOk()
@@ -43,7 +43,7 @@ class ViewOnlyAndPickerTest extends TestCase
     public function test_own_campus_record_shows_edit_and_no_note(): void
     {
         $service = $this->completeService($this->balilihan, ServiceState::Published);
-        $own = User::factory()->campusUploader($this->balilihan)->create();
+        $own = User::factory()->extensionDirector($this->balilihan)->create();
 
         $this->actingAs($own)->get(route('services.show', $service))
             ->assertOk()
@@ -83,7 +83,7 @@ class ViewOnlyAndPickerTest extends TestCase
             'psgc_code' => '0701205002', 'municipality_id' => $this->municipality->id, 'name' => 'Second Barangay',
             'latitude' => 9.8, 'longitude' => 124.1,
         ]);
-        $uploader = User::factory()->campusUploader($this->balilihan)->create();
+        $uploader = User::factory()->extensionDirector($this->balilihan)->create();
 
         $html = $this->actingAs($uploader)->get(route('services.create'))->assertOk()->getContent();
         $this->assertStringContainsString('name="barangay_ids[]"', $html);

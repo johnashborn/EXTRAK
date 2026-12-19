@@ -8,19 +8,12 @@
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#272150">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0E0C24">
 @include('partials.favicons')
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://unpkg.com">
-<link rel="preconnect" href="https://a.tile.openstreetmap.org">
-<link rel="preconnect" href="https://b.tile.openstreetmap.org">
-<link rel="preconnect" href="https://c.tile.openstreetmap.org">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=Public+Sans:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="{{ asset('css/landing.css') }}">
+<link rel="preconnect" href="https://tile.openstreetmap.org">
+@vite(['resources/css/landing.css', 'resources/js/landing.js'])
 </head>
 <body>
 <a class="skip" href="#main">Skip to main content</a>
-{{-- Stylized Bohol outline, reused by the hero preview and the campus map --}}
+{{-- Stylized Bohol outline: the campus map's drawing until the real map loads, or if it cannot --}}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <path id="bohol" d="M18 78C14 62 28 50 40 40C52 30 66 24 82 22C100 18 116 12 134 14C150 15 164 20 176 32C186 44 190 58 186 72C183 86 188 98 194 108C190 116 176 114 166 112C150 116 138 122 122 122C104 124 88 118 72 118C58 118 48 112 38 108C28 104 20 94 18 78Z"/>
@@ -39,40 +32,23 @@
 <main id="main" tabindex="-1">
 <section class="hero">
   <div class="wrap">
-    <div class="hero-grid">
-      <div class="hero-copy">
-        <p class="org">Bohol Island State University, Extension Services</p>
-        <h1>One view of every barangay we serve.</h1>
-        <p class="lead">EXTRACK keeps every campus’s completed extension services in one place, with their accomplishment reports, documents and photos. Find any service by barangay, campus or year, see it on the map, and export reports.</p>
-        <div class="cta">
-          <a class="btn gold" href="{{ url('/login') }}">Sign in to EXTRACK</a>
-          <a class="btn line" href="#how">See how it works</a>
-        </div>
-        <p class="note">For each campus’s uploaders, the Campus Directors and the University President. Accounts are issued by the University President.</p>
+    <div class="hero-copy">
+      <p class="org">Bohol Island State University, Extension Services</p>
+      <h1>One view of every barangay we serve.</h1>
+      <p class="lead">EXTRACK keeps every campus’s completed extension services in one place, with their accomplishment reports, documents and photos. Find any service by barangay, campus or year, see it on the map, and export reports.</p>
+      <div class="cta">
+        <a class="btn gold" href="{{ url('/login') }}">Sign in to EXTRACK</a>
+        <a class="btn line" href="#how">See how it works</a>
       </div>
-
-      <figure class="preview" aria-label="Example of a completed service in EXTRACK">
-        <div class="pv-map">
-          {{-- the same OpenStreetMap map as the dashboards; the drawing below shows until it loads, or if it cannot --}}
-          <div class="pv-live live-map" id="pv-live" role="img" aria-hidden="true" aria-label="Map of Bohol with extension activities marked"></div>
-          <svg class="pv-fallback" viewBox="0 0 210 135" role="img" aria-label="Map of Bohol with extension activities marked">
-            <use href="#bohol" class="land"/><use href="#panglao" class="land"/>
-            <g class="m comp"><circle cx="44" cy="46" r="3.6"/><circle cx="96" cy="40" r="2.8"/><circle cx="120" cy="96" r="2.8"/><circle cx="150" cy="56" r="2.8"/><circle cx="66" cy="84" r="2.8"/><circle cx="172" cy="100" r="2.8"/><circle cx="40" cy="98" r="2.8"/><circle cx="130" cy="34" r="2.8"/></g>
-          </svg>
-          <ul class="legend"><li class="comp">Completed services</li></ul>
-        </div>
-        <div class="pv-body">
-          <div class="flagrow">
-            <div><span class="chip-ok">Published · CAL-2026-019</span><b>Seaweed farming training for coastal women</b><small>Sampoloc, Calape · Feb 2 to Apr 24, 2026</small></div>
-            <div class="pc ok"><span data-count="38">38</span><small>people reached</small></div>
-          </div>
-          <div class="vs">
-            <div><span>Accomplishment report</span>Scanned copy, PDF</div>
-            <div><span>Attendance sheets and photos</span>3 files</div>
-          </div>
-        </div>
-      </figure>
+      <p class="note">For each campus’s uploaders, the Campus Directors and the University President. Accounts are issued by the University President.</p>
     </div>
+  </div>
+  {{-- The BISU campus gate, drawing itself: a faint pencil layer, then the ink sweeping across, then the seal on the
+       gate lighting up gold. Pure CSS (landing.css); with reduced motion it is simply shown finished. --}}
+  <div class="gate" aria-hidden="true">
+    <span class="gate-pencil"></span>
+    <span class="gate-ink"></span>
+    <span class="gate-seal"></span>
   </div>
 </section>
 
@@ -128,7 +104,7 @@
   </div>
   <div class="campus-map-wrap">
   <div class="campus-live live-map" id="campus-live" role="img" aria-hidden="true" aria-label="Map of Bohol showing the six BISU campuses"></div>
-  <svg class="campus-map pv-fallback" viewBox="0 0 210 135" role="img" aria-label="Map of Bohol showing the six BISU campuses">
+  <svg class="campus-map" viewBox="0 0 210 135" role="img" aria-label="Map of Bohol showing the six BISU campuses">
     <use href="#bohol" class="land"/><use href="#panglao" class="land"/>
     <g class="pins">
       <g transform="translate(40 102)"><circle r="3.4"/><text x="-6" y="13" text-anchor="middle">Main</text></g>
@@ -147,69 +123,5 @@
 
 <footer><div class="wrap"><span>EXTRACK, Research, Innovation and Extension Office</span><span>Bohol Island State University</span></div></footer>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script>
-  // The landing page maps: real Bohol from OpenStreetMap, fixed in place. The drawing stays if the map cannot load.
-  function liveMap(id, bounds) {
-    var el = document.getElementById(id);
-    if (!el || !window.L) return null;
-    var map = L.map(el, {
-      zoomControl: false, attributionControl: false, dragging: false, scrollWheelZoom: false, doubleClickZoom: false,
-      boxZoom: false, keyboard: false, touchZoom: false, tap: false, zoomSnap: 0.25,
-    });
-    map.fitBounds(bounds);
-    L.control.attribution({ position: 'bottomleft', prefix: false }).addAttribution('&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>').addTo(map);
-    var tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18 }).addTo(map);
-    tiles.once('load', function () {
-      el.parentNode.classList.add('live');
-      el.removeAttribute('aria-hidden');
-      el.parentNode.querySelector('.pv-fallback').setAttribute('aria-hidden', 'true');
-    });
-    return map;
-  }
-
-  // Hero: sample activities at their towns (approximate positions)
-  (function () {
-    var map = liveMap('pv-live', [[9.56, 123.78], [10.12, 124.6]]);
-    if (!map) return;
-    var pins = [
-      ['comp', 9.877, 123.893], // the record shown below, in Calape
-      ['comp', 9.7553, 123.9703], ['comp', 9.7095, 124.1083],
-      ['comp', 9.6476, 123.855], ['comp', 9.9617, 124.0247], ['comp', 9.8186, 124.4958],
-      ['comp', 9.9524, 123.9625], ['comp', 9.799, 123.8],
-    ];
-    pins.forEach(function (p) {
-      L.circleMarker([p[1], p[2]], { radius: 5.5, weight: 1.5, color: '#fff', fillOpacity: 1, className: 'm ' + p[0], interactive: false }).addTo(map);
-    });
-    L.marker([9.877, 123.893], { icon: L.divIcon({ className: 'pv-ring ok', html: '<i></i>', iconSize: [34, 34] }), interactive: false, keyboard: false }).addTo(map);
-  })();
-
-  // Campuses: one pin per campus town
-  (function () {
-    var map = liveMap('campus-live', [[9.53, 123.8], [10.05, 124.56]]);
-    if (!map) return;
-    [['Main', 9.6476, 123.855, 'bottom'], ['Balilihan', 9.7553, 123.9703, 'top'], ['Bilar', 9.7095, 124.1083, 'top'],
-      ['Calape', 9.8918, 123.8768, 'top'], ['Clarin', 9.9617, 124.0247, 'top'], ['Candijay', 9.8186, 124.4958, 'top']].forEach(function (c) {
-      L.circleMarker([c[1], c[2]], { radius: 7, weight: 2, className: 'campus-pin', fillOpacity: 1, interactive: false })
-        .bindTooltip(c[0], { permanent: true, direction: c[3], offset: [0, c[3] === 'top' ? -8 : 8], className: 'campus-label' })
-        .addTo(map);
-    });
-  })();
-
-  // Count the hero's people-reached number up (skipped when reduced motion is on)
-  (function () {
-    var el = document.querySelector('[data-count]');
-    if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    var target = +el.dataset.count, start = null, delay = 700, dur = 1300;
-    el.textContent = '0';
-    function tick(t) {
-      if (start === null) start = t;
-      var p = Math.min(Math.max((t - start - delay) / dur, 0), 1);
-      el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3)));
-      if (p < 1) requestAnimationFrame(tick);
-    }
-    requestAnimationFrame(tick);
-  })();
-</script>
 </body>
 </html>

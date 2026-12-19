@@ -33,7 +33,7 @@
                            aria-label="{{ $row['campus'] }}: {{ $row['services'] }} {{ Str::plural('service', $row['services']) }}, {{ number_format($row['reached']) }} {{ Str::plural('person', $row['reached']) }} reached">
                             <span class="cc-val">{{ $row['services'] }}</span>
                             <span class="cc-track">
-                                <span class="cc-bar {{ $row['services'] === 0 ? 'is-zero' : '' }}" style="height: {{ round($row['services'] / $max * 100, 2) }}%"></span>
+                                <span class="cc-bar {{ $row['services'] === 0 ? 'is-zero' : '' }}" data-grow="up" style="height: {{ round($row['services'] / $max * 100, 2) }}%"></span>
                             </span>
                             <span class="cc-name">{{ $row['campus'] }}</span>
                             <span class="cc-count">{{ number_format($row['reached']) }} reached</span>

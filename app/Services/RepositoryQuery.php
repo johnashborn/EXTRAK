@@ -34,7 +34,7 @@ class RepositoryQuery
             });
         }
 
-        foreach (['campus_id', 'category_id', 'municipality_id'] as $column) {
+        foreach (['campus_id', 'department_id', 'category_id', 'municipality_id'] as $column) {
             if (filled($filters[$column] ?? null)) {
                 $q->where($column, (int) $filters[$column]);
             }

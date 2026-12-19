@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Scans\SaveWithScans;
 use App\Actions\Services\CreateService;
 use App\Actions\Services\DeleteService;
 use App\Actions\Services\DiscardDraft;
@@ -14,18 +15,21 @@ use App\Http\Requests\RepositoryFiltersRequest;
 use App\Http\Requests\SaveServiceRequest;
 use App\Models\Barangay;
 use App\Models\BeneficiarySector;
-use App\Models\ActivityLog;
 use App\Models\Campus;
 use App\Models\Category;
+use App\Models\Department;
 use App\Models\Municipality;
 use App\Models\Service;
 use App\Services\ApiResponse;
+use App\Services\RecordPage;
 use App\Services\RepositoryQuery;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /**
  * Adding, editing, publishing and discarding records. Every rule is checked here on the server;
@@ -42,17 +46,15 @@ class ServiceController extends Controller
 
         return view('services.index', [
             'services' => $repository->apply(Service::query(), $filters)
-                ->with(['campus', 'category', 'municipality'])
+                ->with(['campus', 'department', 'category', 'municipality'])
                 ->paginate(20)
                 ->withQueryString(),
             'filters' => $filters,
+            'linkFilters' => $this->linkFilters($filters),
             'campuses' => Campus::orderBy('name')->get(),
-            'categories' => Category::orderBy('name')->get(),
-            'municipalities' => Municipality::orderBy('name')->get(),
-            'sectors' => BeneficiarySector::orderBy('position')->orderBy('name')->get(),
+            'departments' => Department::forFilter(filled($filters['department_id'] ?? null) ? (int) $filters['department_id'] : null),
             'years' => $published->whereNotNull('end_date')->orderByDesc('end_date')
                 ->pluck('end_date')->map(fn ($date) => $date->year)->unique()->values(),
-            'sorts' => ['newest' => 'Newest first', 'oldest' => 'Oldest first', 'reached' => 'Most people reached', 'title' => 'Title A to Z'],
             'filtered' => collect($filters)->except('sort')->filter(fn ($v) => filled($v))->isNotEmpty(),
         ]);
     }
@@ -61,48 +63,33 @@ class ServiceController extends Controller
     {
         Gate::authorize('create', Service::class);
 
-        $service = new Service(['campus_id' => $request->user()->campus_id, 'state' => ServiceState::Draft]);
+        $service = Service::newDraftFor($request->user());
 
         return view('services.form', $this->formData($service));
     }
 
-    public function store(SaveServiceRequest $request, CreateService $create, PublishService $publish): JsonResponse|RedirectResponse
+    public function store(SaveServiceRequest $request, CreateService $create, PublishService $publish, SaveWithScans $withScans): JsonResponse|RedirectResponse
     {
         Gate::authorize('create', Service::class);
 
-        $service = $create->handle(
+        $service = $withScans->handle($request->scans(), fn (array $scanned) => $create->handle(
             $request->user(),
             $request->fields(),
-            $request->reportFile(),
+            $request->reportFile($scanned),
             $request->reportCopy(),
-            $request->attachments(),
-        );
+            $request->attachments($scanned),
+        ));
 
-        if ($request->intent() === 'publish') {
-            Gate::authorize('publish', $service);
-            $publish->handle($request->user(), $service);
-        }
-
-        return $this->saved($request, $service, $request->intent() === 'publish' ? 'Record published.' : 'Draft saved.');
+        return $request->intent() === 'publish'
+            ? $this->publishSaved($request, $service, $publish)
+            : $this->saved($request, $service, 'Draft saved.');
     }
 
-    public function show(Service $service): View
+    public function show(Service $service, RecordPage $page): View
     {
         Gate::authorize('view', $service);
 
-        $service->load([
-            'campus', 'category', 'municipality', 'barangays', 'sectors', 'encoder', 'publisher',
-            'documents' => fn ($q) => $q->orderBy('id'),
-        ]);
-
-        return view('services.show', [
-            'service' => $service,
-            'history' => ActivityLog::with('user')
-                ->where('subject_type', $service->getMorphClass())
-                ->where('subject_id', $service->id)
-                ->whereIn('action', ['created', 'updated', 'published', 'deleted'])
-                ->latest('created_at')->latest('id')->get(),
-        ]);
+        return view('services.show', $page->data($service));
     }
 
     public function edit(Service $service): View
@@ -112,23 +99,25 @@ class ServiceController extends Controller
         return view('services.form', $this->formData($service->load(['documents', 'barangays', 'sectors'])));
     }
 
-    public function update(SaveServiceRequest $request, Service $service, UpdateService $update, PublishService $publish): JsonResponse|RedirectResponse
+    public function update(SaveServiceRequest $request, Service $service, UpdateService $update, PublishService $publish, SaveWithScans $withScans): JsonResponse|RedirectResponse
     {
         Gate::authorize('update', $service);
 
-        $attachments = $request->attachments();
-        if ($report = $request->reportFile()) {
-            $attachments[] = ['file' => $report, 'kind' => DocumentKind::AccomplishmentReport, 'copy_type' => $request->reportCopy()];
-        }
-
         $wasDraft = $service->state === ServiceState::Draft;
-        $update->handle($request->user(), $service, $request->fields(), $attachments, $request->removeDocumentIds());
+
+        $withScans->handle($request->scans(), function (array $scanned) use ($request, $service, $update) {
+            $attachments = $request->attachments($scanned);
+            if ($report = $request->reportFile($scanned)) {
+                $attachments[] = ['file' => $report, 'kind' => DocumentKind::AccomplishmentReport, 'copy_type' => $request->reportCopy()];
+            }
+
+            return $update->handle(
+                $request->user(), $service, $request->fields(), $attachments, $request->removeDocumentIds(), $request->openedVersion(),
+            );
+        });
 
         if ($wasDraft && $request->intent() === 'publish') {
-            Gate::authorize('publish', $service);
-            $publish->handle($request->user(), $service);
-
-            return $this->saved($request, $service, 'Record published.');
+            return $this->publishSaved($request, $service, $publish);
         }
 
         return $this->saved($request, $service, $wasDraft ? 'Draft saved.' : 'Changes saved.');
@@ -165,6 +154,53 @@ class ServiceController extends Controller
         return redirect()->route('services.index')->with('status', 'Record deleted.');
     }
 
+    /**
+     * Publishes the record the form has just saved. If that fails, the saved draft is still there, so the person goes to
+     * it with an explanation; an error on the form would make them save the same record twice.
+     */
+    private function publishSaved(Request $request, Service $service, PublishService $publish): JsonResponse|RedirectResponse
+    {
+        Gate::authorize('publish', $service);
+
+        try {
+            $publish->handle($request->user(), $service);
+        } catch (Throwable $e) {
+            report($e);
+            $reason = $e instanceof ValidationException ? ' '.$e->getMessage() : ' Try "Publish record" again in a moment.';
+            $request->session()->flash('publish_failed', 'The record was saved as a draft, but it could not be published.'.$reason);
+
+            return $this->saved($request, $service, 'Draft saved.');
+        }
+
+        return $this->saved($request, $service, 'Record published.');
+    }
+
+    /**
+     * Filters that have no control on the page and only arrive with a link, such as a category from the dashboard.
+     * The page names them, so the list never looks filtered without saying why.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return list<array{key: string, value: int, label: string}>
+     */
+    private function linkFilters(array $filters): array
+    {
+        $models = [
+            'category_id' => ['Category', Category::class],
+            'municipality_id' => ['Municipality', Municipality::class],
+            'sector_id' => ['Sector', BeneficiarySector::class],
+        ];
+        $shown = [];
+
+        foreach ($models as $key => [$label, $model]) {
+            if (filled($filters[$key] ?? null)) {
+                $value = (int) $filters[$key];
+                $shown[] = ['key' => $key, 'value' => $value, 'label' => "{$label}: ".($model::find($value)?->name ?? 'unknown')];
+            }
+        }
+
+        return $shown;
+    }
+
     private function saved(Request $request, Service $service, string $status): JsonResponse|RedirectResponse
     {
         if ($request->expectsJson()) {
@@ -179,12 +215,15 @@ class ServiceController extends Controller
      */
     private function formData(Service $service): array
     {
+        $current = fn (string $relation) => $service->exists ? $service->{$relation}->pluck('id')->all() : [];
+
         return [
             'service' => $service,
-            'categories' => Category::orderBy('name')->get(),
+            'categories' => Category::offered([$service->category_id])->orderBy('name')->get(),
+            'departments' => Department::offeredTo((int) $service->campus_id, $service->department_id),
             'municipalities' => Municipality::orderBy('name')->get(),
-            'barangays' => Barangay::orderBy('name')->get()->groupBy('municipality_id'),
-            'sectors' => BeneficiarySector::orderBy('position')->orderBy('name')->get(),
+            'barangays' => Barangay::offered($current('barangays'))->orderBy('name')->get()->groupBy('municipality_id'),
+            'sectors' => BeneficiarySector::offered($current('sectors'))->orderBy('position')->orderBy('name')->get(),
             'kinds' => array_filter(DocumentKind::cases(), fn ($kind) => ! in_array($kind, [DocumentKind::AccomplishmentReport, DocumentKind::Photo], true)),
         ];
     }

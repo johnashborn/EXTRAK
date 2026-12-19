@@ -20,7 +20,7 @@ class InviteTest extends TestCase
 
         return app(InviteUser::class)->handle($president, [
             'name' => 'New Person', 'email' => 'new@example.com',
-            'role' => 'campus_uploader', 'campus_id' => $campus->id,
+            'role' => 'extension_director', 'campus_id' => $campus->id,
         ]);
     }
 
@@ -52,19 +52,17 @@ class InviteTest extends TestCase
     {
         $president = User::factory()->president()->create();
 
-        foreach (['campus_uploader', 'campus_director'] as $role) {
+        foreach (['extension_director', 'campus_director'] as $role) {
             $this->actingAs($president)
                 ->post('/users', ['name' => 'X', 'email' => "$role@example.com", 'role' => $role])
                 ->assertSessionHasErrors('campus_id');
         }
 
+        // There is exactly one President, made only by the handover command.
         $this->post('/users', [
             'name' => 'P', 'email' => 'p@example.com', 'role' => 'president',
             'campus_id' => Campus::factory()->create()->id,
-        ])->assertSessionHasErrors('campus_id');
-
-        $this->post('/users', ['name' => 'P', 'email' => 'p@example.com', 'role' => 'president'])
-            ->assertSessionHasNoErrors();
-        $this->assertDatabaseHas('users', ['email' => 'p@example.com', 'role' => 'president']);
+        ])->assertSessionHasErrors('role');
+        $this->assertDatabaseMissing('users', ['email' => 'p@example.com']);
     }
 }

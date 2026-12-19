@@ -32,9 +32,25 @@
                 </select>
             </div>
             <div class="field">
-                <label for="beneficiaries">People reached {!! $check('beneficiaries') !!}</label>
-                <input id="beneficiaries" name="beneficiaries" type="number" min="0" step="1" inputmode="numeric" value="{{ old('beneficiaries', $service->beneficiaries) }}">
+                @if (auth()->user()->isDepartmentUploader())
+                    {{-- A Department Uploader adds records for their own department only; the server uses the account's department. --}}
+                    <span class="label" id="department_label">Department</span>
+                    <p class="field-fixed" aria-labelledby="department_label">{{ auth()->user()->ownDepartment()?->label() }}</p>
+                @else
+                    <label for="department_id">Department {!! $check('department_id') !!}</label>
+                    <select id="department_id" name="department_id">
+                        <option value="">Choose a department</option>
+                        @foreach ($departments as $department)
+                            <option value="{{ $department->id }}" @selected((string) old('department_id', $service->department_id) === (string) $department->id)>{{ $department->label() }}{{ $department->is_hidden ? ' (hidden)' : '' }}</option>
+                        @endforeach
+                    </select>
+                @endif
             </div>
+        </div>
+
+        <div class="field">
+            <label for="beneficiaries">People reached {!! $check('beneficiaries') !!}</label>
+            <input id="beneficiaries" name="beneficiaries" type="number" min="0" step="1" inputmode="numeric" value="{{ old('beneficiaries', $service->beneficiaries) }}">
         </div>
 
         <div class="field">
@@ -101,11 +117,11 @@
         <div class="field-row">
             <div class="field">
                 <label for="start_date">Start date {!! $check('start_date') !!}</label>
-                <input id="start_date" name="start_date" type="date" value="{{ old('start_date', $service->start_date?->toDateString()) }}">
+                <input id="start_date" name="start_date" type="date" min="{{ config('extrack.earliest_date') }}" max="{{ now()->toDateString() }}" value="{{ old('start_date', $service->start_date?->toDateString()) }}">
             </div>
             <div class="field">
                 <label for="end_date">End date {!! $check('end_date') !!}</label>
-                <input id="end_date" name="end_date" type="date" value="{{ old('end_date', $service->end_date?->toDateString()) }}">
+                <input id="end_date" name="end_date" type="date" min="{{ config('extrack.earliest_date') }}" max="{{ now()->toDateString() }}" value="{{ old('end_date', $service->end_date?->toDateString()) }}">
             </div>
         </div>
 

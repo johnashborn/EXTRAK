@@ -1,7 +1,7 @@
 <x-layouts.app title="Users" :breadcrumbs="[
     ['label' => 'Users', 'url' => null],
 ]">
-    <x-slot:lead>Invite people, set their role and campus, and deactivate accounts that are no longer used.</x-slot:lead>
+    <x-slot:lead>Invite people, set their role, campus and department, and deactivate accounts that are no longer used.</x-slot:lead>
     <x-slot:actions>
         <a class="btn btn-primary" href="{{ route('users.create') }}"><x-icon name="mail" /> Invite a user</a>
     </x-slot:actions>
@@ -9,9 +9,9 @@
     @if (session('invite_url'))
         <section class="panel invite-panel" aria-labelledby="invite-heading">
             <div class="panel-head">
-                <h2 id="invite-heading">Invite link</h2>
+                <h2 id="invite-heading">Link to set a password</h2>
             </div>
-            <p>Send this link to the invitee. It works once and expires in {{ config('extrack.invite_days') }} days.</p>
+            <p>Copy this link and send it to the person. It works once and expires in {{ config('extrack.invite_days') }} days. If it is lost, press New link for that person.</p>
             <div class="copy-field">
                 <label for="invite-url" class="sr-only">Invite URL</label>
                 <input id="invite-url" type="text" readonly value="{{ session('invite_url') }}">
@@ -58,19 +58,31 @@
                             <span class="cell-secondary">{{ $row->email }}</span>
                         </td>
                         <td>{{ $row->role->label() }}</td>
-                        <td>{{ $row->campus?->name ?? 'All campuses' }}</td>
+                        <td>{{ $row->campus?->name ?? 'All campuses' }}@if ($row->department) · {{ $row->department->code }}@endif</td>
                         <td>
                             @if (! $row->is_active)
                                 <span class="chip chip-neutral">Deactivated</span>
                             @elseif ($row->password === null)
-                                <span class="chip chip-warning">Invited</span>
+                                <span class="chip chip-warning">{{ $row->isNewInvite() ? 'Invited' : 'Needs a new password' }}</span>
                             @else
                                 <span class="chip chip-success">Active</span>
                             @endif
                         </td>
                         <td class="cell-nowrap">{{ $row->last_login_at?->format('M j, Y g:i A') ?? 'Never' }}</td>
                         <td class="cell-actions">
-                            <a class="btn btn-ghost btn-sm" href="{{ route('users.edit', $row) }}">Edit</a>
+                            @can('update', $row)
+                                <a class="btn btn-ghost btn-sm" href="{{ route('users.edit', $row) }}">Edit</a>
+                            @endcan
+                            @can('makeLink', $row)
+                                <form method="POST" action="{{ route('users.link', $row) }}"
+                                      onsubmit="return confirm('Make a new sign-in link? The current password and any earlier link stop working.')">
+                                    @csrf
+                                    <button type="submit" class="btn btn-ghost btn-sm" aria-label="New link for {{ $row->name }}">New link</button>
+                                </form>
+                            @endcan
+                            @if ($row->role === \App\Enums\Role::President)
+                                <span class="cell-secondary">Changed by IT with the handover command</span>
+                            @endif
                             @can('setActive', $row)
                                 <form method="POST" action="{{ route('users.active', $row) }}">
                                     @csrf

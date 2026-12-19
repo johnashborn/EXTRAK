@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Enums\ServiceState;
+use App\Models\Department;
 use App\Models\Service;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -45,7 +46,7 @@ class ServicePermissionsTest extends TestCase
 
         foreach (self::ACTIONS as $action) {
             $rows["president / $action"] = ['president', $action, false];
-            foreach (['campus_uploader', 'campus_director'] as $role) {
+            foreach (['extension_director', 'campus_director'] as $role) {
                 $rows["$role / $action / own campus"] = [$role, $action, true];
                 $rows["$role / $action / other campus"] = [$role, $action, false];
             }
@@ -65,7 +66,7 @@ class ServicePermissionsTest extends TestCase
     public function test_named_denials_are_forbidden_under_the_default_config(): void
     {
         $director = $this->userFor('campus_director', true);
-        $calapeUploader = $this->userFor('campus_uploader', false);
+        $calapeUploader = $this->userFor('extension_director', false);
         $president = $this->userFor('president', false);
 
         // Each case is only asserted when config denies it, so changing a permission never breaks this test.
@@ -87,12 +88,12 @@ class ServicePermissionsTest extends TestCase
 
     public function test_permissions_follow_config(): void
     {
-        config(['extrack.permissions.create' => ['campus_uploader', 'campus_director']]);
+        config(['extrack.permissions.create' => ['extension_director', 'campus_director']]);
         $this->attempt($this->userFor('campus_director', true), 'create')->assertOk();
 
         config(['extrack.permissions.publish' => []]);
-        $this->attempt($this->userFor('campus_uploader', true), 'create_and_publish')->assertForbidden();
-        $this->attempt($this->userFor('campus_uploader', true), 'publish')->assertForbidden();
+        $this->attempt($this->userFor('extension_director', true), 'create_and_publish')->assertForbidden();
+        $this->attempt($this->userFor('extension_director', true), 'publish')->assertForbidden();
     }
 
     public function test_record_page_follows_visibility(): void
@@ -100,11 +101,11 @@ class ServicePermissionsTest extends TestCase
         $draft = $this->completeService($this->balilihan);
         $published = $this->completeService($this->calape, ServiceState::Published, ['code' => 'CAL-2026-001']);
 
-        $this->actingAs($this->userFor('campus_uploader', true))->get(route('services.show', $draft))->assertOk();
-        $this->actingAs($this->userFor('campus_uploader', false))->get(route('services.show', $draft))->assertNotFound();
+        $this->actingAs($this->userFor('extension_director', true))->get(route('services.show', $draft))->assertOk();
+        $this->actingAs($this->userFor('extension_director', false))->get(route('services.show', $draft))->assertNotFound();
         $this->actingAs($this->userFor('campus_director', true))->get(route('services.show', $draft))->assertNotFound();
 
-        foreach (['president', 'campus_uploader', 'campus_director'] as $role) {
+        foreach (['president', 'extension_director', 'campus_director'] as $role) {
             $this->actingAs($this->userFor($role, true))->get(route('services.show', $published))
                 ->assertStatus(in_array($role, config('extrack.permissions.view_published'), true) ? 200 : 403);
         }
@@ -122,7 +123,7 @@ class ServicePermissionsTest extends TestCase
 
         return match (Role::from($role)) {
             Role::President => User::factory()->president()->create(),
-            Role::CampusUploader => User::factory()->campusUploader($campus)->create(),
+            Role::ExtensionDirector => User::factory()->extensionDirector($campus)->create(),
             Role::CampusDirector => User::factory()->campusDirector($campus)->create(),
         };
     }
@@ -154,10 +155,15 @@ class ServicePermissionsTest extends TestCase
     {
         $this->actingAs($user);
         $keepReport = ['report_file' => null, 'report_copy_type' => null];
+        // A new record takes a department of the uploader's own campus.
+        $own = ['department_id' => $user->campus_id === null ? null : Department::firstOrCreate(
+            ['campus_id' => $user->campus_id, 'code' => $user->campus_id === $this->balilihan->id ? 'BASE' : 'OTH'],
+            ['name' => 'A department'],
+        )->id];
 
         return match ($action) {
-            'create' => $this->postJson(route('services.store'), $this->fullPayload(['intent' => 'draft'])),
-            'create_and_publish' => $this->postJson(route('services.store'), $this->fullPayload(['intent' => 'publish'])),
+            'create' => $this->postJson(route('services.store'), $this->fullPayload(['intent' => 'draft'] + $own)),
+            'create_and_publish' => $this->postJson(route('services.store'), $this->fullPayload(['intent' => 'publish'] + $own)),
             'edit_draft' => $this->putJson(
                 route('services.update', $this->draft()),
                 $this->fullPayload(['intent' => 'draft', 'title' => 'Renamed'] + $keepReport),
@@ -174,6 +180,6 @@ class ServicePermissionsTest extends TestCase
     /** A complete Balilihan draft with its report. */
     private function draft(): Service
     {
-        return $this->completeService($this->balilihan);
+        return $this->completeService($this->balilihan, ServiceState::Draft, ['department_id' => $this->baseDepartment()->id]);
     }
 }

@@ -1,6 +1,6 @@
 # EXTRACK system specification
 
-Status: draft v0.10 (2026-12-09). After the research proposal defense, the panel scaled the system down to a **repository of completed extension services**. After meeting the mentor, the extension directors added four modules: the document repository, campus tracking, departments, and targets with analytics (sections 3.4, 4.1, 6.4 and 6.5). EXTRACK still stores **completed** services only; campus tracking shows each campus's recently completed services and its progress against its target (section 6.4). Anything marked **[Open]** is not final, and section 12 lists those items. Record changes in the [change log](#13-change-log).
+Status: draft v0.13 (2026-12-14). After the research proposal defense, the panel scaled the system down to a **repository of completed extension services**. After meeting the mentor, the extension directors added four modules: the document repository, campus tracking, departments, and targets with analytics (sections 3.4, 4.1, 6.4 and 6.5). EXTRACK still stores **completed** services only; campus tracking shows each campus's recently completed services and its progress against its target (section 6.4). Anything marked **[Open]** is not final, and section 12 lists those items. Record changes in the [change log](#13-change-log).
 
 ## 1. Purpose
 
@@ -50,14 +50,14 @@ Source: *BISU Software and Integration Standardization*, version 1, September 25
 | 3 | Authentication | Invite only, no registration unless needed. Google sign-in is for Alumni systems. Zitadel or Clerk as the identity provider | Invite only (section 2.1). **[Open]** Zitadel or Clerk, and who runs it |
 | 4 | Permissions | Role-based access control | Roles and permissions in section 2, enforced on the server |
 | 5a–f | Errors and responses | One standard JSON shape for POST, GET, PATCH, PUT and DELETE requests, responses and errors; standard pagination, filtering and sorting parameters | **Pending** (not written yet). EXTRACK formats every response in one place, so the shape can be changed to the standard without touching each endpoint |
-| 5g | Rate limiting | **Pending**, Daryl Valdez | Laravel's rate limiter, with limits set in configuration |
+| 5g | Rate limiting | **Pending**, Daryl Valdez | Laravel's rate limiter, with limits set in configuration. Built for sign-in: 5 wrong passwords for one account from one address, or 50 from one address over all accounts, and sign-in waits 5 minutes |
 | 6 | API versioning | Postman. One BISU Postman project with every member added | Version in the URL (`/api/v1`). Every endpoint is documented in a collection in the BISU Postman project. **[Open]** access to that project |
 | 7a | University logo | One source file, same resolution and size. **Pending**, Engr. Libay | Uses the official file only |
 | 7b | Application identity | Standardised application name, icon and description (examples: Procurement, Alumni Connect) | **[Open]** keep "EXTRACK" and the "Crossing" mark, or use an assigned name and icon |
 | 7c | Colours | Primary #330066, secondary #FFCC00, accent #FFFFFF, and a neutral palette | Design tokens use these. **[Open]** the neutral palette. #FFCC00 is too light for text on white, so it is used for fills and highlights, not text |
 | 7d–e | Typography and spacing | Left to the developers | One type scale and one spacing scale in the design tokens |
 | 7f | Layout | Left sidebar | Left sidebar navigation, as in the prototype |
-| 7g | Footer | Three columns: BISU logo (left), copyright and year (centre), social media and developers (right). Terms and Conditions link | As specified. **[Open]** the Terms and Conditions text and the social media links |
+| 7g | Footer | Three columns: BISU logo (left), copyright and year (centre), social media and developers (right). Terms and Conditions link | As specified. A draft of the Terms and Conditions is on the page and says it is waiting for approval. **[Open]** BISU's approval of that text, and the social media links |
 | 7h | Header | Two columns: app logo and name (left); user profile, settings and logout (right) | As specified |
 | 7i | Component library | **Pending**, Daryl Valdez | **[Open]** its technology and when it is available. This affects the choice of UI stack (section 11) |
 | 7j | UX and interaction | Loading states (developers; background motion graphics with the motion.dev library), notifications (developers), others (developers) | Loading states use motion.dev. Notifications appear in the notification center (7m) |
@@ -70,14 +70,16 @@ Source: *BISU Software and Integration Standardization*, version 1, September 25
 | Role | Scope | Adds and edits records | Views records | Manages the system |
 |---|---|---|---|---|
 | University President (**super admin**, the "university admin") | All campuses | No. Can delete a published record, with a reason | All campuses, every department | Yes: accounts, campuses, departments, categories, barangays, sectors, targets and settings |
-| Campus Uploader | Own campus | Yes, for their own campus | All campuses' published records; own campus's drafts | No |
+| Department Uploader (added 2026-12-14) | Own department of own campus | Yes, for their own department only | All campuses' published records; own department's drafts | No |
+| Extension Director (was Campus Uploader) | Own campus | Yes, for any department of their campus (seldom used) | All campuses' published records; own campus's drafts | No |
 | Campus Director | Own campus | No | All campuses' published records; own campus's tracking page (section 6.4) | No |
 
-- Who uploads at each campus is not decided yet, so the role is named **Campus Uploader** rather than after a position (decided 2026-11-18). Role names are kept in configuration and can be renamed without code changes.
+- Each department (college) has its own uploader: the **Department Uploader**, tied to one campus and one department, adds and edits only that department's records. A department can have more than one Department Uploader account (a co-worker, leave cover or a handover). The campus's **Extension Director** (the role first called Campus Uploader, 2026-11-18) can still add records for any department of the campus, but seldom does (decided 2026-12-14). Role names are kept in configuration and can be renamed without code changes.
 - The separate System Admin role is gone. The University President is the super admin.
+- There is exactly one University President (decided 2026-12-13). The Users page cannot invite, edit, deactivate or reactivate a President; handing the office to someone else is done by IT with a server command (`php artisan extrack:president`), which makes one account President and switches off the old one, and is written to the activity log.
 - **[Open]** Who is the "university admin" that sets targets and tracks campuses? It could be the University President, as above, or a university-level extension office (for example the Director for Extension). In that case it would get its own role with the same view and target rights.
 - **[Open]** Who does the day-to-day account work? If the President delegates it, a staff member (for example in the Extension Office) could get an "Admin" account with the same system rights but no reporting role.
-- **[Open]** Should a Campus Uploader be tied to one department, or upload for every department of the campus (section 3.4)?
+- Uploading is by department (decided 2026-12-14, replacing the 2026-12-12 rule that one uploader covered the whole campus).
 
 ### 2.1 Accounts
 
@@ -89,7 +91,7 @@ Source: *BISU Software and Integration Standardization*, version 1, September 25
 
 ### 2.2 Campus scoping
 
-- Campus-bound users can add and edit only their own campus's records. This is enforced in queries and policies, not only hidden in the UI.
+- Campus-bound users can add and edit only their own campus's records, and Department Uploaders only their own department's. This is enforced in queries and policies, not only hidden in the UI.
 - **[Open]** Can campus users read other campuses' records (the earlier design showed every campus's completed work on the map so directors could learn from each other), or only their own?
 
 ## 3. Service records
@@ -124,13 +126,13 @@ Draft ─publish─▶ Published ─(super admin)─▶ Deleted (soft, with a re
 
 | State | Meaning | Who can see it |
 |---|---|---|
-| Draft | Being encoded, can be incomplete | The campus's Campus Uploaders |
+| Draft | Being encoded, can be incomplete | The department's Department Uploaders and the campus's Extension Director |
 | Published | In the repository, counted in dashboards and reports | Everyone allowed to view the campus (section 2.2) |
-| Deleted | Hidden from the repository, kept in the database with who deleted it and why | Super admin |
+| Deleted | Hidden from the repository, kept in the database with who deleted it and why. The super admin reads it and its files under **Deleted records**; it cannot be edited, exported or restored there | Super admin |
 
-- Campus Uploaders publish their campus's records. **[Open]** whether someone else at the campus should publish instead, once it is decided who uploads.
+- Department Uploaders publish their department's records; the Extension Director can publish any of the campus's records.
 - **[Open]** Does a published record need the Campus Director's confirmation first? The panel removed approvals, so the current design says no.
-- Editing a published record is allowed for its campus's Campus Uploaders and is written to the activity log (section 9). **[Open]** whether records lock after a period, such as the end of the reporting year.
+- Editing a published record is allowed for its department's Department Uploaders and its campus's Extension Director, and is written to the activity log (section 9). **[Open]** whether records lock after a period, such as the end of the reporting year.
 
 ### 3.3 Past reports
 
@@ -143,9 +145,21 @@ Each campus has departments (colleges), for example CCIS (College of Computing a
 - **List:** the super admin keeps each campus's departments in Reference data, with a short code (CCIS) and the full name. A department can be hidden when it closes. Hidden departments stay on old records but no longer appear in the form.
 - **On the form:** the uploader picks the department from their own campus's list. The field is required before publishing.
 - **Viewing:** in the repository, on the map, in campus tracking (section 6.4) and in the analytics (section 6.5), the university admin picks a campus, then one of its departments, and sees that department's services.
-- **[Open]** the official list of departments for each campus, and whether every campus uses the same college names.
-- **[Open]** whether one service can be run by more than one department. The current design allows one department per service; more would need a list instead of a single field.
-- **[Open]** what happens to records published before departments existed, for example "Unassigned" until a Campus Uploader sets one.
+- **Who sees it:** everyone who can view published records can filter by department. The President picks a campus, then a department. Extension Directors, Department Uploaders and Campus Directors also see their own campus's breakdown by department on their dashboard (decided 2026-12-12).
+- **One department per service** (decided 2026-12-12). Allowing several would need a list instead of a single field.
+- **Records published before departments existed** show as "Unassigned". The next time the Extension Director edits one, the form asks for its department (decided 2026-12-12).
+- **Departments by campus** (given by the user, 2026-12-12):
+
+| Campus | Departments |
+|---|---|
+| Main | CEA College of Engineering and Architecture; CTE College of Teacher Education; CAS College of Arts and Sciences; CBM College of Business and Management; COT College of Technology |
+| Balilihan | CCIS College of Computing and Information Sciences; CTAS College of Technology and Allied Sciences; CCJ College of Criminal Justice |
+| Bilar | CAS College of Agricultural Sciences; CBM College of Business and Management; CTAS College of Technology and Allied Sciences |
+| Calape | CTE College of Teacher Education; CF College of Fisheries; CTAS College of Technology and Allied Sciences; CHAS College of Health and Allied Sciences |
+| Candijay | CFMS College of Fisheries and Marine Sciences; CTE College of Teacher Education; CTAS College of Technology and Allied Sciences |
+| Clarin | CSM College of Science and Management; CTE College of Teacher Education |
+
+- **[Open]** Calape's official names: the list given was "College of Fisheries / Fisheries & Aquatics", "College of Technology (CT) / College of Technology and Allied Sciences (CTAS)" and "Midwifery / Health and Allied Sciences". The system uses CF College of Fisheries, CTAS and CHAS College of Health and Allied Sciences until they are confirmed. The CF and CHAS codes are placeholders. The super admin can rename them in Reference data.
 
 ## 4. Document storage
 
@@ -171,8 +185,8 @@ The extension directors describe EXTRACK as "a repository for documents needed f
 
 - **List:** every published record the user can see, newest first.
 - **Search:** title, description, narrative, code, municipality, barangay and partners. **[Open]** searching the text inside uploaded PDFs.
-- **Filters:** campus, then department within that campus, year, category, municipality and barangay, sector.
-- **Sort:** newest, oldest, most people reached, title.
+- **Filters:** campus, then department within that campus, and year. Places are found through the search box.
+- **Sort:** newest first.
 - **Record page:** all fields, a photo gallery, the document list with view and download, who encoded and published it, and the edit history.
 - **Similar services (optional) [Open]:** the earlier overlap check could become a "similar past services in this barangay" panel on the record page, using the same keyword method, or AI text embeddings in production. It is advice only and never blocks anything.
 
@@ -189,10 +203,10 @@ The extension directors describe EXTRACK as "a repository for documents needed f
 
 7. **Added 2026-12-09:** the university target for the year and each campus's progress against its share (section 6.5), linking to each campus's tracking page (section 6.4)
 
-### 6.2 Campus Uploader
+### 6.2 Extension Director and Department Uploader
 
 1. "Add completed service" button
-2. Drafts not yet published
+2. Drafts not yet published (a Department Uploader sees only their department's)
 3. Campus totals for the year: services, people reached, barangays, amount spent
 4. Recently published records from the campus
 5. Campus coverage map
@@ -260,8 +274,8 @@ A map of Bohol with a pin for every barangay that has a published service. Pins 
 
 ## 9. Activity log and notifications
 
-- **Activity log:** every create, publish, edit, delete, file upload, file replacement and file download, with who, when and what changed. The super admin can view it.
-- **Notifications (in-app):** a record is published (to the President, and to the campus's Campus Director); an account is created (invite email to the new user). **[Open]** whether email is sent for anything besides the invite.
+- **Activity log:** every create, publish, edit, delete, file upload, file replacement and file download, with who, when and what changed. The super admin can view it. Opening the same file again within 30 minutes is not logged twice.
+- **Notifications (in-app):** a record is published (to the President, the campus's Campus Director and the campus's Extension Director; added 2026-12-14). No notification is sent for account changes: the only person who could receive it is the one President (decided 2026-12-13). A new account gets its invite link from the Users page. **[Open]** whether email is sent for anything besides the invite.
 
 ## 10. Data model (v2)
 
@@ -272,8 +286,9 @@ municipalities      id, name
 barangays           id, municipality_id, name, latitude, longitude
 categories          id, name
 sectors             id, name
-users               id, name, email, password, role (president | campus_uploader | campus_director),
-                    campus_id (null for the President), is_active, last_login_at
+users               id, name, email, password, role (president | extension_director | department_uploader | campus_director),
+                    campus_id (null for the President), department_id (Department Uploaders only;
+                    added 2026-12-14), is_active, last_login_at
 targets             id, year, campus_id (null = the university target), services_target,
                     set_by, timestamps                                       (added 2026-12-09)
 services            id, code, campus_id, department_id, title, description, category_id,
@@ -295,7 +310,7 @@ Removed from v1: `extension_requests` (replaced by `services`), `request_events`
 
 - Laravel 13 (MVC, as the BISU standard requires). **[Open]** the UI stack, to be settled in architecture planning. It has to fit the university header, footer, left sidebar, application shell and component library (section 1.4), so the prototype's Filament panel may not carry over.
 - REST API under `/api/v1`, following the BISU naming rules, with responses formatted in one place (section 1.4, items 2, 5 and 6), and a Postman collection in the BISU project.
-- Roles: a PHP enum `App\Enums\Role` (`President`, `CampusUploader`, `CampusDirector`) and policies, with labels and permissions in `config/extrack.php`. The President's super admin rights come from the role, not a separate flag. **[Open]** add `Admin` if the President delegates account work, or a university-level extension role if someone other than the President sets targets.
+- Roles: a PHP enum `App\Enums\Role` (`President`, `ExtensionDirector`, `DepartmentUploader`, `CampusDirector`) and policies, with labels and permissions in `config/extrack.php`. The President's super admin rights come from the role, not a separate flag. **[Open]** add `Admin` if the President delegates account work, or a university-level extension role if someone other than the President sets targets.
 - Campus scoping: a global scope on `Service` when the user is campus-bound, plus policy checks on every action.
 - Business logic in Actions (`app/Actions`): `CreateService`, `UpdateService`, `PublishService`, `DeleteService`, `AttachDocument`, `ReplaceDocument`, `CreateUser`, `DeactivateUser`. Each writes the activity log.
 - Files: a controller streams documents from the private disk after a policy check and logs the download.
@@ -334,15 +349,20 @@ The deadline is the end of January 2027 (section 1.3). That leaves about 11 work
 
 ### 11.3 Planned features
 
-These features are agreed in principle but are not yet in the build plan. Each one needs the answers listed with it.
+The first feature below is built. The others are agreed in principle but are not yet in the build plan, and each needs the answers listed with it.
 
-**Scan with a phone (QR code).** When the uploader marks the report as a scanned copy, EXTRACK shows a QR code on the computer screen. The uploader scans it with their phone, photographs the paper report page by page, and the pages go to that record.
+**Scan with a phone (QR code). Built 2026-12-14 for the report, and 2026-12-19 for the other documents.** When the uploader marks the report, or a file under Other documents, as a scanned copy, EXTRACK shows a "Scan with my phone" button on the record form. It shows a QR code on the computer screen. The uploader scans it with their phone, photographs the paper page by page, and the pages go to that record.
 
-- The phone is not signed in, so the QR code holds a short-lived, single-use link tied to that uploader and that record, like the invite links.
-- The photographed pages are joined into one PDF, so the record still has a single report file.
-- A draft cannot be saved without a report file today, so the QR code has to work before the record exists, through a temporary scanning session.
-- The phone has to reach the server. This works on the BISU server. In a local demo, the phone and the laptop must be on the same Wi-Fi.
-- **[Open]** why the campuses need it (for example, no scanner on hand); whether it covers only the report or also attendance sheets and photos; and whether the browser should clean up the photos (crop, straighten, black and white). To be asked on 2026-12-03.
+- The phone is not signed in, so the QR code holds a short-lived link that opens on one phone only and is tied to that uploader. Its token is stored only as a hash.
+- The photographed pages are joined into one PDF when the record is saved, so the record still has a single report file. It is saved as a scanned copy and named "<title> – scanned report.pdf". The PDF may not be larger than the file limit; if it is, the save fails and the pages are kept.
+- A draft cannot be saved without a report file, so the QR code works before the record exists, through a temporary scanning session. The pages are kept for 24 hours and deleted once the record is saved, or when the uploader cancels.
+- If the uploader also chooses a file, the chosen file is used and the scanned pages are not.
+- Each file under Other documents (attendance sheet, letter, proposal, MOA, other) has its own QR code, and the phone shows which one it is scanning. Its PDF is named after its kind, such as "<title> – scanned attendance sheet.pdf", with a number when the record already has one. Either the whole save succeeds or every scan is kept.
+- The phone has to reach the server. This works on the BISU server. In a local demo, the phone and the laptop must be on the same Wi-Fi (see the README).
+- **The phone works as a scanner (added 2026-12-19).** After each photo it finds the page, straightens it, evens out shadows, whitens the paper and sharpens the text. The uploader sees the result before keeping it, and can fix the corners, turn the page, turn the clean-up off or retake the photo. The phone warns when a page looks blurry, is too small in the photo, or may be cut off; the warning never stops the uploader. All of this happens on the phone, with no outside service. A page is kept at up to 2400 pixels on its long edge, about 200 dots per inch on A4.
+- The phone's own camera app takes the picture. A live scanner view inside the page needs an https address, which the local demo does not have.
+- A page that is bent or folded is straightened only by its four corners, so it should lie flat.
+- Not built: activity photos still use the normal upload. **[Open]** whether the campuses want to send those from the phone as well.
 
 **Fill in the form from the accomplishment report (added 2026-12-09).** When the uploader attaches the accomplishment report, EXTRACK reads it and fills in the fields that are already written there: the dates, people reached, sectors, amount spent and a first draft of the narrative. Filled fields are highlighted, and the uploader checks and corrects each one before saving. EXTRACK never saves a value from the report that no one has checked.
 
@@ -355,7 +375,7 @@ These features are agreed in principle but are not yet in the build plan. Each o
 
 ## 12. Open questions
 
-1. Roles: who uploads at each campus (the Campus Uploader), and who publishes a record? Does the President do account work personally or delegate it? (The Extension Director's Assistant was removed on 2026-11-18.)
+1. Roles: ~~who uploads at each campus~~ **answered 2026-12-14:** each department's Department Uploader, with the Extension Director as a campus-wide fallback. Still open: Does the President do account work personally or delegate it? (The Extension Director's Assistant was removed on 2026-11-18.)
 2. Visibility: can campuses see each other's records, or only their own?
 3. Records: are approvals truly gone, or does the Campus Director still confirm a report? Do records lock after a period?
 4. Fields: the official category list and reference code format.
@@ -371,14 +391,14 @@ These features are agreed in principle but are not yet in the build plan. Each o
 14. Component library (Daryl Valdez): its technology and when it is available.
 15. The standard JSON shapes, pagination parameters and rate limits: when they are published.
 16. Application identity: EXTRACK's official name, icon and description, and the university logo file (Engr. Libay).
-17. The neutral palette, the Terms and Conditions text and the footer's social media links.
+17. The neutral palette, BISU's approval of the draft Terms and Conditions, and the footer's social media links.
 18. Whether BISU provides the application shell (header, application switcher, notification center) as shared components.
 19. The official repository for the code, and access to the BISU Postman project.
 20. University admin: is it the University President, or a university-level extension office with its own role (section 2)?
 21. ~~Status and happenings~~ **Answered 2026-12-09:** EXTRACK keeps completed services only. A campus's happenings are its recently completed services, and its status is its progress against its target (section 6.4).
 22. Targets: does a target count services, people reached, or both? Is the period a calendar year, a school year or a semester? Do campuses divide their share among departments? Are there targets per category (section 6.5)?
-23. Departments: the official list for each campus; can one service belong to more than one department; what happens to records published before departments existed (section 3.4)?
-24. Campus Uploader: tied to one department, or uploads for the whole campus (section 2)?
+23. ~~Departments~~ **Answered 2026-12-12:** the list for each campus is in section 3.4; one department per service; older records show "Unassigned" until edited. Still open: Calape's official department names and codes.
+24. ~~Campus Uploader and departments~~ **Answered 2026-12-12, changed 2026-12-14:** each department has its own uploader; the Extension Director covers the whole campus (section 2).
 25. Document repository: should EXTRACK also keep documents not tied to one service, such as templates, forms, policies and standing MOAs? Who uploads and who sees them (section 4.1)?
 26. Analytics: which figures the extension directors need most, and any required format (section 6.5).
 27. Campus Directors: can they see other campuses' tracking pages (section 6.4)?
@@ -405,3 +425,13 @@ These features are agreed in principle but are not yet in the build plan. Each o
 | 2026-12-02 | Added section 11.3, Planned features, with scanning the report by phone through a QR code. It is not in the build plan yet | Requested by the user |
 | 2026-12-09 | Added four modules. (1) EXTRACK is the repository of documents needed for extension; a library for documents not tied to one service is an open question (section 4.1). (2) Campus tracking: the university admin sees each campus's activity and progress (section 6.4). (3) Departments within each campus, with every record tied to one; the admin can pick a campus, then a department such as CCIS, and see its services (section 3.4). (4) The university admin sets a university target for extension services and divides it among campuses, with analytics (section 6.5). Added `departments` and `targets` to the data model and questions 20 to 27. Also updated section 2 to the roles in use since 2026-11-18 (University President, Campus Uploader, Campus Director) | Extension directors, after the mentor meeting |
 | 2026-12-09 | Campus tracking: EXTRACK keeps completed services only. A campus's "happenings" are its recently completed services, and its "status" is its progress against its target (section 6.4, question 21). Records keep all their fields, including people reached, sectors, amount spent and the narrative. Added a planned feature that fills these in from the accomplishment report for the uploader to check (section 11.3, question 28) | Clarified by the user |
+| 2026-12-13 | One University President, enforced. The Users page never offers or accepts the President role and cannot change the President's account; IT hands the office over with the `extrack:president` command (promotes or invites the new President, switches off the old one, logs `president_changed`). Removed the account-change notification, since it only went to other Presidents | Decided by the user |
+| 2026-12-12 | Departments: added each campus's list (section 3.4). One department per service; older records show "Unassigned"; uploaders cover the whole campus; campus users see their own campus's breakdown by department. Questions 23 and 24 answered; Calape's names still to confirm | Given by the user |
+| 2026-12-14 | Uploading is by department. New role Department Uploader (one campus and one department; adds, edits and publishes only that department's records and sees only its drafts; any number per department). The Campus Uploader is renamed Extension Director and can still upload for any department of the campus, seldom used. Publish notifications also go to the campus's Extension Director. Added `users.department_id`. Question 24 changed, question 1 partly answered | Decided by the user |
+| 2026-12-17 | Interface animations with the motion.dev library (standard 7j): dashboard charts and totals, filtered lists, photo viewer, dialogs, menus, notifications, toasts and the record form. None of them play for people who turn on "reduce motion". The landing page is unchanged | Requested by the user |
+| 2026-12-17 | Repository filters cut to search, campus, department and year. The category, municipality, sector and sort controls are removed from the page; links that already carry them still work | Decided by the user |
+| 2026-12-14 | Scan with a phone is built for the accomplishment report (section 11.3): QR code on the record form, photos joined into one PDF when the record is saved. Attendance sheets and photos keep the normal upload | Decided by the user |
+| 2026-12-19 | Fixes from the final review of the whole project. A lost or expired invite, or a forgotten password, gets a new one-time link from the Users page (the President's comes from `extrack:president <email> --new-link`). A record's dates must be past and from 1980 on. A save is refused when someone else changed the record after the form was opened. A phone scan is saved exactly as the phone shows it. One-click demo sign-in never works in production | Found in review |
+| 2026-12-19 | Scan with a phone also works for the files under Other documents, one QR code per file (section 11.3). Activity photos keep the normal upload | Requested by the user |
+| 2026-12-19 | The phone page is now a scanner: it finds and straightens each page, removes shadows, sharpens the text and warns about blurry photos (section 11.3). Pages are kept at up to 2400 pixels instead of 2000, in files of about the same size | Requested by the user |
+| 2026-12-19 | Gaps found when the project was checked against this spec: sign-in waits after repeated wrong passwords (section 1.4, 5g); a draft Terms and Conditions page; the President's dashboard has the campus table, and its totals and categories open the records behind them (section 6.1); the President can read deleted records (section 3.2); Laravel and its packages updated for security fixes. Still missing from section 6: a map on the dashboards | Approved by the user |

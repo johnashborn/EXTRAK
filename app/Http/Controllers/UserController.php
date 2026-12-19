@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Users\InviteUser;
+use App\Actions\Users\MakeSignInLink;
 use App\Actions\Users\SetUserActive;
 use App\Actions\Users\UpdateUser;
 use App\Http\Requests\InviteUserRequest;
 use App\Http\Requests\UpdateUserRequest;
 use App\Models\Campus;
+use App\Models\Department;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -21,7 +23,7 @@ class UserController extends Controller
         Gate::authorize('viewAny', User::class);
 
         return view('users.index', [
-            'users' => User::with('campus')->orderBy('name')->get(),
+            'users' => User::with(['campus', 'department'])->orderBy('name')->get(),
         ]);
     }
 
@@ -29,7 +31,7 @@ class UserController extends Controller
     {
         Gate::authorize('create', User::class);
 
-        return view('users.form', ['user' => new User, 'campuses' => Campus::orderBy('name')->get()]);
+        return view('users.form', ['user' => new User, 'campuses' => Campus::orderBy('name')->get(), 'departments' => Department::forFilter()]);
     }
 
     public function store(InviteUserRequest $request, InviteUser $invite): RedirectResponse
@@ -47,16 +49,32 @@ class UserController extends Controller
     {
         Gate::authorize('update', $user);
 
-        return view('users.form', ['user' => $user, 'campuses' => Campus::orderBy('name')->get()]);
+        return view('users.form', ['user' => $user, 'campuses' => Campus::orderBy('name')->get(), 'departments' => Department::forFilter($user->department_id)]);
     }
 
-    public function update(UpdateUserRequest $request, User $user, UpdateUser $update): RedirectResponse
+    public function update(UpdateUserRequest $request, User $user, UpdateUser $update, MakeSignInLink $link): RedirectResponse
     {
         Gate::authorize('update', $user);
 
         $update->handle($request->user(), $user, $request->validated());
 
+        // The first link may have gone to the wrong address, so a corrected email gets a new one and the old one stops.
+        if ($user->wasChanged('email')) {
+            return redirect()->route('users.index')
+                ->with('status', 'Email corrected. Send the new link.')
+                ->with('invite_url', $link->handle($request->user(), $user));
+        }
+
         return redirect()->route('users.index')->with('status', 'User updated.');
+    }
+
+    public function makeLink(Request $request, User $user, MakeSignInLink $link): RedirectResponse
+    {
+        Gate::authorize('makeLink', $user);
+
+        return redirect()->route('users.index')
+            ->with('status', "New link made for {$user->name}.")
+            ->with('invite_url', $link->handle($request->user(), $user));
     }
 
     public function setActive(Request $request, User $user, SetUserActive $setActive): RedirectResponse

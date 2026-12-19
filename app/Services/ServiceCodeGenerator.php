@@ -17,7 +17,7 @@ class ServiceCodeGenerator
             // Serialise concurrent callers for this campus.
             Campus::whereKey($campus->id)->lockForUpdate()->first();
 
-            $prefix = config('extrack.campus_prefixes')[$campus->name] ?? strtoupper(substr($campus->name, 0, 3));
+            $prefix = $campus->code ?? strtoupper(substr($campus->name, 0, 3));
             $digits = (int) config('extrack.code.seq_digits');
             $fixed = strtr(config('extrack.code.format'), ['{PREFIX}' => $prefix, '{YEAR}' => $year]);
 

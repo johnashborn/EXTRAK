@@ -1,5 +1,4 @@
 @php($editing = $user->exists)
-@php($self = $editing && $user->is(auth()->user()))
 @php($title = $editing ? 'Edit user' : 'Invite a user')
 
 <x-layouts.app :title="$title" :breadcrumbs="[
@@ -7,7 +6,7 @@
     ['label' => $editing ? $user->name : 'Invite', 'url' => null],
 ]">
     <x-slot:lead>
-        {{ $editing ? 'Change the name, role or campus of this account.' : 'EXTRACK makes a one-time invite link for you to send. The account starts when the invitee sets a password.' }}
+        {{ $editing ? 'Change the name, role, campus or department of this account.' : 'EXTRACK makes a one-time invite link for you to send. The account starts when the invitee sets a password.' }}
     </x-slot:lead>
 
     @if ($errors->any())
@@ -21,7 +20,8 @@
         </div>
     @endif
 
-    <form method="POST" action="{{ $editing ? route('users.update', $user) : route('users.store') }}" class="panel form-narrow stack" data-loading-form>
+    <form method="POST" action="{{ $editing ? route('users.update', $user) : route('users.store') }}" class="panel form-narrow stack" data-loading-form
+          x-data="userForm(@js((string) old('campus_id', $user->campus_id)), @js((string) old('role', $user->role?->value ?? \App\Enums\Role::DepartmentUploader->value)))">
         @csrf
         @if ($editing)
             @method('PUT')
@@ -32,37 +32,34 @@
         </div>
         <div class="field">
             <label for="email">Email</label>
-            @if ($editing)
+            @if ($editing && ! $user->isNewInvite())
                 <input id="email" type="email" value="{{ $user->email }}" disabled>
             @else
-                <input id="email" name="email" type="email" value="{{ old('email') }}" required autocomplete="off">
+                <input id="email" name="email" type="email" value="{{ old('email', $user->email) }}" required autocomplete="off">
             @endif
         </div>
         <div class="field-row">
             <div class="field">
                 <label for="role">Role</label>
-                <select id="role" @unless($self) name="role" @endunless required @disabled($self)>
-                    @foreach (\App\Enums\Role::cases() as $role)
+                <select id="role" name="role" required x-model="role">
+                    @foreach ([\App\Enums\Role::DepartmentUploader, \App\Enums\Role::ExtensionDirector, \App\Enums\Role::CampusDirector] as $role)
                         <option value="{{ $role->value }}" @selected(old('role', $user->role?->value) === $role->value)>{{ $role->label() }}</option>
                     @endforeach
                 </select>
             </div>
             <div class="field">
                 <label for="campus_id">Campus</label>
-                <select id="campus_id" @unless($self) name="campus_id" @endunless @disabled($self) aria-describedby="campus-hint">
-                    <option value="">None</option>
+                <select id="campus_id" name="campus_id" required x-model="campus">
+                    <option value="">Choose a campus</option>
                     @foreach ($campuses as $campus)
                         <option value="{{ $campus->id }}" @selected((string) old('campus_id', $user->campus_id) === (string) $campus->id)>{{ $campus->name }}</option>
                     @endforeach
                 </select>
-                <p class="hint" id="campus-hint">Not used for the University President.</p>
             </div>
         </div>
-        @if ($self)
-            <input type="hidden" name="role" value="{{ $user->role->value }}">
-            <input type="hidden" name="campus_id" value="{{ $user->campus_id }}">
-            <p class="hint">You can't change your own role or campus.</p>
-        @endif
+        <div x-show="role === 'department_uploader'">
+            <x-department-select :departments="$departments" :selected="old('department_id', $user->department_id)" all="Choose a department" />
+        </div>
         <div class="form-actions">
             <a class="btn btn-ghost" href="{{ route('users.index') }}">Cancel</a>
             <button type="submit" class="btn btn-primary">{{ $editing ? 'Save' : 'Create invite' }}</button>

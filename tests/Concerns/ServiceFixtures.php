@@ -9,6 +9,7 @@ use App\Models\Barangay;
 use App\Models\BeneficiarySector;
 use App\Models\Campus;
 use App\Models\Category;
+use App\Models\Department;
 use App\Models\Document;
 use App\Models\Municipality;
 use App\Models\Service;
@@ -38,8 +39,8 @@ trait ServiceFixtures
 
     protected function setUpReferenceData(): void
     {
-        $this->balilihan = Campus::create(['name' => 'Balilihan', 'municipality' => 'Balilihan']);
-        $this->calape = Campus::create(['name' => 'Calape', 'municipality' => 'Calape']);
+        $this->balilihan = Campus::create(['name' => 'Balilihan', 'municipality' => 'Balilihan', 'code' => 'BAL']);
+        $this->calape = Campus::create(['name' => 'Calape', 'municipality' => 'Calape', 'code' => 'CAL']);
         $this->category = Category::create(['name' => 'Livelihood']);
         $this->sector = BeneficiarySector::create(['name' => 'Farmers']);
 
@@ -55,6 +56,15 @@ trait ServiceFixtures
         $this->otherBarangay = Barangay::create([
             'psgc_code' => '0701210001', 'municipality_id' => $this->otherMunicipality->id, 'name' => 'Desamparados',
         ]);
+    }
+
+    /** A department of the Balilihan campus (made the first time it is asked for), the one fullPayload() sends. */
+    protected function baseDepartment(): Department
+    {
+        return Department::firstOrCreate(
+            ['campus_id' => $this->balilihan->id, 'code' => 'BASE'],
+            ['name' => 'College of Base Studies'],
+        );
     }
 
     /** A small file whose bytes really are a PDF. */
@@ -78,6 +88,7 @@ trait ServiceFixtures
             'title' => 'Mushroom growing for farmers',
             'description' => 'Hands-on training on oyster mushrooms.',
             'category_id' => $this->category->id,
+            'department_id' => $this->baseDepartment()->id,
             'municipality_id' => $this->municipality->id,
             'barangay_ids' => [$this->barangay->id],
             'start_date' => '2026-03-02',
@@ -113,7 +124,7 @@ trait ServiceFixtures
     /** A record with every field filled and a report document, in the given state. */
     protected function completeService(Campus $campus, ServiceState $state = ServiceState::Draft, array $overrides = []): Service
     {
-        $encoder = User::factory()->campusUploader($campus)->create();
+        $encoder = User::factory()->extensionDirector($campus)->create();
 
         $service = Service::factory()->for($campus)->create(array_merge([
             'title' => 'Mushroom growing for farmers',

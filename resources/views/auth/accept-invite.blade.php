@@ -3,7 +3,7 @@
         <div class="auth-head">
             <x-brand-mark class="brand-mark auth-mark" />
             <h1 id="invite-heading">Welcome, {{ $invitee->name }}</h1>
-            <p>Choose a password to activate your EXTRACK account.</p>
+            <p>Choose a password for your EXTRACK account.</p>
             <span class="chip chip-primary">{{ $invitee->role->label() }}{{ $invitee->campus ? ' · '.$invitee->campus->name.' Campus' : '' }}</span>
         </div>
 

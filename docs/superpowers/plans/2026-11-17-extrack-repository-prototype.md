@@ -54,7 +54,7 @@ app/Actions/Users/{InviteUser,UpdateUser,SetUserActive}.php
 app/Auth/{Authenticator,LocalAuthenticator,FindUserForSignIn}.php
 app/Services/{ActivityLogger,ServiceCodeGenerator,RepositoryQuery,DashboardStats,ReportExport,ApiResponse}.php
 app/Services/ReportReading/{ReportReader,NullReportReader,ReportFields}.php
-app/Notifications/{RecordPublished,UserAccessChanged}.php
+app/Notifications/RecordPublished.php
 app/Http/Controllers/{Auth/*,DashboardController,ServiceController,DocumentController,MapController,
            ExportController,UserController,ReferenceDataController,ActivityController,NotificationController}.php
 app/Http/Requests/{SaveServiceRequest,DeleteServiceRequest,InviteUserRequest,UpdateUserRequest,AcceptInviteRequest}.php
@@ -436,23 +436,72 @@ return [
 
 ---
 
+### Task 11b: Departments (colleges) within each campus
+
+Added 2026-12-12 at the user's request (docs/spec.md v0.11, §3.4). People can pick a campus, then one of its departments, and see that department's extension services. EXTRACK still stores completed services only.
+
+**Files:**
+- Create: `database/migrations/2026_12_12_000001_create_departments.php` (a new migration; the earlier ones are not edited, so `php artisan migrate` upgrades the dev database), `app/Models/Department.php`, `database/factories/DepartmentFactory.php`, `resources/views/components/department-select.blade.php` (the filter dropdown shared by the repository and the map), `resources/views/dashboard/_departments.blade.php`
+- Modify: `app/Models/{Campus,Service}.php`, `database/seeders/ReferenceSeeder.php`, `config/extrack.php` (`department_id` joins `publish.required`), `app/Actions/Services/ServiceFields.php`, `app/Http/Requests/{SaveServiceRequest,RepositoryFiltersRequest,MapFiltersRequest}.php`, `app/Services/{RepositoryQuery,MapPins,ReportExport,DashboardStats}.php`, `app/Http/Controllers/{ServiceController,MapController,DashboardController}.php`, views `services/{_step-details,show,index,_row}.blade.php`, `map/index.blade.php`, `exports/{consolidated,service}.blade.php`, `dashboard/{campus,president}.blade.php`, `database/factories/ServiceFactory.php`, `resources/css/app.css`
+- Test: `tests/Feature/DepartmentTest.php`, plus updates to existing tests that publish through the form
+
+**Interfaces:**
+- **Schema:** `departments` (`id`, `campus_id` FK, `code` string(20), `name`, `is_hidden` boolean default false, timestamps, unique `campus_id + code`). `services.department_id`: nullable FK to `departments`, indexed. It stays nullable because records published before departments existed have none.
+- **Models:** `Campus::departments()` (hasMany, ordered by code), `Department::campus()`, `Department::services()`, the `Department::visible()` scope (not hidden), and `Service::department()` (belongsTo). A department is shown as `"{code} · {name}"`, or as its code where space is short. A record with no department is shown as **"Unassigned"**.
+- **Seeded list** (`ReferenceSeeder::DEPARTMENTS`, keyed by campus name, `code => name`; `firstOrCreate` on `campus_id + code`, so running it again is safe):
+  - Main: CEA College of Engineering and Architecture; CTE College of Teacher Education; CAS College of Arts and Sciences; CBM College of Business and Management; COT College of Technology
+  - Balilihan: CCIS College of Computing and Information Sciences; CTAS College of Technology and Allied Sciences; CCJ College of Criminal Justice
+  - Bilar: CAS College of Agricultural Sciences; CBM College of Business and Management; CTAS College of Technology and Allied Sciences
+  - Calape: CTE College of Teacher Education; CF College of Fisheries; CTAS College of Technology and Allied Sciences; CHAS College of Health and Allied Sciences
+  - Candijay: CFMS College of Fisheries and Marine Sciences; CTE College of Teacher Education; CTAS College of Technology and Allied Sciences
+  - Clarin: CSM College of Science and Management; CTE College of Teacher Education
+  - Calape's CF and CHAS codes and its CTAS name are provisional (spec §3.4 [Open]). The list is reference data that Task 12 will make editable; nothing hard-codes a code or a name outside the seeder.
+- **Record form** (Step 2 "The details", next to Category): a "Department" select listing the **visible** departments of the record's campus (`$service->campus_id` when editing, the uploader's campus when adding). A record that already has a hidden department keeps it as an option, labelled "(hidden)". Validation: `department_id` must exist **and belong to the record's campus** (a tampered id from another campus is rejected with "Choose a department of this campus."), and must not be hidden unless it is the record's current department. It is required when publishing (because it is in `config('extrack.publish.required')`), so editing an old published record asks for one. `department_id` joins `ServiceFields::COLUMNS`, and the activity log's change list labels it "Department".
+- **Record page:** a "Department" row in Details (`CCIS · College of Computing and Information Sciences`, or "Unassigned").
+- **Repository:** a new `department_id` filter (validated as an integer that exists in `departments`) applied by `RepositoryQuery`. `<x-department-select>` renders one `<option>` per department inside an `<optgroup>` per campus ("Balilihan Campus"), so it works without JavaScript. A small Alpine enhancement hides the other campuses' groups once a campus is chosen and clears a department that no longer matches. A department from another campus than the chosen one simply returns no records. The results row shows the department code under the campus name. The active-filter summary and "Clear filters" include the department.
+- **Map:** the same `department_id` filter on `/map` and `/map/data` (`MapFiltersRequest`, `MapPins::forFilters`), with the same select on the page. Each service in a pin's list carries `department` (its code or null), shown in the panel and the places list as "Balilihan Campus · CCIS · BAL-2026-001".
+- **Exports:** the consolidated report and CSV respect `department_id` (through `RepositoryQuery`). The meta block adds "Department: CCIS · College of …" when filtered. Each services-completed row shows the department code in its meta line. When the report is filtered to one campus it adds a **"Summary by department"** table (services, people reached, amount spent, plus an "Unassigned" row when any record has none). The per-service report and its CSV gain a "Department" line.
+- **Dashboards:** `DashboardStats::byDepartment(int $year, Campus $campus): list<array{id:?int, code:string, name:string, services:int, reached:int}>` lists every visible department of the campus (zero rows included), plus any hidden department that has records that year, plus "Unassigned" (id null) when any record has no department. It is ordered by services (most first), then code.
+  - **Campus dashboard** (Campus Uploader and Campus Director): a "By department" panel for their own campus and the chosen year.
+  - **President dashboard:** the same panel with a small GET form to pick the campus (`?dept_campus=`; it keeps `year`), defaulting to the first campus by name.
+  - Each department row links to the repository filtered by `campus_id`, `department_id` and `year`. The "Unassigned" row links with the campus and year only.
+- **Not in this task:** the campus tracking page and a single-department page (§6.4), targets (§6.5), editing or hiding departments (Task 12), and tying an uploader to one department (spec decision: an uploader covers every department of their campus).
+
+- [ ] **Step 1: Write failing tests** in `tests/Feature/DepartmentTest.php`:
+  - `test_seeder_creates_each_campus_departments_and_is_safe_to_rerun` (counts per campus from `ReferenceSeeder::DEPARTMENTS`; running it twice adds nothing).
+  - `test_publishing_requires_a_department` (reads `config('extrack.publish.required')`).
+  - `test_department_from_another_campus_is_rejected`.
+  - `test_hidden_department_is_not_offered_but_stays_on_its_record`.
+  - `test_old_record_without_department_shows_unassigned`.
+  - `test_repository_and_map_filter_by_department`.
+  - `test_consolidated_export_filters_by_department_and_summarises_departments_for_one_campus`.
+  - `test_dashboard_breakdown_counts_published_records_of_the_year_per_department` (drafts, deleted records and other years are excluded; zero rows and Unassigned are included).
+  - `test_president_dashboard_picks_campus_for_the_breakdown`.
+- [ ] **Step 2: Run** `php artisan test --filter=DepartmentTest` → FAIL.
+- [ ] **Step 3: Implement.** Update existing tests and the `ServiceFactory` (`published()` gives the record a department of its campus) so that tests which publish through the form send a valid `department_id`.
+- [ ] **Step 4: Run** `php artisan test` → all pass; `npm run build` → OK.
+- [ ] **Step 5: Commit** `feat: departments within each campus`.
+
+---
+
 ### Task 12: Notifications, reference data and the activity log page
 
 **Files:**
-- Create: `database/migrations/2026_11_17_000006_add_is_hidden_to_reference_tables.php`, `app/Notifications/{RecordPublished,UserAccessChanged}.php` (database channel), `app/Http/Controllers/{ReferenceDataController,ActivityController}.php`, views `settings/{index,list}.blade.php`, `activity/index.blade.php`, `resources/views/terms.blade.php`
-- Modify: `PublishService` (notify), `InviteUser` and `SetUserActive` (notify), `routes/web.php`
+- Create: `database/migrations/2026_11_17_000006_add_is_hidden_to_reference_tables.php`, `app/Notifications/RecordPublished.php` (database channel), `app/Actions/Users/HandOverPresidency.php` and `app/Console/Commands/HandOverPresidencyCommand.php`, `app/Http/Controllers/{ReferenceDataController,ActivityController}.php`, views `settings/{index,list}.blade.php`, `activity/index.blade.php`, `resources/views/terms.blade.php`
+- Modify: `PublishService` (notify), `UserPolicy` and the invite/update requests (one President), `routes/web.php`
 - Test: `tests/Feature/NotificationsTest.php`, `tests/Feature/ReferenceDataTest.php`, `tests/Feature/ActivityPageTest.php`
 
 **Interfaces:**
 - Produces:
   - `RecordPublished(Service $s)` goes to every active President and that campus's active Campus Director. Its text is "{campus} Campus published {title} ({code})." and it links to the record page.
-  - `UserAccessChanged(User $target, string $change)` goes to every active President except the actor. `$change` is `invited`, `deactivated` or `reactivated`.
-  - `/settings/{type}` where `type` ∈ `campuses|categories|sectors|barangays`: list, add and rename. Hiding uses a new `is_hidden` boolean column on `categories`, `beneficiary_sectors` and `barangays`. Hidden items stay on old records but are left out of form choices. Campuses can only be renamed. Barangays are filtered by municipality. All of it needs `manage_reference`.
+  - There is no account-change notification: the University President is the only one, so nobody would receive it (decided 2026-12-13).
+  - One President: the Users page never offers or accepts the President role, and `UserPolicy` forbids updating, deactivating or reactivating a President. `php artisan extrack:president {email} {--name=} {--force}` (action `HandOverPresidency`) promotes an existing account, or creates and invites a new one when `--name` is given, switches off every other President account, runs in one transaction and logs `president_changed` with no user.
+  - `/settings/{type}` where `type` ∈ `campuses|categories|sectors|barangays|departments`: list, add and rename. Departments are listed per campus (code and name) and can be hidden with their existing `is_hidden` column (Task 11b). Hiding uses a new `is_hidden` boolean column on `categories`, `beneficiary_sectors` and `barangays`. Hidden items stay on old records but are left out of form choices. Campuses can only be renamed. Barangays are filtered by municipality. All of it needs `manage_reference`.
   - `/activity`: paginated, filterable by user, action and date range. Needs `view_activity`.
 
 - [ ] **Step 1: Write failing tests:**
   - `NotificationsTest::test_publish_notifies_president_and_campus_director_only`.
-  - `test_deactivation_notifies_other_presidents`.
+  - `PresidentTest`: role=president rejected on invite and edit; the President row is 403 for edit and toggle; the command promotes, invites, refuses an unknown email without `--name`, and logs.
   - `ReferenceDataTest::test_hidden_category_not_offered_but_kept_on_records`.
   - `test_only_president_manages_reference_data`.
   - `ActivityPageTest::test_president_filters_log_by_action`.
@@ -503,3 +552,277 @@ return [
 
   Note anything broken and fix it before calling the task done.
 - [ ] **Step 6: Commit** `feat: demo data and run instructions`.
+
+---
+
+### Task 14: Uploading by department (Department Uploaders)
+
+Added 2026-12-14 at the user's request (docs/spec.md v0.13, §2, §3.2, §6.2, §9). Each department (college) has its own uploader account and can upload only to its own department. The campus-wide uploader is renamed Extension Director; it can still upload for any department of its campus, but seldom does.
+
+**Files:**
+- Create: `database/migrations/2026_12_14_000001_add_department_uploaders.php` (new migration; earlier ones are not edited), `tests/Feature/DepartmentUploaderTest.php`
+- Modify:
+  - `app/Enums/Role.php`, `config/extrack.php` (role labels and permissions)
+  - `app/Models/User.php`, `database/factories/UserFactory.php`
+  - `app/Policies/ServicePolicy.php`, `app/Models/Scopes/HideOtherCampusDrafts.php`
+  - `app/Actions/Services/{CreateService,ServiceFields}.php`, `app/Http/Requests/SaveServiceRequest.php`, `services/_step-details.blade.php`
+  - `app/Notifications/RecordPublished.php`
+  - the Users page: `InviteUserRequest`, `UpdateUserRequest`, `InviteUser`, `UpdateUser`, `users/{form,index}.blade.php`
+  - the sidebar's "Viewing" box, `DashboardStats` / the campus dashboard (drafts list)
+  - `DemoSeeder` plus its data, `README.md` (demo accounts)
+  - every test that uses the old `campusUploader` factory state
+
+**Interfaces:**
+- **Roles:**
+  - `Role::ExtensionDirector = 'extension_director'`, label "Extension Director".
+  - `Role::DepartmentUploader = 'department_uploader'`, label "Department Uploader".
+  - `Role::CampusUploader` is removed.
+  - In `config('extrack.permissions')`, every ability that listed `campus_uploader` now lists both `extension_director` and `department_uploader`. The department limit is applied by policies and scopes, not by the permission list.
+- **Schema:**
+  - `users.department_id`: nullable FK to `departments` (null on delete), indexed. It is set only for Department Uploaders.
+  - The same migration converts existing `role = 'campus_uploader'` rows to `extension_director` through the query builder, with no raw SQL. `down()` reverses both.
+- **Model:** `User::department()` (belongsTo). `User::isDepartmentUploader()` is true for that role. A Department Uploader whose `department_id` is null, or whose department belongs to another campus, has no create or edit rights.
+- **Policy and scope:**
+  - Today's own-campus rule stays for the Extension Director.
+  - For a Department Uploader, create, update, publish, discard and viewing drafts all also require `service.department_id === user.department_id`.
+  - `HideOtherCampusDrafts` shows a Department Uploader only their own department's drafts.
+  - Published records stay readable by everyone with `view_published`, as now.
+  - Everything is enforced on the server; the UI only hides what the server already refuses.
+- **Record form:**
+  - For a Department Uploader the Department field is shown as fixed text ("CCIS · College of Computing and Information Sciences"), not as a select.
+  - The server sets `department_id` from the account. A tampered `department_id` from another department is rejected with "You can only add records for your own department."
+  - Extension Directors keep the select of their campus's departments.
+- **Notifications:** `RecordPublished` also goes to the record campus's active Extension Directors (spec §9). It still goes to the President and the Campus Director, and never to inactive users.
+- **Users page:**
+  - The role picker offers Department Uploader, Extension Director and Campus Director.
+  - Department Uploader requires a department that is visible and belongs to the chosen campus; the error is "Choose a department of this campus." Other roles must not send a department.
+  - The department select is filtered by campus, using the same optgroup and Alpine pattern as `<x-department-select>`.
+  - The users list shows "Balilihan · CCIS" for Department Uploaders.
+  - Changing an account's department or role is written to the activity log through `user_updated`.
+  - Any number of Department Uploaders per department is allowed.
+- **Shell and dashboard:**
+  - The sidebar's "Viewing" box shows "Balilihan · CCIS" for a Department Uploader.
+  - "Your drafts" on the campus dashboard lists only their department's drafts.
+  - Totals and the department breakdown stay campus-wide.
+- **Demo data:**
+  - Each campus gets an Extension Director (`extension.{campus}@extrack.test`).
+  - Each department of Balilihan gets a Department Uploader (`uploader.balilihan.{code}@extrack.test`), and every other campus gets at least one.
+  - Each demo record's encoder is a Department Uploader of its department, where one exists, otherwise the campus's Extension Director.
+  - The README's demo accounts table follows.
+  - Re-seeding stays idempotent and never changes existing users.
+
+- [ ] **Step 1: Write failing tests** in `tests/Feature/DepartmentUploaderTest.php`:
+  - `test_department_uploader_adds_records_only_to_their_department` (the department is forced, and a tampered id is rejected).
+  - `test_department_uploader_cannot_edit_publish_or_discard_another_departments_record` (403).
+  - `test_department_uploader_sees_only_their_departments_drafts` (repository, dashboard and record page).
+  - `test_extension_director_works_on_every_department_of_their_campus`.
+  - `test_publish_notifies_the_campus_extension_director`.
+  - `test_invite_requires_a_department_of_the_chosen_campus_for_department_uploaders_only`.
+  - `test_department_uploader_without_a_valid_department_cannot_add_records`.
+- [ ] **Step 2: Run** `vendor/bin/phpunit --filter=DepartmentUploaderTest` → FAIL.
+- [ ] **Step 3: Implement.** Rename the `campusUploader()` factory state to `extensionDirector()`, add `departmentUploader(Department $d)`, and update the existing tests.
+- [ ] **Step 4: Run** `vendor/bin/phpunit` → all pass; `npm run build` → OK. The controller migrates the dev MySQL (`php artisan migrate`, which converts the existing uploader accounts) and walks the flows in a browser.
+- [ ] **Step 5: Commit** `feat: department uploaders`.
+
+---
+
+## Phone scanning (added 2026-12-14)
+
+**Goal:** On the record form, an uploader who picks "Scanned copy" can scan the paper accomplishment report with their phone through a QR code. The photographed pages become one PDF, which is the record's report.
+
+**Architecture:**
+- A `scan_sessions` row plus private page images under `scans/{id}/` hold the pages until the form is saved.
+- The phone reaches an unauthenticated page through a hashed, single-device token. It uploads downscaled JPEG pages one at a time.
+- When the form is saved, the pages are joined into a PDF by an in-house JPEG-to-PDF writer. The PDF goes through the existing report path (`CreateService` / `UpdateService` → `AttachDocument`), and the session is consumed.
+
+**New dependency:** `bacon/bacon-qr-code` ^3 (SVG renderer). There is no PDF library.
+
+**Spec:** `docs/superpowers/specs/2026-12-14-phone-scan-design.md` (approved 2026-12-14). It implements `docs/spec.md` §11.3 for the report only.
+
+### Global Constraints (this feature)
+
+- Report only. Attendance sheets and photos keep their current upload.
+- The phone page uses `<input type="file" accept="image/*" capture="environment">`, never `getUserMedia`.
+- **Config** `extrack.scan`:
+  - `phone_url` = `env('PHONE_SCAN_URL', env('APP_URL'))`
+  - `open_minutes` 15: the time to first open the link.
+  - `phone_minutes` 60: the time from claim during which the phone may send pages.
+  - `keep_hours` 24: the time from creation during which the form may still use the pages.
+  - `max_pages` 30
+  - `page_max_px` 2000
+  - `page_max_kb` 15360: the raw upload limit per page.
+- The joined PDF must be at most `extrack.files.max_mb`. Otherwise the save fails with a `report_file` validation error, "The scanned report is larger than {max} MB. Remove some pages or scan again.", and the scan is kept.
+- A chosen report file wins over a scan. The scan is then neither used nor consumed.
+- Using a scan forces `CopyType::Scanned`. The PDF's original name is `<title> – scanned report.pdf`, using `Str::limit` and a filename-safe title, with "Accomplishment report" as the fallback title.
+- The session is consumed only after the record saves. Consuming deletes the page files.
+- **Exact phone-page copy:**
+  - "Take a photo of page {n}", "Add next page", "Retake", "Send to computer"
+  - "Sent. You can put your phone away."
+  - "This link is already in use on another phone."
+  - "This link has expired. Make a new QR code on the computer."
+  - "This scan has been saved to the record."
+  - "That file is not a photo."
+- **Exact computer-panel copy:**
+  - "Scan with my phone"
+  - "Scan this with your phone's camera. The link works for 15 minutes."
+  - "Waiting for your phone…", "Phone connected", "{n} pages received" (and "1 page received")
+  - "Your phone sent {n} pages. They will be saved as the report when you save this record."
+  - "Start over", "Cancel"
+  - localhost note: "Phones can't open localhost. Set PHONE_SCAN_URL to this computer's network address."
+- The rules from earlier tasks still apply: Eloquent only, thin controllers (logic in `app/Actions/Scans` and `app/Services/Scans`), PSR-12, pint on changed files only, `vendor/bin/phpunit`, and `Storage::fake('local')` in tests. Never touch the dev MySQL or the project's `storage/`.
+
+### Review Focus
+
+1. **The phone retries an upload after a dropped connection.** Each page POST carries a client `page_id` (UUID), and a repeated `page_id` does not add a second page. This is tested in Task 15.
+2. **A gallery pick that isn't a decodable image** (HEIC the browser didn't convert, a PDF, a corrupt file) gets 422 "That file is not a photo." and is never stored. This is tested in Task 15.
+3. **The form is posted with another user's, a consumed, or an expired `scan_session_id`.** The form gets a validation error and nothing is consumed or attached. This is tested in Task 16.
+4. **The form fails validation after a scan.** The page comes back with the panel showing the same pages, and a corrected save uses them. This is tested in Task 16.
+5. **"Start over" or "Cancel" while the phone still holds the old link.** The old link shows the expired message, and its pages are deleted. This is tested in Task 15 (the cancel endpoint) and Task 16 (the panel calls it).
+
+### Task 15: Scan sessions, the phone page and the PDF writer
+
+**Files:**
+- Create:
+  - `database/migrations/2026_12_14_000002_create_scan_sessions.php`
+  - `app/Models/ScanSession.php`, `database/factories/ScanSessionFactory.php`
+  - `app/Actions/Scans/{StartScan,AddScanPage,RemoveScanPage,FinishScan,CancelScan,ConsumeScan}.php`
+  - `app/Services/Scans/{ScanPageImage,JpegPdf,ScanQrCode}.php`
+  - `app/Http/Controllers/{ScanController,PhoneScanController}.php`, `app/Http/Requests/{StartScanRequest,AddScanPageRequest}.php`
+  - `app/Console/Commands/PruneScansCommand.php`
+  - `resources/views/scan/phone.blade.php` (its own minimal mobile layout, with no shell)
+  - `resources/js/scan-phone.js` (a separate Vite entry)
+  - `tests/Feature/PhoneScanTest.php`, `tests/Unit/JpegPdfTest.php`
+- Modify: `routes/web.php`, `routes/console.php`, `config/extrack.php`, `vite.config.js`, `resources/css/app.css` (phone page styles), `composer.json` / `composer.lock`.
+
+**Interfaces:**
+- **Table `scan_sessions`:**
+  - `id`
+  - `user_id`: FK, cascade.
+  - `service_id`: nullable FK, cascade. It is set when scanning from the edit form.
+  - `token_hash`: char 64, unique (sha256).
+  - `device_hash`: nullable char 64.
+  - `status`: string, one of `open|finished|consumed|cancelled`.
+  - `pages`: JSON array of stored filenames in page order, each paired with its client `page_id`.
+  - `claimed_at`, `finished_at`, `consumed_at`: nullable timestamps.
+  - timestamps.
+- **`ScanSession` model:**
+  - `pageCount(): int`
+  - `isUsableByPhone(): bool`: status is open, and either unclaimed within `open_minutes` of creation or claimed within `phone_minutes` of `claimed_at`.
+  - `isUsableByForm(User $u, ?Service $s): bool`: owner is `$u`, `service_id` matches (`null` for a new record), status is `open` or `finished`, at least one page, and within `keep_hours` of creation.
+  - `directory(): string` returns `scans/{id}`.
+- **`StartScan::handle(User $by, ?Service $service): array{session: ScanSession, url: string}`**
+  - Prunes expired sessions first.
+  - The URL is `rtrim(config('extrack.scan.phone_url'), '/').'/scan/'.$plainToken`. The plain token is `Str::random(48)` and is never stored.
+- `AddScanPage::handle(ScanSession $s, UploadedFile $photo, string $pageId): void`: normalises the photo through `ScanPageImage`. It is a no-op if `$pageId` is already present, and throws a `ValidationException` (`photo`) at `max_pages`.
+- `RemoveScanPage::handle(ScanSession $s, string $pageId): void`
+- `FinishScan::handle(ScanSession $s): void`
+- `CancelScan::handle(ScanSession $s): void`: sets the status to `cancelled` and deletes the files.
+- `ConsumeScan::handle(ScanSession $s): void`: sets the status to `consumed` and `consumed_at`, and deletes the files.
+- `ScanPageImage::normalise(string $bytes): string` returns JPEG bytes. It uses GD, applies the EXIF orientation when present, and scales the long edge down to `page_max_px`. The JPEG quality is 85. It throws `InvalidArgumentException` when GD cannot decode the bytes.
+- `JpegPdf::make(array $jpegBytes): string` returns PDF 1.4 bytes. Each JPEG is embedded as-is (`/Filter /DCTDecode`). Each page is 595 pt wide with height `595 × h / w`, and the image fills the page.
+- `ScanQrCode::svg(string $url): string` returns an inline SVG of about 220 px through bacon's `ImageRenderer` + `SvgImageBackEnd`.
+- **Routes (computer, `auth`):**
+  - `POST /scans` → `scans.store`. Body: optional `service_id`. Authorizes `update` on that service, or `create` on `Service`. Returns JSON `{id, url, qr, localhost}`, where `localhost` is true when the URL's host is `localhost` or `127.0.0.1`.
+  - `GET /scans/{scanSession}` → `scans.show`. Owner only, otherwise 404. Returns JSON `{state: waiting|connected|finished|consumed|expired|cancelled, pages: int}`.
+  - `DELETE /scans/{scanSession}` → `scans.destroy`. Owner only. Calls `CancelScan`.
+- **Routes (phone, `web` middleware, no `auth`, `throttle:120,1`):**
+  - `GET /scan/{token}` → `scan.phone`.
+  - `POST /scan/{token}/pages`. Body: `photo` (image file, max `page_max_kb`) and `page_id` (uuid).
+  - `DELETE /scan/{token}/pages/{pageId}`
+  - `POST /scan/{token}/finish`
+  - Lookup is by `hash('sha256', $token)`. An unknown token gets a 404 page.
+- **Phone claim rule:**
+  - The first `GET` of a usable, unclaimed session sets `claimed_at` and stores `device_hash = sha256(random key)`. The random key goes in an http-only cookie, `scan_device_{id}`, that lasts `phone_minutes`.
+  - Any request without the matching cookie renders "This link is already in use on another phone." (status 409 for the JSON routes).
+  - A consumed session renders "This scan has been saved to the record."
+  - An expired or cancelled session renders "This link has expired. Make a new QR code on the computer."
+  - After finish, the page shows "Sent. You can put your phone away." and the page routes return 409.
+- **`extrack:prune-scans`** deletes the files and rows of sessions older than `keep_hours`, and the files of consumed or cancelled sessions. It is scheduled `->hourly()` in `routes/console.php`.
+- Later tasks rely on: `ScanSession::isUsableByForm()`, `JpegPdf::make()`, `ConsumeScan`, `StartScan`, and the routes `scans.store`, `scans.show` and `scans.destroy`.
+
+- [ ] **Step 1:** `composer require bacon/bacon-qr-code:^3`, then add the `extrack.scan` config block. Add it below the existing blocks and keep the permissions block's alignment intact.
+- [ ] **Step 2: Write the failing tests** `tests/Unit/JpegPdfTest.php`:
+  - `test_makes_a_pdf_with_one_page_per_jpeg`: output starts with `%PDF-1.4`, has exactly 2 `/Type /Page` objects (excluding `/Pages`), has 2 `/DCTDecode` images, and ends with `%%EOF`.
+  - `test_page_height_follows_the_photo_aspect`: a 1000×1500 JPEG gives `/MediaBox [0 0 595 892.5]` (or the 2-decimal equivalent).
+- [ ] **Step 3: Write the failing tests** `tests/Feature/PhoneScanTest.php`. Use GD-made JPEG fixtures with `Storage::fake('local')`.
+  - `test_uploader_starts_a_scan_and_gets_a_qr_code_and_link`: JSON has `qr` containing `<svg`, and `url` containing `/scan/`. The plain token is not in the DB.
+  - `test_campus_director_cannot_start_a_scan`: 403.
+  - `test_department_uploader_cannot_start_a_scan_for_another_departments_record`: 403 or 404.
+  - `test_first_phone_claims_the_link_and_a_second_device_is_refused`: the second GET without the cookie sees "This link is already in use on another phone."
+  - `test_link_not_opened_within_15_minutes_expires`: uses `travel(16)->minutes()`.
+  - `test_phone_adds_pages_and_status_counts_them`
+  - `test_repeated_page_id_does_not_add_a_second_page` (Review Focus 1)
+  - `test_non_image_upload_is_refused_with_a_clear_message` (Review Focus 2): 422 "That file is not a photo.", and no file stored.
+  - `test_page_limit_is_30`
+  - `test_phone_removes_a_page`
+  - `test_finish_stops_further_pages`: 409.
+  - `test_cancel_expires_the_link_and_deletes_pages` (Review Focus 5)
+  - `test_status_is_hidden_from_other_users`: 404.
+  - `test_prune_removes_old_sessions_and_their_files`
+  - `test_pages_are_normalised_to_jpeg_within_2000_px`: a 3000×1000 PNG is stored as a JPEG 2000×667.
+- [ ] **Step 4: Run** `vendor/bin/phpunit tests/Unit/JpegPdfTest.php tests/Feature/PhoneScanTest.php` → FAIL.
+- [ ] **Step 5: Implement** everything listed in Files and Interfaces.
+  - The phone page uses Alpine from `scan-phone.js`:
+    - It downscales each photo client-side before upload: `createImageBitmap(file, {imageOrientation: 'from-image'})` → canvas, long edge ≤ 2000 → `toBlob('image/jpeg', 0.85)`.
+    - It uploads each photo immediately with a `crypto.randomUUID()` page id.
+    - It shows numbered thumbnails, an upload state and a retry message on failure.
+  - The phone page is plain, mobile-first, and shows the EXTRACK logo. Its title is the record's title (edit form), otherwise "Accomplishment report".
+- [ ] **Step 6: Run** the two test files → PASS. Then run `vendor/bin/phpunit` (all pass) and `npm run build` (OK).
+- [ ] **Step 7: Commit** (the user commits): `feat: phone scan sessions and phone page`.
+
+### Task 16: "Scan with my phone" on the record form
+
+**Files:**
+- Modify:
+  - `resources/views/services/_step-report.blade.php`
+  - `resources/js/app.js` (a new `Alpine.data('scanPanel', …)`), `resources/css/app.css`
+  - `app/Http/Requests/SaveServiceRequest.php`, `app/Http/Controllers/ServiceController.php`
+  - `README.md` (local phone-scan setup), `docs/spec.md` (§11.3 → built, report only, and a change-log row)
+- Create: `app/Actions/Scans/ScanToReportFile.php`, `tests/Feature/ScanOnFormTest.php`
+
+**Interfaces:**
+- Consumes from Task 15: `ScanSession::isUsableByForm()`, `JpegPdf::make()`, `ConsumeScan::handle()`, and the routes `scans.store`, `scans.show` and `scans.destroy`.
+- **Form field:** hidden `scan_session_id`, re-rendered from `old('scan_session_id')`.
+- **Report panel:**
+  - With "Scanned copy" selected, the report step shows the file input and a "Scan with my phone" button. With "Soft copy" selected it shows only the file input, as today.
+  - The panel shows the QR (`x-html` of the server's SVG), the link as text, and the localhost note when `localhost` is true.
+  - It polls `scans.show` every 3 s while the panel is open and the state is not final, and stops polling when the panel closes.
+  - Start over = `DELETE` the current session, then `POST` a new one. Cancel = `DELETE`, close the panel, and clear the hidden field.
+  - If both a chosen file and scanned pages are present, the panel says "The file you chose will be used, not the scanned pages."
+  - When the form comes back with errors, the component starts from `old('scan_session_id')`, fetches the status and shows the page count.
+- **`SaveServiceRequest`:**
+  - `report_file` becomes `required_without:scan_session_id` when a report is needed.
+  - `scan_session_id` has the rules `nullable`, `integer`, plus an `after()` check of `ScanSession::isUsableByForm($user, $service)`. On failure the error on `report_file` reads "That phone scan can't be used any more. Scan again or choose a file."
+  - New method `scanSession(): ?ScanSession`. It returns null when a report file was uploaded, because the chosen file wins.
+  - `reportCopy()` returns `CopyType::Scanned` whenever `scanSession()` is not null.
+- **`ScanToReportFile::handle(ScanSession $s, string $title): UploadedFile`**
+  - Reads the pages in order and writes `JpegPdf::make()` to a temp file.
+  - Returns `new UploadedFile($tmp, "<title> – scanned report.pdf", 'application/pdf', null, true)`.
+  - Throws `ValidationException` on `report_file` with the size message from Global Constraints when the PDF is over `max_mb`.
+- **`ServiceController` store and update:**
+  - The report is `$request->reportFile() ?? ($scan ? $scanToReport->handle($scan, $title) : null)`.
+  - `ConsumeScan` runs only after create or update returned.
+  - The temp file is deleted in `finally`.
+  - The controller stays thin: no PDF logic in it.
+
+- [ ] **Step 1: Write the failing tests** `tests/Feature/ScanOnFormTest.php`. Use `Storage::fake('local')` and a session with 2 GD-made JPEG pages.
+  - `test_new_record_saves_scanned_pages_as_one_pdf_report`:
+    - One `AccomplishmentReport` document has `copy_type` scanned, mime `application/pdf`, and original name `<title> – scanned report.pdf`.
+    - The stored bytes start with `%PDF` and have 2 pages.
+    - The session is consumed and `scans/{id}` is empty.
+  - `test_edit_form_scan_replaces_the_report`: uses the session's `service_id`. The old report is replaced exactly as with an uploaded file.
+  - `test_chosen_file_wins_over_scan`: the uploaded file is stored, and the session stays `finished` and unconsumed.
+  - `test_other_users_or_consumed_or_expired_scan_is_refused` (Review Focus 3): the error message is as above, no document is created, and the session is unchanged.
+  - `test_failed_validation_keeps_the_scan_for_the_next_save` (Review Focus 4): post with a missing title. The session is still usable and `old('scan_session_id')` is rendered in the form. A corrected post saves the PDF.
+  - `test_scanned_pdf_over_the_size_limit_is_a_validation_error`: set `extrack.files.max_mb` tiny. You get the size message and the session is not consumed.
+  - `test_department_uploader_can_publish_with_a_scan`: intent publish ends Published in their department.
+  - `test_report_step_shows_scan_with_my_phone`: the create form contains "Scan with my phone".
+- [ ] **Step 2: Run** `vendor/bin/phpunit tests/Feature/ScanOnFormTest.php` → FAIL.
+- [ ] **Step 3: Implement** the panel, the request, `ScanToReportFile` and the controller wiring as in Interfaces. Then update the README with a "Scan with a phone in a local demo" section:
+  - Same Wi-Fi.
+  - `php artisan serve --host=0.0.0.0 --port=8000`
+  - Set `PHONE_SCAN_URL=http://<laptop IP>:8000`.
+  - Allow the Windows firewall prompt.
+  - Then update `docs/spec.md` §11.3 and its change log.
+- [ ] **Step 4: Run** `vendor/bin/phpunit` (all pass) and `npm run build` (OK). The controller then walks the flow in Edge, using a scratch DB and scratch storage: the panel, the QR, the phone page in a mobile viewport adding 2 pages and sending, the count on the computer, saving, and the PDF opening in the viewer.
+- [ ] **Step 5: Commit** (the user commits): `feat: scan the report with a phone`.

@@ -6,7 +6,7 @@
             <span class="cell-secondary">{{ $service->code }}</span>
         @endif
     </td>
-    <td>{{ $service->campus->name }}</td>
+    <td>{{ $service->campus->name }}<span class="cell-secondary">{{ $service->department?->code ?? 'Unassigned' }}</span></td>
     <td>{{ $service->municipality?->name ?? 'Not set' }}</td>
     <td>{{ $service->category?->name ?? 'Not set' }}</td>
     <td class="cell-nowrap">{{ $service->end_date?->format('M j, Y') ?? 'Not set' }}</td>

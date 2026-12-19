@@ -6,13 +6,19 @@
             <a href="{{ route('services.create') }}" class="btn btn-primary"><x-icon name="plus" /> Add completed service</a>
         @endcan
     </x-slot:actions>
-    @include('dashboard._totals')
+    @if ($noDepartment)
+        <div class="callout callout-warning" role="status">
+            <x-icon name="alert" />
+            <p>Your account has no department yet. Ask the University President to set it.</p>
+        </div>
+    @endif
+    @include('dashboard._totals', ['campusId' => $campus->id])
 
     @if ($drafts !== null)
         <section class="panel panel-flush" aria-labelledby="drafts-title">
             <header class="panel-head dash-head">
                 <h2 id="drafts-title">Your drafts</h2>
-                <span class="panel-meta">{{ $campus->name }} Campus, newest first</span>
+                <span class="panel-meta">{{ $campus->name }} Campus{{ $user->ownDepartment() ? ' · '.$user->ownDepartment()->code : '' }}, newest first</span>
             </header>
             @if ($drafts->isEmpty())
                 <p class="empty dash-pad dash-empty">No drafts right now.</p>
@@ -35,6 +41,7 @@
     @endif
     <div class="grid-2">
         @include('dashboard._recent', ['campusId' => $campus->id])
-        @include('dashboard._categories')
+        @include('dashboard._categories', ['campusId' => $campus->id])
     </div>
+    @include('dashboard._departments')
 </x-layouts.app>

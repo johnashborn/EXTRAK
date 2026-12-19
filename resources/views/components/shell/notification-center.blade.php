@@ -10,7 +10,7 @@
         @endif
     </button>
 
-    <div class="popover popover-wide" id="notification-center" x-show="open" x-cloak x-transition.origin.top.right>
+    <div class="popover popover-wide" id="notification-center" x-show="open" x-cloak x-motion.pop>
         <div class="popover-head">
             <h2>Notifications</h2>
             @if ($unread)
@@ -19,7 +19,7 @@
         </div>
 
         @if ($items->isEmpty())
-            <p class="popover-empty">You're all caught up. Newly published records and account changes show here.</p>
+            <p class="popover-empty">You're all caught up. Newly published records show here.</p>
         @else
             <ul class="notice-list">
                 @foreach ($items as $item)

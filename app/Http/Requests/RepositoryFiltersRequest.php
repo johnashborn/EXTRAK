@@ -26,6 +26,7 @@ class RepositoryFiltersRequest extends FormRequest
         return [
             'q' => ['nullable', 'string', 'max:200'],
             'campus_id' => ['nullable', 'integer'],
+            'department_id' => ['nullable', 'integer', Rule::exists('departments', 'id')],
             'category_id' => ['nullable', 'integer'],
             'municipality_id' => ['nullable', 'integer'],
             'sector_id' => ['nullable', 'integer'],

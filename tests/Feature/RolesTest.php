@@ -15,13 +15,13 @@ class RolesTest extends TestCase
     public function test_abilities_follow_the_config(): void
     {
         $campus = Campus::factory()->create();
-        $uploader = User::factory()->campusUploader($campus)->create();
+        $uploader = User::factory()->extensionDirector($campus)->create();
         $director = User::factory()->campusDirector($campus)->create();
 
         $this->assertTrue($uploader->hasAbility('publish'));
         $this->assertFalse($director->hasAbility('publish'));
 
-        config(['extrack.permissions.publish' => ['campus_uploader', 'campus_director']]);
+        config(['extrack.permissions.publish' => ['extension_director', 'campus_director']]);
 
         $this->assertTrue($director->hasAbility('publish'));
     }
@@ -43,18 +43,18 @@ class RolesTest extends TestCase
     {
         $campus = Campus::factory()->create();
 
-        $this->assertTrue(User::factory()->campusUploader($campus)->create()->isCampusBound());
+        $this->assertTrue(User::factory()->extensionDirector($campus)->create()->isCampusBound());
         $this->assertTrue(User::factory()->campusDirector($campus)->create()->isCampusBound());
         $this->assertFalse(User::factory()->inactive()->create()->is_active);
     }
 
     public function test_role_labels_come_from_config(): void
     {
-        $this->assertSame(config('extrack.role_labels.campus_uploader'), Role::CampusUploader->label());
+        $this->assertSame(config('extrack.role_labels.extension_director'), Role::ExtensionDirector->label());
         $this->assertSame(config('extrack.role_labels.president'), Role::President->label());
 
-        config(['extrack.role_labels.campus_uploader' => 'Extension Focal Person']);
-        $this->assertSame('Extension Focal Person', Role::CampusUploader->label());
+        config(['extrack.role_labels.extension_director' => 'Extension Focal Person']);
+        $this->assertSame('Extension Focal Person', Role::ExtensionDirector->label());
 
         config(['extrack.role_labels' => []]);
         $this->assertSame('Campus Director', Role::CampusDirector->label());

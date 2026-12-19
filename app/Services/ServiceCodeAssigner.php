@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Campus;
 use App\Models\Service;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -16,8 +17,16 @@ use LogicException;
  */
 class ServiceCodeAssigner
 {
-    public function __construct(private readonly ServiceCodeGenerator $codes)
+    public function __construct(private readonly ServiceCodeGenerator $codes) {}
+
+    /**
+     * Takes the campus lock that next() relies on. Call it as the FIRST query of the transaction: MySQL fixes what a
+     * transaction can see at its first plain read, so anyone who reads first and waits for the lock afterwards never
+     * sees the code the other publisher just saved, and picks the same one.
+     */
+    public function lockCampus(int $campusId): void
     {
+        Campus::whereKey($campusId)->lockForUpdate()->first();
     }
 
     public function assign(Service $service, int $year): void

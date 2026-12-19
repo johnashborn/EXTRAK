@@ -6,7 +6,7 @@
             :aria-expanded="open.toString()" aria-haspopup="true" aria-controls="app-switcher" aria-label="BISU systems">
         <x-icon name="apps" />
     </button>
-    <div class="popover" id="app-switcher" x-show="open" x-cloak x-transition.origin.top.right>
+    <div class="popover" id="app-switcher" x-show="open" x-cloak x-motion.pop>
         <div class="popover-head">
             <h2>BISU systems</h2>
         </div>

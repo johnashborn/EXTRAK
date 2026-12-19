@@ -6,6 +6,7 @@ use App\Enums\ServiceState;
 use App\Models\Barangay;
 use App\Models\Service;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 /**
  * One pin for every barangay that has a published service, with the services listed under it.
@@ -18,7 +19,7 @@ class MapPins
     private const MIN_OFFSET = 0.002;
 
     /**
-     * @param  array<string, mixed>  $filters  campus_id, category_id, year (the year the service ended)
+     * @param  array<string, mixed>  $filters  campus_id, campus_id, department_id, category_id, year (the year the service ended)
      * @return list<array<string, mixed>>
      */
     public function forFilters(array $filters): array
@@ -26,10 +27,11 @@ class MapPins
         $services = Service::query()
             ->where('state', ServiceState::Published->value)
             ->when(filled($filters['campus_id'] ?? null), fn (Builder $q) => $q->where('campus_id', (int) $filters['campus_id']))
+            ->when(filled($filters['department_id'] ?? null), fn (Builder $q) => $q->where('department_id', (int) $filters['department_id']))
             ->when(filled($filters['category_id'] ?? null), fn (Builder $q) => $q->where('category_id', (int) $filters['category_id']))
             ->when(filled($filters['year'] ?? null), fn (Builder $q) => $q->whereYear('end_date', (int) $filters['year']))
             ->whereHas('barangays')
-            ->with(['campus', 'barangays.municipality'])
+            ->with(['campus', 'department', 'barangays.municipality'])
             ->orderByDesc('end_date')->orderByDesc('id')
             ->get();
 
@@ -50,13 +52,33 @@ class MapPins
     }
 
     /**
+     * The same pins grouped by municipality, for the text list under the map.
+     * A service held in several barangays of one town is counted once for that town.
+     *
+     * @param  list<array<string, mixed>>  $pins  the result of forFilters(), already in alphabetical order
+     * @return list<array{name: string, service_count: int, places: list<array<string, mixed>>}>
+     */
+    public function byMunicipality(array $pins): array
+    {
+        return collect($pins)
+            ->groupBy('municipality')
+            ->map(fn (Collection $places, string $name) => [
+                'name' => $name,
+                'service_count' => $places->pluck('services')->flatten(1)->unique('id')->count(),
+                'places' => $places->all(),
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
      * @param  list<Service>  $services
      * @return array<string, mixed>
      */
     private function pin(Barangay $barangay, array $services): array
     {
         [$lat, $lng] = $this->position($barangay);
-        $campuses = collect($services)->pluck('campus.name')->unique();
+        $campuses = collect($services)->pluck('campus.code')->unique();
 
         return [
             'barangay_id' => $barangay->id,
@@ -70,16 +92,17 @@ class MapPins
                 'code' => $service->code,
                 'title' => $service->title,
                 'campus' => $service->campus->name,
-                'colour' => $this->colour($service->campus->name),
+                'department' => $service->department?->code,
+                'colour' => $this->colour($service->campus->code),
                 'end_date' => $service->end_date?->toDateString(),
                 'url' => route('services.show', $service),
             ])->all(),
         ];
     }
 
-    private function colour(?string $campus): string
+    private function colour(?string $code): string
     {
-        return config('extrack.campus_colours')[$campus] ?? config('extrack.campus_colour_neutral');
+        return config('extrack.campus_colours')[$code] ?? config('extrack.campus_colour_neutral');
     }
 
     /**

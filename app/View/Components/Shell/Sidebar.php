@@ -21,6 +21,7 @@ class Sidebar extends Component
         ['label' => 'Map', 'icon' => 'map', 'route' => 'map.index', 'active' => ['map.*']],
         ['label' => 'Users', 'icon' => 'users', 'route' => 'users.index', 'active' => ['users.*'], 'ability' => 'manage_users', 'group' => 'Administration'],
         ['label' => 'Reference data', 'icon' => 'database', 'route' => 'settings.index', 'active' => ['settings.*'], 'ability' => 'manage_reference', 'group' => 'Administration'],
+        ['label' => 'Deleted records', 'icon' => 'trash', 'route' => 'deleted_services.index', 'active' => ['deleted_services.*'], 'ability' => 'view_deleted', 'group' => 'Administration'],
         ['label' => 'Activity log', 'icon' => 'history', 'route' => 'activity.index', 'active' => ['activity.*'], 'ability' => 'view_activity', 'group' => 'Administration'],
     ];
 
@@ -50,7 +51,7 @@ class Sidebar extends Component
             ];
         }
 
-        if ($user->hasAbility('create')) {
+        if ($user->hasAbility('create') && $user->canStartRecords()) {
             $this->addService = [
                 'label' => 'Add completed service',
                 'url' => Route::has('services.create') ? route('services.create') : null,
@@ -59,6 +60,9 @@ class Sidebar extends Component
         }
 
         $this->scope = $user->campus ? "{$user->campus->name} Campus" : 'All campuses';
+        if ($department = $user->ownDepartment()) {
+            $this->scope .= " · {$department->code}";
+        }
     }
 
     public function render(): View
