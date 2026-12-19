@@ -14,12 +14,12 @@ use Symfony\Component\HttpFoundation\Response;
 
 class DocumentController extends Controller
 {
-    /** Only these open in the browser; SVG and anything else can carry script, so it downloads. */
     /** The sandbox token blanks Chromium's PDF viewer, so PDFs get the same lockdown without it. */
     private const PDF_CSP = "default-src 'none'; style-src 'unsafe-inline'";
 
     private const DEFAULT_CSP = "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox";
 
+    /** Only these open in the browser; SVG and anything else can carry script, so it downloads. */
     private const INLINE_MIMES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
     public function show(Request $request, Document $document, ActivityLogger $logger): Response
@@ -47,12 +47,12 @@ class DocumentController extends Controller
         ]);
     }
 
-    /** Raw bytes for the viewer's fetch(). Not logged: view() already recorded the view. */
+    /** Raw bytes for the viewer's fetch(). Logged like any view; right after view() that is a repeat, which is not logged twice. */
     public function content(Request $request, Document $document, ActivityLogger $logger): Response
     {
         Gate::authorize('view', $document);
 
-        return $this->send($request, $document, $logger, 'attachment', null);
+        return $this->send($request, $document, $logger, 'attachment', 'document_viewed');
     }
 
     public function download(Request $request, Document $document, ActivityLogger $logger): Response

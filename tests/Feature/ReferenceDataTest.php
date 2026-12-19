@@ -215,4 +215,17 @@ class ReferenceDataTest extends TestCase
         $this->assertSame(config('extrack.campus_colours.BAL'), $pins[0]['colour']);
         $this->assertSame('Balilihan North', $pins[0]['services'][0]['campus']);
     }
+
+    public function test_a_refused_rename_stays_in_its_row_and_not_in_the_add_box(): void
+    {
+        $other = Category::create(['name' => 'Health']);
+        $list = route('settings.list', 'categories');
+
+        $this->actingAs($this->president)->from($list)
+            ->patch("/settings/categories/{$other->id}", ['name' => 'Livelihood', 'renaming' => $other->id])->assertRedirect($list);
+        $html = $this->get($list)->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/id="name-'.$other->id.'"[^>]*value="Livelihood"/', $html);
+        $this->assertMatchesRegularExpression('/id="new-name"[^>]*value=""/', $html);
+    }
 }

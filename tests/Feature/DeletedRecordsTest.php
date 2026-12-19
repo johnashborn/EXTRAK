@@ -64,7 +64,7 @@ class DeletedRecordsTest extends TestCase
             ->assertDontSee(route('exports.service', $this->gone), false);
 
         // The normal address, the report and the repository still treat it as gone.
-        $this->get(route('services.show', $this->gone))->assertNotFound();
+        $this->get(route('services.show', $this->gone))->assertRedirect(route('deleted_services.show', $this->gone));
         $this->get(route('exports.service', $this->gone))->assertNotFound();
         $this->get(route('services.index'))->assertDontSee('Entered twice');
     }

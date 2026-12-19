@@ -16,7 +16,7 @@ class UpdateUser
     ) {}
 
     /**
-     * @param  array{name: string, role: string|Role, campus_id?: int|string|null, department_id?: int|string|null}  $data
+     * @param  array{name: string, email?: string, role: string|Role, campus_id?: int|string|null, department_id?: int|string|null}  $data
      */
     public function handle(User $by, User $target, array $data): User
     {
@@ -39,6 +39,9 @@ class UpdateUser
         }
 
         $target->name = $data['name'];
+        if (isset($data['email']) && $target->isNewInvite()) {
+            $target->email = $data['email'];
+        }
         $target->role = $role;
         $target->campus_id = $campusId;
         $target->department_id = $departmentId;

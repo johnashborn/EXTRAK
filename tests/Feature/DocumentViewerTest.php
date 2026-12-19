@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\ServiceState;
+use App\Models\ActivityLog;
 use App\Models\Campus;
 use App\Models\Document;
 use App\Models\Service;
@@ -46,7 +47,7 @@ class DocumentViewerTest extends TestCase
 
     private function viewCount(Document $document, string $action = 'document_viewed'): int
     {
-        return \App\Models\ActivityLog::where('action', $action)->where('subject_id', $document->id)->count();
+        return ActivityLog::where('action', $action)->where('subject_id', $document->id)->count();
     }
 
     public function test_viewer_page_renders_without_download_and_logs_once(): void
@@ -73,7 +74,7 @@ class DocumentViewerTest extends TestCase
         $this->assertSame(0, $this->viewCount($document));
     }
 
-    public function test_content_returns_bytes_with_lockdown_headers_and_no_log(): void
+    public function test_content_returns_bytes_with_lockdown_headers_and_logs_one_view(): void
     {
         $document = $this->document($this->campus(), true);
 
@@ -85,7 +86,8 @@ class DocumentViewerTest extends TestCase
 
         $this->assertStringStartsWith('attachment', $response->headers->get('Content-Disposition'));
         $this->assertSame('docx bytes', $response->streamedContent());
-        $this->assertSame(0, $this->viewCount($document));
+        $this->get(route('documents.content', $document))->assertOk();
+        $this->assertSame(1, $this->viewCount($document));
         $this->assertSame(0, $this->viewCount($document, 'document_downloaded'));
     }
 
@@ -141,7 +143,7 @@ class DocumentViewerTest extends TestCase
         $uploader = User::factory()->extensionDirector($this->balilihan)->create();
 
         $path = tempnam(sys_get_temp_dir(), 'docx');
-        $zip = new \ZipArchive();
+        $zip = new \ZipArchive;
         $zip->open($path, \ZipArchive::OVERWRITE);
         $zip->addFromString('[Content_Types].xml', '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
         $zip->addFromString('word/document.xml', '<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Hello</w:t></w:r></w:p></w:body></w:document>');

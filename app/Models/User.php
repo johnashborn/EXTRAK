@@ -48,6 +48,12 @@ class User extends Authenticatable
         return $this->belongsTo(Department::class);
     }
 
+    /** Invited, but never signed in: the email can still be corrected. */
+    public function isNewInvite(): bool
+    {
+        return $this->password === null && $this->last_login_at === null;
+    }
+
     public function isDepartmentUploader(): bool
     {
         return $this->role === Role::DepartmentUploader;

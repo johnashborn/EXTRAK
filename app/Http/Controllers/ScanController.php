@@ -15,7 +15,7 @@ class ScanController extends Controller
 {
     public function store(StartScanRequest $request, StartScan $start, ScanQrCode $qr): JsonResponse
     {
-        ['session' => $session, 'url' => $url] = $start->handle($request->user(), $request->service());
+        ['session' => $session, 'url' => $url] = $start->handle($request->user(), $request->service(), $request->kind());
 
         return response()->json([
             'id' => $session->id,

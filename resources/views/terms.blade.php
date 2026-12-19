@@ -34,7 +34,7 @@
         </section>
         <section>
             <h2>What EXTRACK keeps about you</h2>
-            <p>EXTRACK keeps your name, email, role, campus, department and last sign-in. It also logs who adds, edits, publishes or deletes a record, and who opens or downloads a file. The University President can see this log. EXTRACK uses cookies only to keep you signed in and to connect a phone while you scan a report.</p>
+            <p>EXTRACK keeps your name, email, role, campus, department and last sign-in. It also logs who adds, edits, publishes or deletes a record, and who opens or downloads a file. The University President can see this log. EXTRACK uses cookies only to keep you signed in and to connect a phone while you scan a document.</p>
             <p>Map pictures come from OpenStreetMap, so your browser contacts its servers when you open a page with a map.</p>
         </section>
         <section>

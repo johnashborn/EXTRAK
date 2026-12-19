@@ -319,13 +319,14 @@ Alpine.data('photoPicker', ({ max = 15, types = [], existing = [], removing = []
  * while the panel is open so the page count appears. The form posts the session id (scan_session_id); the server
  * turns the pages into the report when the record is saved. Choosing Soft copy, or Cancel, ends the session.
  */
-Alpine.data('scanPanel', ({ endpoint, serviceId = null, scanId = '', copy = 'soft', needsFile = true, openMinutes = 15 }) => ({
+Alpine.data('scanPanel', ({ endpoint, serviceId = null, scanId = '', copy = 'soft', needsFile = true, openMinutes = 15, savedAs = 'the report' }) => ({
     endpoint,
     serviceId,
     scanId: scanId ? String(scanId) : '',
     copy,
     needsFile,
     openMinutes,
+    savedAs,
     chosen: false,
     open: false,
     busy: false,
@@ -354,7 +355,7 @@ Alpine.data('scanPanel', ({ endpoint, serviceId = null, scanId = '', copy = 'sof
         switch (this.state) {
             case 'waiting': return 'Waiting for your phone…';
             case 'connected': return n > 0 ? `Phone connected. ${received}` : 'Phone connected';
-            case 'finished': return n > 0 ? `Your phone sent ${n} ${n === 1 ? 'page' : 'pages'}. They will be saved as the report when you save this record.` : received;
+            case 'finished': return n > 0 ? `Your phone sent ${n} ${n === 1 ? 'page' : 'pages'}. ${n === 1 ? 'It' : 'They'} will be saved as ${this.savedAs} when you save this record.` : received;
             case 'expired': return 'This scan has expired. Press Start over to make a new QR code.';
             default: return '';
         }
@@ -378,7 +379,11 @@ Alpine.data('scanPanel', ({ endpoint, serviceId = null, scanId = '', copy = 'sof
         this.busy = true;
         this.error = '';
         try {
-            const body = await this.call('POST', this.endpoint, this.serviceId ? { service_id: this.serviceId } : {});
+            const kind = this.$refs.kind?.value; // only the "Other documents" rows have one; the phone shows it
+            const body = await this.call('POST', this.endpoint, {
+                ...(this.serviceId ? { service_id: this.serviceId } : {}),
+                ...(kind ? { kind } : {}),
+            });
             this.scanId = String(body.id);
             this.qr = body.qr;
             this.url = body.url;
@@ -420,9 +425,12 @@ Alpine.data('scanPanel', ({ endpoint, serviceId = null, scanId = '', copy = 'sof
         this.error = '';
     },
     async refresh(restore = false) {
-        if (!this.scanId) return;
+        const id = this.scanId;
+        if (!id) return;
+
         try {
-            const body = await this.call('GET', `${this.endpoint}/${this.scanId}`);
+            const body = await this.call('GET', `${this.endpoint}/${id}`);
+            if (id !== this.scanId) return; // Start over or Cancel was pressed while waiting for this answer
             this.state = body.state;
             this.pages = body.pages;
             const over = ['consumed', 'cancelled', 'expired'].includes(body.state);
@@ -435,6 +443,8 @@ Alpine.data('scanPanel', ({ endpoint, serviceId = null, scanId = '', copy = 'sof
             }
             this.schedule();
         } catch {
+            if (id !== this.scanId) return;
+            if (restore) this.open = true; // the form still holds the scan, so it must show
             this.schedule(); // a dropped connection: try again at the next beat
         }
     },

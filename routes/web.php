@@ -15,6 +15,7 @@ use App\Http\Controllers\ScanController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\UserController;
 use App\Services\ReferenceTypes;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'landing');
@@ -42,6 +43,9 @@ Route::middleware('signed')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
+    // Asked every few minutes by an open record form, so a long narrative is not lost to an expired session.
+    Route::get('/keep-alive', fn () => response()->noContent())->name('keep_alive');
+
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/map', [MapController::class, 'index'])->name('map.index');
     Route::get('/map/data', [MapController::class, 'data'])->name('map.data');
@@ -49,6 +53,7 @@ Route::middleware('auth')->group(function () {
 
     Route::resource('users', UserController::class)->except(['show', 'destroy']);
     Route::patch('/users/{user}/active', [UserController::class, 'setActive'])->name('users.active');
+    Route::post('/users/{user}/link', [UserController::class, 'makeLink'])->name('users.link');
 
     Route::get('/settings', [ReferenceDataController::class, 'index'])->name('settings.index');
     Route::get('/settings/{type}', [ReferenceDataController::class, 'list'])->name('settings.list')->where('type', ReferenceTypes::pattern());
@@ -65,7 +70,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/services', [ServiceController::class, 'index'])->name('services.index');
     Route::get('/services/create', [ServiceController::class, 'create'])->name('services.create');
     Route::post('/services', [ServiceController::class, 'store'])->name('services.store');
-    Route::get('/services/{service}', [ServiceController::class, 'show'])->name('services.show');
+    // An old notification or bookmark of a deleted record: the President goes to the deleted record, everyone else gets a 404.
+    Route::get('/services/{service}', [ServiceController::class, 'show'])->name('services.show')
+        ->missing(fn (Request $request) => DeletedServiceController::instead($request));
     Route::get('/services/{service}/edit', [ServiceController::class, 'edit'])->name('services.edit');
     Route::put('/services/{service}', [ServiceController::class, 'update'])->name('services.update');
     Route::post('/services/{service}/publish', [ServiceController::class, 'publish'])->name('services.publish');
@@ -75,7 +82,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/deleted_services', [DeletedServiceController::class, 'index'])->name('deleted_services.index');
     Route::get('/deleted_services/{service}', [DeletedServiceController::class, 'show'])->withTrashed()->name('deleted_services.show');
 
-    Route::post('/scans', [ScanController::class, 'store'])->name('scans.store');
+    Route::post('/scans', [ScanController::class, 'store'])->middleware('throttle:20,1')->name('scans.store');
     Route::get('/scans/{scanSession}', [ScanController::class, 'show'])->name('scans.show');
     Route::delete('/scans/{scanSession}', [ScanController::class, 'destroy'])->name('scans.destroy');
 

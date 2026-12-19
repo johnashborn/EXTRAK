@@ -44,6 +44,10 @@ class CreateService
 
         try {
             return DB::transaction(function () use ($by, $fields, $report, $reportCopy, $attachments, &$stored) {
+                if (config('extrack.code.assign_on') === 'draft') {
+                    $this->codes->lockCampus((int) $by->campus_id);
+                }
+
                 $service = new Service;
                 foreach (ServiceFields::COLUMNS as $column) {
                     $service->{$column} = $fields[$column] ?? null;

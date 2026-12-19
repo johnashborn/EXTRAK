@@ -86,4 +86,25 @@ class SignInTest extends TestCase
         $inactive = User::factory()->president()->inactive()->create(['email' => 'b@example.com']);
         $this->assertNull(app(FindUserForSignIn::class)->handle($inactive->email, 'zitadel', 'x'));
     }
+
+    public function test_demo_sign_in_is_off_in_production_whatever_the_setting(): void
+    {
+        $before = [$_SERVER['APP_ENV'] ?? null, $_SERVER['APP_DEMO'] ?? null];
+
+        try {
+            $_SERVER['APP_DEMO'] = 'true';
+            $_SERVER['APP_ENV'] = 'production';
+            $this->assertFalse((require config_path('extrack.php'))['demo']);
+            $_SERVER['APP_ENV'] = 'local';
+            $this->assertTrue((require config_path('extrack.php'))['demo']);
+        } finally {
+            foreach (['APP_ENV', 'APP_DEMO'] as $i => $name) {
+                if ($before[$i] === null) {
+                    unset($_SERVER[$name]);
+                } else {
+                    $_SERVER[$name] = $before[$i];
+                }
+            }
+        }
+    }
 }

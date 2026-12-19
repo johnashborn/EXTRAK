@@ -38,10 +38,14 @@
           class="record-form"
           data-upload-form
           data-max-mb="{{ $maxMb }}"
+          data-keep-alive="{{ route('keep_alive') }}"
+          data-max-total="{{ (int) ini_parse_quantity((string) ini_get('post_max_size')) }}"
           data-max-files="{{ (int) ini_get('max_file_uploads') }}">
         @csrf
         @if ($editing)
             @method('PUT')
+            {{-- What the form was opened with, so a save never undoes someone else's change. --}}
+            <input type="hidden" name="version" value="{{ old('version', $service->version()) }}">
         @endif
 
         @include('services._step-report')

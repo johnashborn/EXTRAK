@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Actions\Users\HandOverPresidency;
+use App\Actions\Users\MakeSignInLink;
 use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Console\Attributes\Description;
@@ -10,11 +11,11 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Validator;
 
-#[Signature('extrack:president {email : Email of the new University President} {--name= : Name, needed when the email has no account yet} {--force : Do not ask for confirmation}')]
+#[Signature('extrack:president {email : Email of the new University President} {--name= : Name, needed when the email has no account yet} {--new-link : Make a new link to set a password, for a President who forgot theirs} {--force : Do not ask for confirmation}')]
 #[Description('Hand the University President role over to one account and switch off the other President accounts')]
 class HandOverPresidencyCommand extends Command
 {
-    public function handle(HandOverPresidency $handOver): int
+    public function handle(HandOverPresidency $handOver, MakeSignInLink $link): int
     {
         $email = (string) $this->argument('email');
         $name = $this->option('name');
@@ -34,7 +35,13 @@ class HandOverPresidencyCommand extends Command
 
         $switchedOff = $handOver->toSwitchOff($target);
 
+        $newLink = (bool) $this->option('new-link');
+
         if ($target?->role === Role::President && $target->is_active && $switchedOff->isEmpty()) {
+            if ($newLink || $target->password === null) {
+                return $this->giveNewLink($target, $link);
+            }
+
             $this->info("{$target->name} is already the University President. Nothing was changed.");
 
             return self::SUCCESS;
@@ -53,12 +60,28 @@ class HandOverPresidencyCommand extends Command
             return self::FAILURE;
         }
 
-        $result = $handOver->handle($email, $name);
+        $result = $handOver->handle($email, $name, $newLink);
 
         $this->info("{$result['user']->name} is now the University President.");
         if ($result['url'] !== null) {
             $this->line("Send this invite link: {$result['url']}");
         }
+
+        return self::SUCCESS;
+    }
+
+    /** The office stays where it is; only the way to sign in is renewed (a lost invite or a forgotten password). */
+    private function giveNewLink(User $president, MakeSignInLink $link): int
+    {
+        $this->line("{$president->name} is already the University President and gets a new link to set a password. Any earlier link or password stops working.");
+
+        if (! $this->option('force') && ! $this->confirm('Continue?')) {
+            $this->warn('Nothing was changed.');
+
+            return self::FAILURE;
+        }
+
+        $this->line('Send this invite link: '.$link->handle(null, $president));
 
         return self::SUCCESS;
     }

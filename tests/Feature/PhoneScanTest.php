@@ -106,6 +106,19 @@ class PhoneScanTest extends TestCase
         $this->assertDatabaseHas('scan_sessions', ['id' => $response->json('id'), 'token_hash' => hash('sha256', $token)]);
     }
 
+    public function test_the_phone_names_the_kind_of_document_being_scanned(): void
+    {
+        $director = $this->director();
+        $url = $this->actingAs($director)->postJson(route('scans.store'), ['kind' => 'attendance'])->assertOk()->json('url');
+        $this->get(str_replace(config('extrack.scan.phone_url'), '', $url))->assertOk()->assertSee('<h1>Attendance sheet</h1>', false);
+
+        $plain = $this->actingAs($director)->postJson(route('scans.store'))->assertOk()->json('url');
+        $this->assertStringNotContainsString('?', $plain);
+        $this->get(str_replace(config('extrack.scan.phone_url'), '', $plain).'?for=nonsense')->assertOk()->assertSee('<h1>Accomplishment report</h1>', false);
+
+        $this->actingAs($director)->postJson(route('scans.store'), ['kind' => 'photo'])->assertUnprocessable();
+    }
+
     public function test_localhost_address_is_flagged(): void
     {
         config(['extrack.scan.phone_url' => 'http://localhost:8000']);
@@ -328,7 +341,7 @@ class PhoneScanTest extends TestCase
         $this->assertSame([$fresh->directory().'/b.jpg'], Storage::disk('local')->allFiles());
     }
 
-    public function test_pages_are_normalised_to_jpeg_within_2000_px(): void
+    public function test_pages_are_normalised_to_jpeg_within_2400_px(): void
     {
         [$session, $token] = $this->scan();
         $cookies = $this->claim($token, $session);
@@ -339,7 +352,33 @@ class PhoneScanTest extends TestCase
         $bytes = Storage::disk('local')->get($session->directory().'/'.$file);
         $info = getimagesizefromstring($bytes);
         $this->assertSame(IMAGETYPE_JPEG, $info[2]);
-        $this->assertSame([2000, 667], [$info[0], $info[1]]);
+        $this->assertSame([2400, 800], [$info[0], $info[1]]);
+    }
+
+    public function test_a_scan_of_the_most_pages_allowed_fits_the_file_limit_even_when_they_are_heavy(): void
+    {
+        [$session, $token] = $this->scan();
+        $cookies = $this->claim($token, $session);
+
+        // Fine texture from edge to edge: heavier than a page full of handwriting.
+        $small = imagecreatetruecolor(340, 480);
+        mt_srand(7);
+        for ($y = 0; $y < 480; $y++) {
+            for ($x = 0; $x < 340; $x++) {
+                $grey = 255 - mt_rand(0, 90);
+                imagesetpixel($small, $x, $y, imagecolorallocate($small, $grey, $grey, $grey));
+            }
+        }
+        $page = imagecreatetruecolor(1700, 2400);
+        imagecopyresampled($page, $small, 0, 0, 0, 0, 1700, 2400, 340, 480);
+        ob_start();
+        imagejpeg($page, null, 90);
+        $photo = UploadedFile::fake()->createWithContent('page.jpg', (string) ob_get_clean());
+
+        $this->addPage($token, $cookies, null, $photo)->assertOk();
+
+        $stored = Storage::disk('local')->size($session->directory().'/'.$session->fresh()->pages[0]['file']);
+        $this->assertLessThan(config('extrack.files.max_mb') * 1024 * 1024 / config('extrack.scan.max_pages'), $stored);
     }
 
     public function test_status_stays_finished_after_the_phone_hour_while_pages_are_usable(): void
@@ -396,5 +435,52 @@ class PhoneScanTest extends TestCase
 
         $this->actingAs($user)->deleteJson("/scans/{$session->id}")->assertOk()->assertJson(['state' => 'consumed']);
         $this->assertSame('consumed', $session->fresh()->status);
+    }
+
+    public function test_finish_saves_the_pages_the_phone_shows_in_its_order(): void
+    {
+        [$session, $token] = $this->scan();
+        $cookies = $this->claim($token, $session);
+        [$one, $two, $three, $removed] = [(string) Str::uuid(), (string) Str::uuid(), (string) Str::uuid(), (string) Str::uuid()];
+
+        // Page 2 failed at first and arrived after page 3; the phone never heard that `removed` got through.
+        foreach ([$one, $removed, $three, $two] as $id) {
+            $this->addPage($token, $cookies, $id)->assertOk();
+        }
+        $this->phone($cookies)->postJson("/scan/{$token}/finish", ['page_ids' => [$one, $two, $three]])->assertOk()->assertJson(['pages' => 3]);
+
+        $this->assertSame([$one, $two, $three], array_column($session->refresh()->pages, 'page_id'));
+    }
+
+    public function test_finish_is_refused_when_a_page_the_phone_shows_never_arrived(): void
+    {
+        [$session, $token] = $this->scan();
+        $cookies = $this->claim($token, $session);
+        $this->addPage($token, $cookies, $here = (string) Str::uuid())->assertOk();
+
+        $this->phone($cookies)->postJson("/scan/{$token}/finish", ['page_ids' => [$here, (string) Str::uuid()]])
+            ->assertUnprocessable()->assertJsonValidationErrors(['photo' => 'Page 2 did not arrive.']);
+        $this->assertSame(ScanSession::OPEN, $session->refresh()->status);
+    }
+
+    public function test_pages_keep_the_phones_order_even_before_finishing(): void
+    {
+        [$session, $token] = $this->scan();
+        $cookies = $this->claim($token, $session);
+        [$one, $two] = [(string) Str::uuid(), (string) Str::uuid()];
+
+        $this->addPage($token, $cookies, $two)->assertOk();
+        $this->phone($cookies)->postJson("/scan/{$token}/pages", ['photo' => $this->photo(), 'page_id' => $one, 'page_ids' => [$one, $two]])->assertOk();
+
+        $this->assertSame([$one, $two], array_column($session->refresh()->pages, 'page_id'));
+    }
+
+    public function test_starting_scans_is_limited(): void
+    {
+        $this->actingAs($this->director());
+        for ($i = 0; $i < 20; $i++) {
+            $this->postJson('/scans')->assertOk();
+        }
+        $this->postJson('/scans')->assertTooManyRequests();
     }
 }

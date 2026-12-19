@@ -29,16 +29,20 @@ if (form) {
     const showErrors = (message, errors = {}) => {
         if (!errorBox) return;
         errorBox.replaceChildren();
+        const texts = [...new Set(Object.values(errors ?? {}).flat())];
         const intro = document.createElement('p');
-        intro.textContent = message || 'Please fix the following:';
+        // One problem is a sentence; several are a list. The server's own message would only repeat the first one.
+        intro.textContent = texts.length > 1 ? 'Please fix the following:' : (texts[0] ?? message);
         errorBox.append(intro);
-        const list = document.createElement('ul');
-        Object.values(errors).flat().forEach((text) => {
-            const item = document.createElement('li');
-            item.textContent = text;
-            list.append(item);
-        });
-        if (list.children.length) errorBox.append(list);
+        if (texts.length > 1) {
+            const list = document.createElement('ul');
+            texts.forEach((text) => {
+                const item = document.createElement('li');
+                item.textContent = text;
+                list.append(item);
+            });
+            errorBox.append(list);
+        }
         errorBox.hidden = false;
         errorBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
@@ -54,6 +58,14 @@ if (form) {
         if (limit > 0 && chosen >= limit) {
             event.preventDefault();
             showErrors(`Too many files in one save (${chosen}). Save up to ${limit - 1} at a time, then add the rest by editing the record.`);
+            return;
+        }
+
+        // PHP drops the whole form when it is larger than post_max_size, so stop before a long upload is wasted.
+        const total = Number(form.dataset.maxTotal || 0);
+        const bytes = [...form.querySelectorAll('input[type="file"]')].reduce((sum, input) => sum + [...input.files].reduce((s, f) => s + f.size, 0), 0);
+        if (total > 0 && bytes > total - 200000) {
+            showErrors(`These files are ${Math.ceil(bytes / 1048576)} MB together. One save can hold ${Math.floor(total / 1048576)} MB. Save with fewer files, then add the rest by editing the record.`);
             return;
         }
 
@@ -84,7 +96,7 @@ if (form) {
             }
             setLoading(false);
             if (xhr.status === 419) {
-                showErrors('Your session expired. Reload the page and try again.');
+                showErrors('You were signed out, so nothing was saved. Before you reload this page, copy any long text you typed: reloading clears the form.');
             } else {
                 showErrors(body.message || 'Something went wrong. Please try again.', body.errors);
             }
@@ -100,6 +112,18 @@ if (form) {
         setLoading(true, button);
         xhr.send(data);
     });
+
+    // Stay signed in while the form is open and in use: a ping every 10 minutes, until 8 hours after the last input.
+    let lastInput = Date.now();
+    form.addEventListener('input', () => { lastInput = Date.now(); });
+    setInterval(() => {
+        if (Date.now() - lastInput < 8 * 3600 * 1000) fetch(form.dataset.keepAlive, { credentials: 'same-origin', headers: { Accept: 'application/json' } }).catch(() => {});
+    }, 10 * 60 * 1000);
+
+    // A file dropped beside the drop zone would make the browser open it and lose the form.
+    ['dragover', 'drop'].forEach((type) => window.addEventListener(type, (event) => {
+        if (event.dataTransfer?.types.includes('Files') && !event.target.closest?.('.dropzone, input[type="file"]')) event.preventDefault();
+    }));
 
     // Warn about an oversized file as soon as it is picked (the server still checks).
     const maxBytes = Number(form.dataset.maxMb || 0) * 1024 * 1024;
@@ -122,20 +146,19 @@ if (form) {
     // Repeatable supporting-file rows.
     const rows = form.querySelector('[data-attachment-rows]');
     const addButton = form.querySelector('[data-add-attachment]');
-    if (rows && addButton) {
+    const template = form.querySelector('[data-attachment-template]');
+    if (rows && addButton && template) {
         addButton.hidden = false;
         addButton.addEventListener('click', () => {
-            const template = rows.querySelector('[data-attachment-row]');
+            const row = template.content.firstElementChild.cloneNode(true);
             const index = rows.querySelectorAll('[data-attachment-row]').length;
-            const row = template.cloneNode(true);
             row.querySelectorAll('[name], [id], label[for]').forEach((el) => {
                 ['name', 'id', 'for'].forEach((attr) => {
                     const value = el.getAttribute(attr);
-                    if (value) el.setAttribute(attr, value.replace(/attachments([[-])\d+/, `attachments$1${index}`));
+                    if (value) el.setAttribute(attr, value.replace('__row__', index));
                 });
-                if (el.type === 'file') el.value = '';
             });
-            rows.append(row);
+            rows.append(row); // Alpine starts the row's scan panel by itself
         });
     }
 }

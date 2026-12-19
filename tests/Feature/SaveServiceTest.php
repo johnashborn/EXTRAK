@@ -130,12 +130,12 @@ class SaveServiceTest extends TestCase
         $this->actingAs($this->uploader)
             ->putJson(route('services.update', $service), $this->fullPayload([
                 'report_file' => null, 'report_copy_type' => null,
-                'start_date' => '2027-01-10', 'end_date' => '2027-01-12',
+                'start_date' => '2025-01-10', 'end_date' => '2025-01-12',
             ]))
             ->assertOk();
 
         $service->refresh();
-        $this->assertSame('2027-01-10', $service->start_date->toDateString());
+        $this->assertSame('2025-01-10', $service->start_date->toDateString());
         $this->assertSame($this->expectedCode('Balilihan', 2026, 1), $service->code);
     }
 
@@ -173,6 +173,28 @@ class SaveServiceTest extends TestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('not implemented yet');
         app(ReportReader::class);
+    }
+
+    /**
+     * Laravel reads the line EXTRACK_REPORT_READER=null as no value at all; every new install has that line.
+     */
+    public function test_report_reader_works_with_the_line_in_env_example(): void
+    {
+        $this->assertStringContainsString('EXTRACK_REPORT_READER=null', file_get_contents(base_path('.env.example')));
+        $before = $_SERVER['EXTRACK_REPORT_READER'] ?? null;
+        $_SERVER['EXTRACK_REPORT_READER'] = 'null';
+
+        try {
+            config(['extrack' => require config_path('extrack.php')]);
+        } finally {
+            if ($before === null) {
+                unset($_SERVER['EXTRACK_REPORT_READER']);
+            } else {
+                $_SERVER['EXTRACK_REPORT_READER'] = $before;
+            }
+        }
+
+        $this->assertInstanceOf(NullReportReader::class, app(ReportReader::class));
     }
 
     public function test_files_are_removed_when_saving_fails(): void
@@ -236,7 +258,7 @@ class SaveServiceTest extends TestCase
     public function test_oversized_post_shows_friendly_error(): void
     {
         Route::middleware('web')->post('/_test/too-large', fn () => throw new PostTooLargeException);
-        $message = 'This file is larger than the '.config('extrack.files.max_mb').' MB limit';
+        $message = 'The files in this save are too large together. One file may be up to '.config('extrack.files.max_mb').' MB. Save with fewer files, then add the rest by editing the record.';
 
         $this->actingAs($this->uploader)
             ->from(route('services.create'))

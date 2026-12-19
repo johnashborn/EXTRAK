@@ -1,8 +1,9 @@
 <?php
 
 return [
-    'demo' => env('APP_DEMO', false),
-    'report_reader' => env('EXTRACK_REPORT_READER', 'null'),   // later: 'template'
+    // One-click sign-in as anyone. Never in production, whatever APP_DEMO says: it would open the President's account.
+    'demo' => env('APP_DEMO', false) && env('APP_ENV', 'production') !== 'production',
+    'report_reader' => env('EXTRACK_REPORT_READER') ?? 'null',   // later: 'template'. Laravel reads =null in .env as no value
     'auth_provider' => env('AUTH_PROVIDER', 'local'),          // later: 'zitadel'
     'invite_days' => 7,
     // Wrong passwords allowed before sign-in waits: for one account from one address, and for one address over all accounts
@@ -31,6 +32,7 @@ return [
         ],
     ],
     'code' => ['format' => '{PREFIX}-{YEAR}-{SEQ}', 'seq_digits' => 3, 'assign_on' => 'publish'], // or 'draft'
+    'earliest_date' => '1980-01-01', // services before this are taken for a typing mistake (0206 for 2026)
     'draft' => ['required' => ['report_file', 'title']],
     'publish' => ['required' => ['title', 'category_id', 'department_id', 'municipality_id', 'barangay_ids', 'start_date', 'end_date', 'beneficiaries', 'sector_ids', 'narrative', 'report_file']],
     'files' => ['max_mb' => 20, 'types' => ['pdf', 'docx', 'xlsx', 'jpg', 'jpeg', 'png', 'webp'], 'report_types' => ['pdf', 'docx', 'jpg', 'jpeg', 'png'], 'max_photos' => 15, 'photo_types' => ['jpg', 'jpeg', 'png', 'webp']],
@@ -41,7 +43,7 @@ return [
         'phone_minutes' => 60,  // from claiming the link, the phone may send pages
         'keep_hours' => 24,     // from creation, the form may still use the pages
         'max_pages' => 30,
-        'page_max_px' => 2000,
+        'page_max_px' => 2400,   // long edge: about 200 dots per inch on A4, as office scanners do
         'page_max_kb' => 15360, // raw upload limit per page
     ],
     // ability => roles. The "own campus" and "own department" limits are applied by the policies and scopes, not here.

@@ -19,7 +19,7 @@
         </div>
 
         @if ($items->isEmpty())
-            <p class="popover-empty">You're all caught up. Newly published records and account changes show here.</p>
+            <p class="popover-empty">You're all caught up. Newly published records show here.</p>
         @else
             <ul class="notice-list">
                 @foreach ($items as $item)

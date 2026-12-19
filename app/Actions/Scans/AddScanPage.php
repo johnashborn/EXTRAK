@@ -16,8 +16,13 @@ class AddScanPage
 {
     public function __construct(private readonly ScanPageImage $images) {}
 
-    /** A page id that is already in the session is ignored, so a retried upload adds nothing. */
-    public function handle(ScanSession $session, UploadedFile $photo, string $pageId): void
+    /**
+     * A page id that is already in the session is ignored, so a retried upload adds nothing. `$order` is the phone's own
+     * list, so a page that failed and arrived later still goes to its place.
+     *
+     * @param  list<string>  $order
+     */
+    public function handle(ScanSession $session, UploadedFile $photo, string $pageId, array $order = []): void
     {
         if (collect($session->pages)->contains('page_id', $pageId)) {
             return;
@@ -31,7 +36,7 @@ class AddScanPage
 
         $disk = Storage::disk(AttachDocument::DISK);
 
-        DB::transaction(function () use ($session, $pageId, $jpeg, $disk) {
+        DB::transaction(function () use ($session, $pageId, $order, $jpeg, $disk) {
             $locked = ScanSession::whereKey($session->id)->lockForUpdate()->firstOrFail();
             if (! $locked->isUsableByPhone()) {
                 throw ValidationException::withMessages(['photo' => 'This link has expired. Make a new QR code on the computer.']);
@@ -53,7 +58,7 @@ class AddScanPage
             $disk->put($locked->directory().'/'.$file, $jpeg);
 
             $pages[] = ['page_id' => $pageId, 'file' => $file];
-            $locked->update(['pages' => $pages]);
+            $locked->update(['pages' => ScanSession::inOrder($pages, $order)]);
             $session->setRawAttributes($locked->getAttributes(), true);
         });
     }

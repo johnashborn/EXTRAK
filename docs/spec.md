@@ -274,7 +274,7 @@ A map of Bohol with a pin for every barangay that has a published service. Pins 
 
 ## 9. Activity log and notifications
 
-- **Activity log:** every create, publish, edit, delete, file upload, file replacement and file download, with who, when and what changed. The super admin can view it.
+- **Activity log:** every create, publish, edit, delete, file upload, file replacement and file download, with who, when and what changed. The super admin can view it. Opening the same file again within 30 minutes is not logged twice.
 - **Notifications (in-app):** a record is published (to the President, the campus's Campus Director and the campus's Extension Director; added 2026-12-14). No notification is sent for account changes: the only person who could receive it is the one President (decided 2026-12-13). A new account gets its invite link from the Users page. **[Open]** whether email is sent for anything besides the invite.
 
 ## 10. Data model (v2)
@@ -349,16 +349,20 @@ The deadline is the end of January 2027 (section 1.3). That leaves about 11 work
 
 ### 11.3 Planned features
 
-These features are agreed in principle but are not yet in the build plan. Each one needs the answers listed with it.
+The first feature below is built. The others are agreed in principle but are not yet in the build plan, and each needs the answers listed with it.
 
-**Scan with a phone (QR code). Built 2026-12-14, for the report only.** When the uploader marks the report as a scanned copy, EXTRACK shows a "Scan with my phone" button on the record form. It shows a QR code on the computer screen. The uploader scans it with their phone, photographs the paper report page by page, and the pages go to that record.
+**Scan with a phone (QR code). Built 2026-12-14 for the report, and 2026-12-19 for the other documents.** When the uploader marks the report, or a file under Other documents, as a scanned copy, EXTRACK shows a "Scan with my phone" button on the record form. It shows a QR code on the computer screen. The uploader scans it with their phone, photographs the paper page by page, and the pages go to that record.
 
 - The phone is not signed in, so the QR code holds a short-lived link that opens on one phone only and is tied to that uploader. Its token is stored only as a hash.
 - The photographed pages are joined into one PDF when the record is saved, so the record still has a single report file. It is saved as a scanned copy and named "<title> – scanned report.pdf". The PDF may not be larger than the file limit; if it is, the save fails and the pages are kept.
 - A draft cannot be saved without a report file, so the QR code works before the record exists, through a temporary scanning session. The pages are kept for 24 hours and deleted once the record is saved, or when the uploader cancels.
 - If the uploader also chooses a file, the chosen file is used and the scanned pages are not.
+- Each file under Other documents (attendance sheet, letter, proposal, MOA, other) has its own QR code, and the phone shows which one it is scanning. Its PDF is named after its kind, such as "<title> – scanned attendance sheet.pdf", with a number when the record already has one. Either the whole save succeeds or every scan is kept.
 - The phone has to reach the server. This works on the BISU server. In a local demo, the phone and the laptop must be on the same Wi-Fi (see the README).
-- Not built: attendance sheets and photos still use the normal upload, and the browser does not crop or straighten the photos. **[Open]** whether the campuses want either.
+- **The phone works as a scanner (added 2026-12-19).** After each photo it finds the page, straightens it, evens out shadows, whitens the paper and sharpens the text. The uploader sees the result before keeping it, and can fix the corners, turn the page, turn the clean-up off or retake the photo. The phone warns when a page looks blurry, is too small in the photo, or may be cut off; the warning never stops the uploader. All of this happens on the phone, with no outside service. A page is kept at up to 2400 pixels on its long edge, about 200 dots per inch on A4.
+- The phone's own camera app takes the picture. A live scanner view inside the page needs an https address, which the local demo does not have.
+- A page that is bent or folded is straightened only by its four corners, so it should lie flat.
+- Not built: activity photos still use the normal upload. **[Open]** whether the campuses want to send those from the phone as well.
 
 **Fill in the form from the accomplishment report (added 2026-12-09).** When the uploader attaches the accomplishment report, EXTRACK reads it and fills in the fields that are already written there: the dates, people reached, sectors, amount spent and a first draft of the narrative. Filled fields are highlighted, and the uploader checks and corrects each one before saving. EXTRACK never saves a value from the report that no one has checked.
 
@@ -427,4 +431,7 @@ These features are agreed in principle but are not yet in the build plan. Each o
 | 2026-12-17 | Interface animations with the motion.dev library (standard 7j): dashboard charts and totals, filtered lists, photo viewer, dialogs, menus, notifications, toasts and the record form. None of them play for people who turn on "reduce motion". The landing page is unchanged | Requested by the user |
 | 2026-12-17 | Repository filters cut to search, campus, department and year. The category, municipality, sector and sort controls are removed from the page; links that already carry them still work | Decided by the user |
 | 2026-12-14 | Scan with a phone is built for the accomplishment report (section 11.3): QR code on the record form, photos joined into one PDF when the record is saved. Attendance sheets and photos keep the normal upload | Decided by the user |
+| 2026-12-19 | Fixes from the final review of the whole project. A lost or expired invite, or a forgotten password, gets a new one-time link from the Users page (the President's comes from `extrack:president <email> --new-link`). A record's dates must be past and from 1980 on. A save is refused when someone else changed the record after the form was opened. A phone scan is saved exactly as the phone shows it. One-click demo sign-in never works in production | Found in review |
+| 2026-12-19 | Scan with a phone also works for the files under Other documents, one QR code per file (section 11.3). Activity photos keep the normal upload | Requested by the user |
+| 2026-12-19 | The phone page is now a scanner: it finds and straightens each page, removes shadows, sharpens the text and warns about blurry photos (section 11.3). Pages are kept at up to 2400 pixels instead of 2000, in files of about the same size | Requested by the user |
 | 2026-12-19 | Gaps found when the project was checked against this spec: sign-in waits after repeated wrong passwords (section 1.4, 5g); a draft Terms and Conditions page; the President's dashboard has the campus table, and its totals and categories open the records behind them (section 6.1); the President can read deleted records (section 3.2); Laravel and its packages updated for security fixes. Still missing from section 6: a map on the dashboards | Approved by the user |

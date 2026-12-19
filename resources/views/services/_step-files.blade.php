@@ -80,31 +80,11 @@
 
         <div class="attachment-rows" data-attachment-rows>
             @for ($i = 0; $i < 3; $i++)
-                <div class="attachment-row" data-attachment-row>
-                    <div class="field">
-                        <label for="attachments-{{ $i }}-file">File</label>
-                        <input id="attachments-{{ $i }}-file" name="attachments[{{ $i }}][file]" type="file" class="file-input"
-                               accept="{{ collect($types)->map(fn ($t) => '.'.$t)->implode(',') }}">
-                    </div>
-                    <div class="field">
-                        <label for="attachments-{{ $i }}-kind">Kind</label>
-                        <select id="attachments-{{ $i }}-kind" name="attachments[{{ $i }}][kind]">
-                            @foreach ($kinds as $kind)
-                                <option value="{{ $kind->value }}">{{ $kind->label() }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="field">
-                        <label for="attachments-{{ $i }}-copy">Copy</label>
-                        <select id="attachments-{{ $i }}-copy" name="attachments[{{ $i }}][copy_type]">
-                            @foreach (\App\Enums\CopyType::cases() as $copy)
-                                <option value="{{ $copy->value }}">{{ $copy === \App\Enums\CopyType::Scanned ? 'Scanned copy' : 'Soft copy' }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
+                @include('services._attachment-row', ['row' => $i])
             @endfor
         </div>
+        {{-- The blank row behind "Add another file"; upload.js puts the next number where __row__ stands. --}}
+        <template data-attachment-template>@include('services._attachment-row', ['row' => '__row__'])</template>
         <p><button type="button" class="btn btn-ghost btn-sm" data-add-attachment hidden><x-icon name="plus" /> Add another file</button></p>
     </div>
 </fieldset>

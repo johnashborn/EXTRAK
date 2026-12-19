@@ -50,6 +50,20 @@ class ScanSession extends Model
         return count($this->pages ?? []);
     }
 
+    /**
+     * Pages in the order of the given ids; pages not in the list keep their order after them.
+     *
+     * @param  list<array{page_id: string, file: string}>  $pages
+     * @param  list<string>  $ids
+     * @return list<array{page_id: string, file: string}>
+     */
+    public static function inOrder(array $pages, array $ids): array
+    {
+        $place = array_flip($ids);
+
+        return collect($pages)->sortBy(fn (array $page) => $place[$page['page_id']] ?? PHP_INT_MAX)->values()->all();
+    }
+
     /** The folder on the private disk that holds the page images. */
     public function directory(): string
     {

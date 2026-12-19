@@ -6,12 +6,13 @@ use GdImage;
 use InvalidArgumentException;
 
 /**
- * Turns whatever the phone sent into a clean page: a JPEG (quality 85) upright by its EXIF orientation, with the
- * long edge no longer than page_max_px, and no metadata. Anything GD cannot decode is refused.
+ * Turns whatever the phone sent into a page to store: a JPEG upright by its EXIF orientation, with the long edge no
+ * longer than page_max_px, and no metadata. Anything GD cannot decode is refused.
  */
 class ScanPageImage
 {
-    private const QUALITY = 85;
+    /** Text is as sharp at 70 as at 85, in a much smaller file. The others are for pages too heavy for their share. */
+    private const QUALITIES = [70, 55, 40];
 
     private const MAX_PIXELS = 40_000_000;
 
@@ -41,10 +42,25 @@ class ScanPageImage
         imagefill($page, 0, 0, imagecolorallocate($page, 255, 255, 255));
         imagecopyresampled($page, $source, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
 
-        ob_start();
-        imagejpeg($page, null, self::QUALITY);
+        return $this->encode($page);
+    }
 
-        return (string) ob_get_clean();
+    /** The JPEG of a page, small enough that a scan with the most pages allowed still fits the file limit. */
+    private function encode(GdImage $page): string
+    {
+        $share = 0.98 * config('extrack.files.max_mb') * 1024 * 1024 / config('extrack.scan.max_pages');
+
+        foreach (self::QUALITIES as $quality) {
+            ob_start();
+            imagejpeg($page, null, $quality);
+            $jpeg = (string) ob_get_clean();
+
+            if (strlen($jpeg) <= $share) {
+                break;
+            }
+        }
+
+        return $jpeg;
     }
 
     /** The EXIF orientation of a JPEG (1 when there is none, or the file is not a JPEG). */

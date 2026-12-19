@@ -6,6 +6,7 @@ use App\Actions\Documents\AttachDocument;
 use App\Actions\Documents\RemoveDocument;
 use App\Enums\CopyType;
 use App\Enums\DocumentKind;
+use App\Models\Scopes\HideOtherCampusDrafts;
 use App\Models\Service;
 use App\Models\User;
 use App\Services\ActivityLogger;
@@ -14,6 +15,7 @@ use DateTimeInterface;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
@@ -26,20 +28,28 @@ class UpdateService
         private readonly AttachDocument $attach,
         private readonly RemoveDocument $remove,
         private readonly ActivityLogger $log,
-    ) {
-    }
+    ) {}
 
     /**
      * @param  array<string, mixed>  $fields
      * @param  list<array{file: UploadedFile, kind: DocumentKind, copy_type: CopyType}>  $attachments
      * @param  list<int>  $removeDocumentIds
+     * @param  ?string  $openedVersion  Service::version() when the form was opened; a save over a newer one is refused
+     *
+     * @throws ValidationException when someone else changed the record meanwhile
      */
-    public function handle(User $by, Service $s, array $fields, array $attachments = [], array $removeDocumentIds = []): Service
+    public function handle(User $by, Service $s, array $fields, array $attachments = [], array $removeDocumentIds = [], ?string $openedVersion = null): Service
     {
         $stored = [];
 
         try {
-            return DB::transaction(function () use ($by, $s, $fields, $attachments, $removeDocumentIds, &$stored) {
+            return DB::transaction(function () use ($by, $s, $fields, $attachments, $removeDocumentIds, $openedVersion, &$stored) {
+                // One editor at a time, compared with what is saved now and not with what this request loaded.
+                $s->setRawAttributes(Service::withoutGlobalScope(HideOtherCampusDrafts::class)->whereKey($s->getKey())->lockForUpdate()->firstOrFail()->getAttributes(), true);
+                if ($openedVersion !== null && $openedVersion !== $s->version()) {
+                    throw ValidationException::withMessages(['version' => 'This record was changed after you opened this form (by someone else, or by your own last save), so this save was stopped. Copy what you typed, reload the page, and add your changes again.']);
+                }
+
                 $this->saveFields($by, $s, $fields);
 
                 $newReportIds = [];

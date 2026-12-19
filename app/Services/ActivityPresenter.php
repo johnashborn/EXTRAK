@@ -107,6 +107,7 @@ class ActivityPresenter
             'document_viewed' => 'Opened the file.',
             'document_downloaded' => 'Downloaded the file.',
             'user_invited' => 'Invited as '.$this->roleLabel($c['role'] ?? null).'.',
+            'sign_in_link_made' => 'Made a new sign-in link.',
             'user_updated' => $c === [] ? 'Saved with no changes.' : 'Changed '.$this->fieldList(array_keys($c)).'.',
             'president_changed' => 'Made University President'.($c['from'] ?? [] ? ' (handed over from '.implode(', ', (array) $c['from']).')' : '').'.',
             'user_deactivated' => 'Can no longer sign in.',

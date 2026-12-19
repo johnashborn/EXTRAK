@@ -374,11 +374,11 @@ class ReportExport
         }
         $summary('Category', $byCategory);
 
-        $lines[] = ['Code', 'Service', 'Campus', 'Category', 'Location', 'Start', 'End', 'People reached', 'Amount spent (PHP)', 'Sectors', 'Partners', 'Outcome'];
+        $lines[] = ['Code', 'Service', 'Campus', 'Department', 'Category', 'Location', 'Start', 'End', 'People reached', 'Amount spent (PHP)', 'Sectors', 'Partners', 'Outcome'];
         foreach ($rows as $r) {
-            $lines[] = [$r['code'], $r['title'], $r['campus'], $r['category'], $r['place'], $r['start'], $r['end'], $r['reached'], $r['cents'] !== null ? $this->plain($r['cents']) : '', $r['sectors'], $r['partners'], $r['narrative']];
+            $lines[] = [$r['code'], $r['title'], $r['campus'], $r['department'], $r['category'], $r['place'], $r['start'], $r['end'], $r['reached'], $r['cents'] !== null ? $this->plain($r['cents']) : '', $r['sectors'], $r['partners'], $r['narrative']];
         }
-        $lines[] = ['Total', '', '', '', '', '', '', $totals['reached'], number_format($totals['spent'], 2, '.', ''), '', '', ''];
+        $lines[] = ['Total', '', '', '', '', '', '', '', $totals['reached'], number_format($totals['spent'], 2, '.', ''), '', '', ''];
 
         return $lines;
     }

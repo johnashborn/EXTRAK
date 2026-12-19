@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Actions\Services\ServiceFields;
 use App\Enums\DocumentKind;
 use App\Enums\ServiceState;
 use App\Models\Scopes\HideOtherCampusDrafts;
@@ -103,6 +104,21 @@ class Service extends Model
     public function pageUrl(): string
     {
         return route($this->trashed() ? 'deleted_services.show' : 'services.show', $this);
+    }
+
+    /**
+     * A fingerprint of everything the record form edits. The form sends back the one it was opened with, so a save can
+     * tell that somebody else changed the record meanwhile.
+     */
+    public function version(): string
+    {
+        $fields = array_map(fn (string $column) => (string) $this->getRawOriginal($column), ServiceFields::COLUMNS);
+        $ids = fn (string $relation, string $key) => $this->{$relation}()->pluck($key)->map(fn ($id) => (int) $id)->sort()->values()->all();
+
+        return sha1((string) json_encode([
+            $this->getRawOriginal('state'), $fields,
+            $ids('barangays', 'barangays.id'), $ids('sectors', 'beneficiary_sectors.id'), $ids('documents', 'documents.id'),
+        ]));
     }
 
     /** A stand-in for the record this user is about to add, so policies can be asked about it (add form, publish check). */

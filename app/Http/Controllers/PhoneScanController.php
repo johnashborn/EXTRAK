@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Actions\Scans\AddScanPage;
 use App\Actions\Scans\FinishScan;
 use App\Actions\Scans\RemoveScanPage;
+use App\Enums\DocumentKind;
 use App\Http\Requests\AddScanPageRequest;
+use App\Http\Requests\FinishScanRequest;
 use App\Models\ScanSession;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -32,11 +34,11 @@ class PhoneScanController extends Controller
         $problem = $this->problem($request, $session);
 
         if ($problem === 'finished') {
-            return response()->view('scan.phone', ['session' => $session, 'title' => $this->title($session), 'message' => self::MESSAGES['finished'], 'done' => true]);
+            return response()->view('scan.phone', ['session' => $session, 'title' => $this->title($request, $session), 'message' => self::MESSAGES['finished'], 'done' => true]);
         }
 
         if ($problem !== null) {
-            return response()->view('scan.phone', ['session' => $session, 'title' => $this->title($session), 'message' => self::MESSAGES[$problem], 'done' => false], 409);
+            return response()->view('scan.phone', ['session' => $session, 'title' => $this->title($request, $session), 'message' => self::MESSAGES[$problem], 'done' => false], 409);
         }
 
         $cookie = null;
@@ -46,7 +48,7 @@ class PhoneScanController extends Controller
                 ->update(['device_hash' => hash('sha256', $key), 'claimed_at' => now()]);
 
             if ($claimed === 0) { // another phone got there first
-                return response()->view('scan.phone', ['session' => $session, 'title' => $this->title($session), 'message' => self::MESSAGES['in_use'], 'done' => false], 409);
+                return response()->view('scan.phone', ['session' => $session, 'title' => $this->title($request, $session), 'message' => self::MESSAGES['in_use'], 'done' => false], 409);
             }
 
             $cookie = cookie($this->cookieName($session), $key, (int) config('extrack.scan.phone_minutes'), '/', null, null, true, false, 'lax');
@@ -55,7 +57,7 @@ class PhoneScanController extends Controller
 
         $response = response()->view('scan.phone', [
             'session' => $session,
-            'title' => $this->title($session),
+            'title' => $this->title($request, $session),
             'message' => null,
             'done' => false,
             'pageIds' => collect($session->pages)->pluck('page_id')->all(),
@@ -72,7 +74,7 @@ class PhoneScanController extends Controller
             return $blocked;
         }
 
-        $add->handle($session, $request->file('photo'), $request->validated('page_id'));
+        $add->handle($session, $request->file('photo'), $request->validated('page_id'), $request->validated('page_ids') ?? []);
 
         return response()->json(['pages' => $session->pageCount()]);
     }
@@ -88,13 +90,13 @@ class PhoneScanController extends Controller
         return response()->json(['pages' => $session->pageCount()]);
     }
 
-    public function finish(Request $request, FinishScan $finish, string $token): JsonResponse
+    public function finish(FinishScanRequest $request, FinishScan $finish, string $token): JsonResponse
     {
         if ($blocked = $this->blocked($request, $token, $session)) {
             return $blocked;
         }
 
-        $finish->handle($session);
+        $finish->handle($session, $request->validated('page_ids'));
 
         return response()->json(['pages' => $session->pageCount()]);
     }
@@ -142,8 +144,16 @@ class PhoneScanController extends Controller
         return "scan_device_{$session->id}";
     }
 
-    private function title(ScanSession $session): string
+    /** What the phone page is headed: the kind of document named in the link, and the record once it has a title. */
+    private function title(Request $request, ScanSession $session): string
     {
-        return $session->service?->title ?: 'Accomplishment report';
+        $kind = DocumentKind::tryFrom($request->string('for')->toString());
+        $title = $session->service?->title;
+
+        return match (true) {
+            $kind === null => $title ?: 'Accomplishment report',
+            filled($title) => "{$kind->label()}: {$title}",
+            default => $kind->label(),
+        };
     }
 }

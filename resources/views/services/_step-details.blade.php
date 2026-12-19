@@ -117,11 +117,11 @@
         <div class="field-row">
             <div class="field">
                 <label for="start_date">Start date {!! $check('start_date') !!}</label>
-                <input id="start_date" name="start_date" type="date" value="{{ old('start_date', $service->start_date?->toDateString()) }}">
+                <input id="start_date" name="start_date" type="date" min="{{ config('extrack.earliest_date') }}" max="{{ now()->toDateString() }}" value="{{ old('start_date', $service->start_date?->toDateString()) }}">
             </div>
             <div class="field">
                 <label for="end_date">End date {!! $check('end_date') !!}</label>
-                <input id="end_date" name="end_date" type="date" value="{{ old('end_date', $service->end_date?->toDateString()) }}">
+                <input id="end_date" name="end_date" type="date" min="{{ config('extrack.earliest_date') }}" max="{{ now()->toDateString() }}" value="{{ old('end_date', $service->end_date?->toDateString()) }}">
             </div>
         </div>
 

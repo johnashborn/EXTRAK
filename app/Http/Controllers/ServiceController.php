@@ -2,8 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Actions\Scans\ConsumeScan;
-use App\Actions\Scans\ScanToReportFile;
+use App\Actions\Scans\SaveWithScans;
 use App\Actions\Services\CreateService;
 use App\Actions\Services\DeleteService;
 use App\Actions\Services\DiscardDraft;
@@ -28,8 +27,9 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /**
  * Adding, editing, publishing and discarding records. Every rule is checked here on the server;
@@ -68,36 +68,21 @@ class ServiceController extends Controller
         return view('services.form', $this->formData($service));
     }
 
-    public function store(SaveServiceRequest $request, CreateService $create, PublishService $publish, ScanToReportFile $scanToReport, ConsumeScan $consume): JsonResponse|RedirectResponse
+    public function store(SaveServiceRequest $request, CreateService $create, PublishService $publish, SaveWithScans $withScans): JsonResponse|RedirectResponse
     {
         Gate::authorize('create', Service::class);
 
-        $fields = $request->fields();
-        $scan = $request->scanSession();
-        $temporary = $scan ? $scanToReport->handle($scan, (string) $fields['title']) : null;
+        $service = $withScans->handle($request->scans(), fn (array $scanned) => $create->handle(
+            $request->user(),
+            $request->fields(),
+            $request->reportFile($scanned),
+            $request->reportCopy(),
+            $request->attachments($scanned),
+        ));
 
-        try {
-            $service = $create->handle(
-                $request->user(),
-                $fields,
-                $request->reportFile() ?? $temporary,
-                $request->reportCopy(),
-                $request->attachments(),
-            );
-
-            if ($scan) {
-                $consume->handle($scan); // the pages are in the saved report now
-            }
-        } finally {
-            $this->discard($temporary);
-        }
-
-        if ($request->intent() === 'publish') {
-            Gate::authorize('publish', $service);
-            $publish->handle($request->user(), $service);
-        }
-
-        return $this->saved($request, $service, $request->intent() === 'publish' ? 'Record published.' : 'Draft saved.');
+        return $request->intent() === 'publish'
+            ? $this->publishSaved($request, $service, $publish)
+            : $this->saved($request, $service, 'Draft saved.');
     }
 
     public function show(Service $service, RecordPage $page): View
@@ -114,36 +99,25 @@ class ServiceController extends Controller
         return view('services.form', $this->formData($service->load(['documents', 'barangays', 'sectors'])));
     }
 
-    public function update(SaveServiceRequest $request, Service $service, UpdateService $update, PublishService $publish, ScanToReportFile $scanToReport, ConsumeScan $consume): JsonResponse|RedirectResponse
+    public function update(SaveServiceRequest $request, Service $service, UpdateService $update, PublishService $publish, SaveWithScans $withScans): JsonResponse|RedirectResponse
     {
         Gate::authorize('update', $service);
 
-        $fields = $request->fields();
-        $scan = $request->scanSession();
-        $temporary = $scan ? $scanToReport->handle($scan, (string) ($fields['title'] ?? $service->title)) : null;
-
-        $attachments = $request->attachments();
-        if ($report = $request->reportFile() ?? $temporary) {
-            $attachments[] = ['file' => $report, 'kind' => DocumentKind::AccomplishmentReport, 'copy_type' => $request->reportCopy()];
-        }
-
         $wasDraft = $service->state === ServiceState::Draft;
 
-        try {
-            $update->handle($request->user(), $service, $fields, $attachments, $request->removeDocumentIds());
-
-            if ($scan) {
-                $consume->handle($scan);
+        $withScans->handle($request->scans(), function (array $scanned) use ($request, $service, $update) {
+            $attachments = $request->attachments($scanned);
+            if ($report = $request->reportFile($scanned)) {
+                $attachments[] = ['file' => $report, 'kind' => DocumentKind::AccomplishmentReport, 'copy_type' => $request->reportCopy()];
             }
-        } finally {
-            $this->discard($temporary);
-        }
+
+            return $update->handle(
+                $request->user(), $service, $request->fields(), $attachments, $request->removeDocumentIds(), $request->openedVersion(),
+            );
+        });
 
         if ($wasDraft && $request->intent() === 'publish') {
-            Gate::authorize('publish', $service);
-            $publish->handle($request->user(), $service);
-
-            return $this->saved($request, $service, 'Record published.');
+            return $this->publishSaved($request, $service, $publish);
         }
 
         return $this->saved($request, $service, $wasDraft ? 'Draft saved.' : 'Changes saved.');
@@ -181,6 +155,27 @@ class ServiceController extends Controller
     }
 
     /**
+     * Publishes the record the form has just saved. If that fails, the saved draft is still there, so the person goes to
+     * it with an explanation; an error on the form would make them save the same record twice.
+     */
+    private function publishSaved(Request $request, Service $service, PublishService $publish): JsonResponse|RedirectResponse
+    {
+        Gate::authorize('publish', $service);
+
+        try {
+            $publish->handle($request->user(), $service);
+        } catch (Throwable $e) {
+            report($e);
+            $reason = $e instanceof ValidationException ? ' '.$e->getMessage() : ' Try "Publish record" again in a moment.';
+            $request->session()->flash('publish_failed', 'The record was saved as a draft, but it could not be published.'.$reason);
+
+            return $this->saved($request, $service, 'Draft saved.');
+        }
+
+        return $this->saved($request, $service, 'Record published.');
+    }
+
+    /**
      * Filters that have no control on the page and only arrive with a link, such as a category from the dashboard.
      * The page names them, so the list never looks filtered without saying why.
      *
@@ -204,14 +199,6 @@ class ServiceController extends Controller
         }
 
         return $shown;
-    }
-
-    /** Deletes the temporary PDF made from a phone scan. */
-    private function discard(?UploadedFile $temporary): void
-    {
-        if ($temporary !== null) {
-            @unlink($temporary->getPathname());
-        }
     }
 
     private function saved(Request $request, Service $service, string $status): JsonResponse|RedirectResponse

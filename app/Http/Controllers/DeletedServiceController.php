@@ -6,6 +6,8 @@ use App\Enums\ServiceState;
 use App\Models\Service;
 use App\Services\RecordPage;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -34,5 +36,14 @@ class DeletedServiceController extends Controller
         abort_unless($service->trashed(), 404);
 
         return view('services.show', $page->data($service));
+    }
+
+    /** For the repository address of a record that is no longer there. */
+    public static function instead(Request $request): RedirectResponse
+    {
+        $service = Service::onlyTrashed()->find($request->route('service'));
+        abort_unless($service !== null && $request->user()?->can('view', $service), 404);
+
+        return redirect($service->pageUrl());
     }
 }

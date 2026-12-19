@@ -43,6 +43,31 @@
         @endcan
     </x-slot:actions>
 
+    {{-- Why a publish or delete from this page was refused, so the buttons never seem to do nothing. --}}
+    @if ($errors->any() || session('publish_failed'))
+        <div class="callout callout-danger" role="alert">
+            <x-icon name="alert" />
+            <div>
+                @if (session('publish_failed'))
+                    <p>{{ session('publish_failed') }}</p>
+                @endif
+                @if ($errors->any())
+                    <p>{{ $published ? 'That did not work:' : 'This record is not ready to publish:' }}</p>
+                    <ul>
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                @endif
+                @if (! $published)
+                    @can('update', $service)
+                        <p><a href="{{ route('services.edit', $service) }}">Edit the record</a></p>
+                    @endcan
+                @endif
+            </div>
+        </div>
+    @endif
+
     @if ($deleted)
         <div class="callout callout-warning" role="status">
             <x-icon name="trash" />

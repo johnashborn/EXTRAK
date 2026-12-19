@@ -10,6 +10,7 @@
         @endif
     </x-slot:lead>
 
+    @php($renaming = old('renaming'))
     @if ($errors->any())
         <div class="callout callout-warning" role="alert">
             <x-icon name="alert" />
@@ -66,12 +67,12 @@
                     </div>
                     <div class="field">
                         <label for="new-code">Code</label>
-                        <input id="new-code" class="input-code" name="code" type="text" maxlength="20" value="{{ old('code') }}" required>
+                        <input id="new-code" class="input-code" name="code" type="text" maxlength="20" value="{{ $renaming ? '' : old('code') }}" required>
                     </div>
                 @endif
                 <div class="field filter-search">
                     <label for="new-name">Name</label>
-                    <input id="new-name" name="name" type="text" maxlength="255" value="{{ old('name') }}" required>
+                    <input id="new-name" name="name" type="text" maxlength="255" value="{{ $renaming ? '' : old('name') }}" required>
                 </div>
                 <div class="filters-actions">
                     <button type="submit" class="btn btn-primary"><x-icon name="plus" /> Add</button>
@@ -116,12 +117,12 @@
                                 <td>{{ $item->campus->name }}</td>
                                 <td class="cell-code">
                                     <label for="code-{{ $item->id }}" class="sr-only">Code of {{ $item->name }}</label>
-                                    <input id="code-{{ $item->id }}" class="input-code" name="code" type="text" maxlength="20" value="{{ $item->code }}" form="rename-{{ $item->id }}" required>
+                                    <input id="code-{{ $item->id }}" class="input-code" name="code" type="text" maxlength="20" value="{{ $renaming == $item->id ? old('code') : $item->code }}" form="rename-{{ $item->id }}" required>
                                 </td>
                             @endif
                             <td>
                                 <label for="name-{{ $item->id }}" class="sr-only">Name of {{ $item->name }}</label>
-                                <input id="name-{{ $item->id }}" name="name" type="text" maxlength="255" value="{{ $item->name }}" form="rename-{{ $item->id }}" required>
+                                <input id="name-{{ $item->id }}" name="name" type="text" maxlength="255" value="{{ $renaming == $item->id ? old('name') : $item->name }}" form="rename-{{ $item->id }}" required>
                             </td>
                             @if ($editable)
                                 <td>
@@ -132,6 +133,7 @@
                                 <form id="rename-{{ $item->id }}" method="POST" action="{{ route('settings.update', [$type, $item]) }}">
                                     @csrf
                                     @method('PATCH')
+                                    <input type="hidden" name="renaming" value="{{ $item->id }}">
                                     <button type="submit" class="btn btn-secondary btn-sm">Rename</button>
                                 </form>
                                 @if ($editable)

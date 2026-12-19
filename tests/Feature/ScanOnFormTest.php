@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Scans\ConsumeScan;
 use App\Enums\CopyType;
 use App\Enums\DocumentKind;
 use App\Enums\ServiceState;
@@ -11,6 +12,8 @@ use App\Models\Service;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use RuntimeException;
 use Tests\Concerns\ServiceFixtures;
 use Tests\TestCase;
 
@@ -210,5 +213,202 @@ class ScanOnFormTest extends TestCase
         $this->actingAs($this->director)->get(route('services.create'))
             ->assertOk()
             ->assertSee('Scan with my phone');
+    }
+
+    public function test_scan_without_pages_says_to_take_the_photos(): void
+    {
+        $session = ScanSession::factory()->create(['user_id' => $this->director->id]);
+
+        $this->save($this->scanPayload($session))->assertUnprocessable()
+            ->assertJsonValidationErrors(['report_file' => 'The phone has not sent any pages yet.']);
+    }
+
+    public function test_scan_whose_page_files_are_gone_is_refused_not_an_error(): void
+    {
+        $session = $this->scan();
+        Storage::disk('local')->deleteDirectory($session->directory());
+
+        $this->save($this->scanPayload($session))->assertUnprocessable()->assertJsonValidationErrors(['report_file' => self::REFUSED]);
+        $this->assertSame(0, Service::withoutGlobalScopes()->count());
+    }
+
+    public function test_a_scan_spent_by_another_save_makes_no_second_record(): void
+    {
+        $session = $this->scan();
+        $stale = ScanSession::find($session->id);
+        $session->update(['status' => ScanSession::CONSUMED]);
+
+        $saved = false;
+        try {
+            app(ConsumeScan::class)->during($stale, function () use (&$saved) {
+                $saved = true;
+            });
+            $this->fail('A spent scan was used again.');
+        } catch (ValidationException $e) {
+            $this->assertSame([self::REFUSED], $e->errors()['report_file']);
+        }
+        $this->assertFalse($saved);
+    }
+
+    public function test_a_failed_save_gives_the_scan_back(): void
+    {
+        $session = $this->scan();
+
+        try {
+            app(ConsumeScan::class)->during($session, fn () => throw new RuntimeException('disk full'));
+        } catch (RuntimeException) {
+        }
+
+        $this->assertSame(ScanSession::FINISHED, $session->refresh()->status);
+        $this->assertCount(2, Storage::disk('local')->allFiles($session->directory()));
+    }
+
+    public function test_a_page_that_arrives_during_the_save_is_not_lost(): void
+    {
+        $session = $this->scan(attributes: ['status' => ScanSession::OPEN]);
+        $read = ScanSession::find($session->id);
+        $session->update(['pages' => [...$session->pages, ['page_id' => 'page-late', 'file' => 'ccc.jpg']]]);
+
+        try {
+            app(ConsumeScan::class)->during($read, fn () => $this->fail('Saved without the late page.'));
+        } catch (ValidationException $e) {
+            $this->assertStringContainsString('still sending pages', $e->errors()['report_file'][0]);
+        }
+        $this->assertCount(3, $session->refresh()->pages);
+    }
+
+    /** One "Other documents" row that sends a scan and no file. */
+    private function row(ScanSession $session, array $overrides = []): array
+    {
+        return array_merge(['kind' => DocumentKind::Attendance->value, 'copy_type' => CopyType::Scanned->value, 'scan_session_id' => $session->id], $overrides);
+    }
+
+    public function test_other_documents_can_be_phone_scans(): void
+    {
+        $report = $this->scan();
+        $attendance = $this->scan();
+        $letter = $this->scan();
+
+        $this->save($this->scanPayload($report, ['attachments' => [
+            $this->row($attendance),
+            ['kind' => DocumentKind::Proposal->value, 'copy_type' => CopyType::Soft->value, 'scan_session_id' => ''], // an unused row
+            $this->row($letter, ['kind' => DocumentKind::Letter->value, 'copy_type' => CopyType::Soft->value]),
+            ['file' => $this->pdf('moa.pdf'), 'kind' => DocumentKind::Moa->value, 'copy_type' => CopyType::Soft->value],
+        ]]))->assertOk();
+
+        $service = Service::withoutGlobalScopes()->firstOrFail();
+        $this->assertSame([
+            'Mushroom growing for farmers – scanned report.pdf',
+            'Mushroom growing for farmers – scanned attendance sheet.pdf',
+            'Mushroom growing for farmers – scanned letter.pdf',
+            'moa.pdf',
+        ], $service->documents()->orderBy('id')->pluck('original_name')->all());
+
+        $scanned = $service->documents()->whereIn('kind', [DocumentKind::Attendance, DocumentKind::Letter])->get();
+        $this->assertCount(2, $scanned);
+        foreach ($scanned as $document) {
+            $this->assertSame(CopyType::Scanned, $document->copy_type);
+            $this->assertSame('application/pdf', $document->mime);
+            $this->assertSame(2, substr_count(Storage::disk('local')->get($document->path), '/Type /Page '));
+        }
+        foreach ([$report, $attendance, $letter] as $session) {
+            $this->assertSame(ScanSession::CONSUMED, $session->refresh()->status);
+            $this->assertSame([], Storage::disk('local')->allFiles($session->directory()));
+        }
+    }
+
+    public function test_scans_of_the_same_kind_get_different_names(): void
+    {
+        $service = $this->completeService($this->balilihan);
+        $edit = fn (array $rows) => $this->actingAs($this->director)->putJson(
+            route('services.update', $service),
+            $this->fullPayload(['intent' => 'draft', 'report_file' => null, 'report_copy_type' => null, 'attachments' => $rows]),
+        )->assertOk();
+
+        $edit([$this->row($this->scan(attributes: ['service_id' => $service->id])), $this->row($this->scan(attributes: ['service_id' => $service->id]))]);
+        $edit([$this->row($this->scan(attributes: ['service_id' => $service->id]))]);
+
+        $this->assertSame([
+            'Mushroom growing for farmers – scanned attendance sheet.pdf',
+            'Mushroom growing for farmers – scanned attendance sheet 2.pdf',
+            'Mushroom growing for farmers – scanned attendance sheet 3.pdf',
+        ], $service->documents()->where('kind', DocumentKind::Attendance)->orderBy('id')->pluck('original_name')->all());
+    }
+
+    public function test_chosen_file_wins_over_a_row_scan(): void
+    {
+        $session = $this->scan();
+
+        $this->save($this->fullPayload(['attachments' => [$this->row($session, ['file' => $this->pdf('mine.pdf')])]]))->assertOk();
+
+        $documents = Service::withoutGlobalScopes()->firstOrFail()->documents()->where('kind', DocumentKind::Attendance)->get();
+        $this->assertSame(['mine.pdf'], $documents->pluck('original_name')->all());
+        $this->assertSame(ScanSession::FINISHED, $session->refresh()->status);
+    }
+
+    public function test_a_row_scan_the_user_may_not_use_is_refused(): void
+    {
+        $someoneElse = User::factory()->extensionDirector($this->balilihan)->create();
+        $good = $this->scan();
+        $bad = [
+            'another user' => $this->scan($someoneElse),
+            'consumed' => $this->scan(attributes: ['status' => ScanSession::CONSUMED]),
+            'another record' => $this->scan(attributes: ['service_id' => $this->completeService($this->balilihan)->id]),
+        ];
+
+        foreach ($bad as $label => $session) {
+            $this->save($this->fullPayload(['attachments' => [$this->row($good), $this->row($session)]]))
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors(['attachments.1.scan_session_id' => 'Attendance sheet: '.self::REFUSED]);
+            $this->assertSame(ScanSession::FINISHED, $good->refresh()->status, $label);
+        }
+        $this->save($this->fullPayload(['attachments' => [$this->row($good, ['scan_session_id' => ['x']])]]))->assertUnprocessable();
+
+        $this->assertSame(1, Service::withoutGlobalScopes()->count());
+    }
+
+    public function test_a_row_scan_without_pages_says_to_take_the_photos(): void
+    {
+        $session = ScanSession::factory()->create(['user_id' => $this->director->id]);
+
+        $this->save($this->fullPayload(['attachments' => [$this->row($session)]]))->assertUnprocessable()
+            ->assertJsonValidationErrors(['attachments.0.scan_session_id' => 'Attendance sheet: The phone has not sent any pages yet.']);
+    }
+
+    public function test_one_scan_cannot_be_used_twice_in_one_save(): void
+    {
+        $session = $this->scan();
+
+        $this->save($this->scanPayload($session, ['attachments' => [$this->row($session)]]))->assertUnprocessable();
+
+        $this->assertSame(0, Service::withoutGlobalScopes()->count());
+        $this->assertSame(ScanSession::FINISHED, $session->refresh()->status);
+        $this->assertCount(2, Storage::disk('local')->allFiles($session->directory()));
+    }
+
+    public function test_a_row_scan_over_the_size_limit_is_a_validation_error(): void
+    {
+        config(['extrack.files.max_mb' => 0.001]);
+        $service = $this->completeService($this->balilihan);
+        $session = $this->scan(attributes: ['service_id' => $service->id]);
+
+        $this->actingAs($this->director)->putJson(route('services.update', $service), $this->fullPayload([
+            'intent' => 'draft', 'report_file' => null, 'report_copy_type' => null, 'attachments' => [$this->row($session)],
+        ]))->assertUnprocessable()->assertJsonValidationErrors([
+            'attachments.0.scan_session_id' => 'The scanned attendance sheet is larger than 0.001 MB. Remove some pages or scan again.',
+        ]);
+
+        $this->assertSame(ScanSession::FINISHED, $session->refresh()->status);
+        $this->assertSame(0, $service->documents()->where('kind', DocumentKind::Attendance)->count());
+    }
+
+    public function test_every_other_documents_row_offers_the_phone(): void
+    {
+        $html = $this->actingAs($this->director)->get(route('services.create'))->assertOk()->getContent();
+
+        foreach ([0, 1, 2, '__row__'] as $row) { // __row__ is the blank row behind "Add another file"
+            $this->assertStringContainsString('name="attachments['.$row.'][scan_session_id]"', $html);
+        }
+        $this->assertSame(5, substr_count($html, 'data-scan-start')); // the report, three rows and the blank row
     }
 }

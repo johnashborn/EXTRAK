@@ -4,7 +4,8 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "test": "node --test \"tests/js/*.test.js\""
     },
     "devDependencies": {
         "concurrently": "^10.0.3",

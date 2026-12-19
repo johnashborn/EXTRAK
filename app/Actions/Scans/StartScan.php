@@ -2,6 +2,7 @@
 
 namespace App\Actions\Scans;
 
+use App\Enums\DocumentKind;
 use App\Models\ScanSession;
 use App\Models\Service;
 use App\Models\User;
@@ -11,8 +12,11 @@ class StartScan
 {
     public function __construct(private readonly PruneScans $prune) {}
 
-    /** @return array{session: ScanSession, url: string} */
-    public function handle(User $by, ?Service $service): array
+    /**
+     * @param  ?DocumentKind  $kind  what is being scanned; only shown on the phone, so it travels in the link
+     * @return array{session: ScanSession, url: string}
+     */
+    public function handle(User $by, ?Service $service, ?DocumentKind $kind = null): array
     {
         $this->prune->handle();
 
@@ -26,6 +30,6 @@ class StartScan
             'pages' => [],
         ]);
 
-        return ['session' => $session, 'url' => rtrim((string) config('extrack.scan.phone_url'), '/').'/scan/'.$token];
+        return ['session' => $session, 'url' => rtrim((string) config('extrack.scan.phone_url'), '/').'/scan/'.$token.($kind ? '?for='.$kind->value : '')];
     }
 }

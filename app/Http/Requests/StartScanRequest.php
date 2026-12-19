@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\DocumentKind;
 use App\Models\Service;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StartScanRequest extends FormRequest
 {
@@ -29,7 +31,16 @@ class StartScanRequest extends FormRequest
      */
     public function rules(): array
     {
-        return ['service_id' => ['nullable', 'integer']];
+        return [
+            'service_id' => ['nullable', 'integer'],
+            'kind' => ['nullable', Rule::enum(DocumentKind::class)->except([DocumentKind::Photo])],
+        ];
+    }
+
+    /** What is being scanned, for the phone to show; null means the accomplishment report. */
+    public function kind(): ?DocumentKind
+    {
+        return DocumentKind::tryFrom((string) $this->validated('kind'));
     }
 
     /** The record being edited, or null for a new one (another campus's draft is hidden by the draft scope, so it is null too). */

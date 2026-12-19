@@ -19,6 +19,8 @@ class AddScanPageRequest extends FormRequest
         return [
             'photo' => ['required', 'file', 'max:'.(int) config('extrack.scan.page_max_kb')],
             'page_id' => ['required', 'uuid'],
+            'page_ids' => ['nullable', 'array'],
+            'page_ids.*' => ['uuid', 'distinct'],
         ];
     }
 

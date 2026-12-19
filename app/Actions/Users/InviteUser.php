@@ -5,11 +5,14 @@ namespace App\Actions\Users;
 use App\Enums\Role;
 use App\Models\User;
 use App\Services\ActivityLogger;
-use Illuminate\Support\Facades\URL;
+use App\Services\SignInLinks;
 
 class InviteUser
 {
-    public function __construct(private readonly ActivityLogger $log) {}
+    public function __construct(
+        private readonly ActivityLogger $log,
+        private readonly SignInLinks $links,
+    ) {}
 
     /**
      * Creates the user with no password and returns the signed invite link. Nothing is sent. `$by` is null for a server command.
@@ -39,12 +42,6 @@ class InviteUser
             'department_id' => $user->department_id,
         ]);
 
-        $url = URL::temporarySignedRoute(
-            'invites.show',
-            now()->addDays((int) config('extrack.invite_days')),
-            ['user' => $user->id],
-        );
-
-        return ['user' => $user, 'url' => $url];
+        return ['user' => $user, 'url' => $this->links->make($user)];
     }
 }

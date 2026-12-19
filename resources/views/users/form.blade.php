@@ -32,10 +32,10 @@
         </div>
         <div class="field">
             <label for="email">Email</label>
-            @if ($editing)
+            @if ($editing && ! $user->isNewInvite())
                 <input id="email" type="email" value="{{ $user->email }}" disabled>
             @else
-                <input id="email" name="email" type="email" value="{{ old('email') }}" required autocomplete="off">
+                <input id="email" name="email" type="email" value="{{ old('email', $user->email) }}" required autocomplete="off">
             @endif
         </div>
         <div class="field-row">
