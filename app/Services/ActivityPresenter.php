@@ -80,7 +80,7 @@ class ActivityPresenter
             $subject instanceof Service => [
                 'label' => $subject->title ?: 'Untitled draft',
                 'code' => $subject->code,
-                'url' => ! $subject->trashed() && $viewer->can('view', $subject) ? route('services.show', $subject) : null,
+                'url' => $viewer->can('view', $subject) ? $subject->pageUrl() : null,
                 'note' => $subject->trashed() ? 'deleted' : null,
             ],
             $subject instanceof Document => ['label' => $subject->original_name, 'code' => null, 'url' => null, 'note' => null],

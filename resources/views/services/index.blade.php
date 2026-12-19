@@ -56,6 +56,8 @@
                 {{-- Kept on one line so the span is truly :empty when there is nothing to clear. --}}
                 <span data-live="clear">@if ($filtered || ($filters['sort'] ?? 'newest') !== 'newest')<a class="btn btn-secondary" href="{{ route('services.index') }}">Clear</a>@endif</span>
             </div>
+            {{-- Filters that came with a link and have no control here: named, sent again with the next change, and removable. --}}
+            <div class="filters-linked" data-live="linked">@foreach ($linkFilters as $link)<span class="chip chip-primary">{{ $link['label'] }}<a class="chip-remove" href="{{ route('services.index', array_filter(Arr::except($filters, $link['key']), fn ($value) => filled($value))) }}" aria-label="Remove {{ $link['label'] }}">×</a></span><input type="hidden" name="{{ $link['key'] }}" value="{{ $link['value'] }}">@endforeach</div>
         </form>
 
         <p class="result-count" role="status" data-live="count">

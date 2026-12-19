@@ -12,7 +12,7 @@
             <p>Your account has no department yet. Ask the University President to set it.</p>
         </div>
     @endif
-    @include('dashboard._totals')
+    @include('dashboard._totals', ['campusId' => $campus->id])
 
     @if ($drafts !== null)
         <section class="panel panel-flush" aria-labelledby="drafts-title">
@@ -41,7 +41,7 @@
     @endif
     <div class="grid-2">
         @include('dashboard._recent', ['campusId' => $campus->id])
-        @include('dashboard._categories')
+        @include('dashboard._categories', ['campusId' => $campus->id])
     </div>
     @include('dashboard._departments')
 </x-layouts.app>

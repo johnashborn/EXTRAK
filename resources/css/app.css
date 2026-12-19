@@ -471,6 +471,7 @@ progress::-moz-progress-bar { background: var(--color-primary); border-radius: v
 .tile-note { font-size: var(--text-xs); color: var(--ink-muted); }
 
 a.tile:hover { border-color: var(--color-primary-200); background: var(--color-primary-50); }
+a.tile.is-lead:hover { background: var(--color-primary); border-color: var(--color-secondary); }
 a.tile:hover .tile-label { text-decoration: underline; text-underline-offset: 3px; }
 
 .callout {
@@ -550,6 +551,9 @@ a.tile:hover .tile-label { text-decoration: underline; text-underline-offset: 3p
 .filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); padding: var(--space-4); border-bottom: 1px solid var(--line); background: var(--surface); }
 .filters .field { flex: 1 1 170px; }
 .filters .filter-search { flex: 3 1 280px; }
+.filters-linked { display: flex; flex-wrap: wrap; gap: var(--space-2); flex: 1 0 100%; }
+.filters-linked:empty { display: none; }
+.filters-linked .chip-remove { text-decoration: none; }
 .filters-actions { display: flex; gap: var(--space-2); }
 .filters-actions:not(:has(> :not([hidden]):not(:empty))) { display: none; }
 [data-live="results"], [data-live="count"] { transition: opacity 0.15s; }
@@ -710,6 +714,9 @@ dialog.modal.is-closing::backdrop { opacity: 0; transition: opacity 0.14s ease-i
 .demo-role { font-size: var(--text-xs); color: var(--ink-muted); }
 .prose-card { display: flex; flex-direction: column; gap: var(--space-4); width: min(760px, 100%); padding: var(--space-8); }
 .prose-card h1 { font-size: var(--text-3xl); }
+.prose-card section { display: flex; flex-direction: column; gap: var(--space-2); }
+.prose-card h2 { font-size: var(--text-lg); }
+.prose-card ul { display: flex; flex-direction: column; gap: var(--space-1); padding-left: 1.2em; list-style: disc; }
 
 /* ---------------------------------------------------------------- responsive */
 
@@ -824,6 +831,9 @@ dialog.modal.is-closing::backdrop { opacity: 0; transition: opacity 0.14s ease-i
 
 /* ---------------------------------------------------------------- repository rows, view-only note, barangay picker */
 
+.dash-head + .table-wrap :is(th, td):first-child { padding-left: var(--space-6); }
+.dash-head + .table-wrap :is(th, td):last-child { padding-right: var(--space-6); }
+.table-note { padding: var(--space-3) var(--space-6); border-top: 1px solid var(--line); font-size: var(--text-xs); color: var(--ink-muted); }
 .table tbody tr.row-open { cursor: pointer; }
 .row-open:focus-within { outline: 2px solid var(--color-primary); outline-offset: -2px; background: var(--surface-muted); }
 .row-open .title-link:focus-visible { outline: none; }
@@ -911,9 +921,10 @@ dialog.modal.is-closing::backdrop { opacity: 0; transition: opacity 0.14s ease-i
 .dept-idle span { margin-right: var(--space-1); }
 .dept-idle abbr { text-decoration: none; color: var(--ink); font-weight: var(--weight-semibold); cursor: help; }
 .cat-list { display: flex; flex-direction: column; gap: var(--space-3); font-size: var(--text-sm); }
-.cat-list li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(60px, 120px) 3ch; align-items: center; gap: var(--space-3); }
+.cat-row { color: inherit; text-decoration: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(60px, 120px) 3ch; align-items: center; gap: var(--space-3); }
 .cat-bar { height: 8px; border-radius: var(--radius-full); background: var(--gray-100); overflow: hidden; }
 .cat-bar i { display: block; height: 100%; transform-origin: left; background: var(--color-primary); border-radius: var(--radius-full); }
+a.cat-row:hover .cat-name { text-decoration: underline; text-underline-offset: 3px; }
 .cat-n { font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; text-align: right; }
 
 .cc { --cc-h: 220px; }
@@ -977,13 +988,17 @@ dialog.modal.is-closing::backdrop { opacity: 0; transition: opacity 0.14s ease-i
 @media (max-width: 900px) { .grid-2 { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 560px) {
     .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
-    .tiles.has-lead { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+    .tiles.has-lead { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+    .tiles.has-lead .tile:last-child { grid-column: 1 / -1; } /* the amount, so a long one stays on one line */
     .tile { padding: var(--space-3) var(--space-4); }
     .tiles.has-lead .tile:not(.is-lead) { padding: var(--space-3); }
     .tiles.has-lead .tile:not(.is-lead) .tile-label { font-size: 10px; letter-spacing: 0.04em; }
     .tile-note { display: none; }
     .tile.is-lead .tile-note { display: block; }
     .dash-head { padding-inline: var(--space-4); }
+    .dash-head + .table-wrap :is(th, td):first-child { padding-left: var(--space-4); }
+    .dash-head + .table-wrap :is(th, td):last-child { padding-right: var(--space-4); }
+    .table-note { padding-inline: var(--space-4); }
     .cc-name { font-size: 10px; overflow-wrap: normal; }
 }
 

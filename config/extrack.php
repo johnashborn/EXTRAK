@@ -5,6 +5,9 @@ return [
     'report_reader' => env('EXTRACK_REPORT_READER', 'null'),   // later: 'template'
     'auth_provider' => env('AUTH_PROVIDER', 'local'),          // later: 'zitadel'
     'invite_days' => 7,
+    // Wrong passwords allowed before sign-in waits: for one account from one address, and for one address over all accounts
+    // (higher, because a whole campus can share one address).
+    'sign_in' => ['attempts' => 5, 'attempts_per_address' => 50, 'wait_minutes' => 5],
     // Opening the same file again by the same person within this many minutes is not logged again (a record page
     // loads every photo, so each visit would otherwise add a row per photo). Downloads are always logged.
     'activity' => ['view_repeat_minutes' => 30],
@@ -52,6 +55,7 @@ return [
         'publish'          => ['extension_director', 'department_uploader'],
         'discard_draft'    => ['extension_director', 'department_uploader'],
         'delete_published' => ['president'],
+        'view_deleted'     => ['president'],
         'manage_users'     => ['president'],
         'manage_reference' => ['president'],
         'view_activity'    => ['president'],

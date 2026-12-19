@@ -9,7 +9,7 @@ Four roles use it:
 - **Extension Director**: adds, edits and publishes the records of any department of their own campus, and sees all of the campus's drafts. Drafts are private to the campus.
 - **Department Uploader**: adds, edits and publishes records for their own department (college) only, and sees only that department's drafts. Set by the University President on the Users page.
 - **Campus Director**: views the published records and the dashboard of their own campus.
-- **University President**: views every campus, deletes a published record with a reason, manages users and reference data, and reads the activity log.
+- **University President**: views every campus, deletes a published record with a reason, reads deleted records, manages users and reference data, and reads the activity log.
 
 What it has: a repository list with filters and search, a dashboard per role, a map of published services across Bohol, report exports (PDF and Excel), a department panel per campus, notifications, a reference data page (categories, sectors, departments) and an activity log. Reference codes look like `BAL-2026-001` (campus, year of the start date, running number) and are given when a record is published.
 
@@ -141,6 +141,8 @@ php artisan extrack:president dr.someone@bisu.edu.ph --name="Dr. Someone"
 ```
 
 If the email already has an account, it becomes the President; otherwise `--name` creates and invites the account. Any other President account is switched off. Add `--force` to skip the confirmation question.
+
+**Behind a proxy on a real server.** With `APP_ENV=production`, EXTRACK does not trust forwarded addresses from any proxy. If the server sits behind one (a load balancer or nginx on another machine), set `TRUSTED_PROXIES` in `.env` to the proxy's address. Without it, sign-in limits count everyone as one visitor and links may use `http`.
 
 **Scan with a phone in a local demo.** On the record form, choose **Scanned copy** and press **Scan with my phone**: a QR code appears, and the pages you photograph on the phone become the report when you save the record. The phone has to reach your laptop, so:
 

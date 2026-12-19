@@ -50,14 +50,14 @@ Source: *BISU Software and Integration Standardization*, version 1, September 25
 | 3 | Authentication | Invite only, no registration unless needed. Google sign-in is for Alumni systems. Zitadel or Clerk as the identity provider | Invite only (section 2.1). **[Open]** Zitadel or Clerk, and who runs it |
 | 4 | Permissions | Role-based access control | Roles and permissions in section 2, enforced on the server |
 | 5a–f | Errors and responses | One standard JSON shape for POST, GET, PATCH, PUT and DELETE requests, responses and errors; standard pagination, filtering and sorting parameters | **Pending** (not written yet). EXTRACK formats every response in one place, so the shape can be changed to the standard without touching each endpoint |
-| 5g | Rate limiting | **Pending**, Daryl Valdez | Laravel's rate limiter, with limits set in configuration |
+| 5g | Rate limiting | **Pending**, Daryl Valdez | Laravel's rate limiter, with limits set in configuration. Built for sign-in: 5 wrong passwords for one account from one address, or 50 from one address over all accounts, and sign-in waits 5 minutes |
 | 6 | API versioning | Postman. One BISU Postman project with every member added | Version in the URL (`/api/v1`). Every endpoint is documented in a collection in the BISU Postman project. **[Open]** access to that project |
 | 7a | University logo | One source file, same resolution and size. **Pending**, Engr. Libay | Uses the official file only |
 | 7b | Application identity | Standardised application name, icon and description (examples: Procurement, Alumni Connect) | **[Open]** keep "EXTRACK" and the "Crossing" mark, or use an assigned name and icon |
 | 7c | Colours | Primary #330066, secondary #FFCC00, accent #FFFFFF, and a neutral palette | Design tokens use these. **[Open]** the neutral palette. #FFCC00 is too light for text on white, so it is used for fills and highlights, not text |
 | 7d–e | Typography and spacing | Left to the developers | One type scale and one spacing scale in the design tokens |
 | 7f | Layout | Left sidebar | Left sidebar navigation, as in the prototype |
-| 7g | Footer | Three columns: BISU logo (left), copyright and year (centre), social media and developers (right). Terms and Conditions link | As specified. **[Open]** the Terms and Conditions text and the social media links |
+| 7g | Footer | Three columns: BISU logo (left), copyright and year (centre), social media and developers (right). Terms and Conditions link | As specified. A draft of the Terms and Conditions is on the page and says it is waiting for approval. **[Open]** BISU's approval of that text, and the social media links |
 | 7h | Header | Two columns: app logo and name (left); user profile, settings and logout (right) | As specified |
 | 7i | Component library | **Pending**, Daryl Valdez | **[Open]** its technology and when it is available. This affects the choice of UI stack (section 11) |
 | 7j | UX and interaction | Loading states (developers; background motion graphics with the motion.dev library), notifications (developers), others (developers) | Loading states use motion.dev. Notifications appear in the notification center (7m) |
@@ -128,7 +128,7 @@ Draft ─publish─▶ Published ─(super admin)─▶ Deleted (soft, with a re
 |---|---|---|
 | Draft | Being encoded, can be incomplete | The department's Department Uploaders and the campus's Extension Director |
 | Published | In the repository, counted in dashboards and reports | Everyone allowed to view the campus (section 2.2) |
-| Deleted | Hidden from the repository, kept in the database with who deleted it and why | Super admin |
+| Deleted | Hidden from the repository, kept in the database with who deleted it and why. The super admin reads it and its files under **Deleted records**; it cannot be edited, exported or restored there | Super admin |
 
 - Department Uploaders publish their department's records; the Extension Director can publish any of the campus's records.
 - **[Open]** Does a published record need the Campus Director's confirmation first? The panel removed approvals, so the current design says no.
@@ -387,7 +387,7 @@ These features are agreed in principle but are not yet in the build plan. Each o
 14. Component library (Daryl Valdez): its technology and when it is available.
 15. The standard JSON shapes, pagination parameters and rate limits: when they are published.
 16. Application identity: EXTRACK's official name, icon and description, and the university logo file (Engr. Libay).
-17. The neutral palette, the Terms and Conditions text and the footer's social media links.
+17. The neutral palette, BISU's approval of the draft Terms and Conditions, and the footer's social media links.
 18. Whether BISU provides the application shell (header, application switcher, notification center) as shared components.
 19. The official repository for the code, and access to the BISU Postman project.
 20. University admin: is it the University President, or a university-level extension office with its own role (section 2)?
@@ -427,3 +427,4 @@ These features are agreed in principle but are not yet in the build plan. Each o
 | 2026-12-17 | Interface animations with the motion.dev library (standard 7j): dashboard charts and totals, filtered lists, photo viewer, dialogs, menus, notifications, toasts and the record form. None of them play for people who turn on "reduce motion". The landing page is unchanged | Requested by the user |
 | 2026-12-17 | Repository filters cut to search, campus, department and year. The category, municipality, sector and sort controls are removed from the page; links that already carry them still work | Decided by the user |
 | 2026-12-14 | Scan with a phone is built for the accomplishment report (section 11.3): QR code on the record form, photos joined into one PDF when the record is saved. Attendance sheets and photos keep the normal upload | Decided by the user |
+| 2026-12-19 | Gaps found when the project was checked against this spec: sign-in waits after repeated wrong passwords (section 1.4, 5g); a draft Terms and Conditions page; the President's dashboard has the campus table, and its totals and categories open the records behind them (section 6.1); the President can read deleted records (section 3.2); Laravel and its packages updated for security fixes. Still missing from section 6: a map on the dashboards | Approved by the user |

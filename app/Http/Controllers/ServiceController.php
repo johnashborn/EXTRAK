@@ -14,7 +14,6 @@ use App\Enums\ServiceState;
 use App\Http\Requests\DeleteServiceRequest;
 use App\Http\Requests\RepositoryFiltersRequest;
 use App\Http\Requests\SaveServiceRequest;
-use App\Models\ActivityLog;
 use App\Models\Barangay;
 use App\Models\BeneficiarySector;
 use App\Models\Campus;
@@ -23,6 +22,7 @@ use App\Models\Department;
 use App\Models\Municipality;
 use App\Models\Service;
 use App\Services\ApiResponse;
+use App\Services\RecordPage;
 use App\Services\RepositoryQuery;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -50,6 +50,7 @@ class ServiceController extends Controller
                 ->paginate(20)
                 ->withQueryString(),
             'filters' => $filters,
+            'linkFilters' => $this->linkFilters($filters),
             'campuses' => Campus::orderBy('name')->get(),
             'departments' => Department::forFilter(filled($filters['department_id'] ?? null) ? (int) $filters['department_id'] : null),
             'years' => $published->whereNotNull('end_date')->orderByDesc('end_date')
@@ -99,23 +100,11 @@ class ServiceController extends Controller
         return $this->saved($request, $service, $request->intent() === 'publish' ? 'Record published.' : 'Draft saved.');
     }
 
-    public function show(Service $service): View
+    public function show(Service $service, RecordPage $page): View
     {
         Gate::authorize('view', $service);
 
-        $service->load([
-            'campus', 'department', 'category', 'municipality', 'barangays', 'sectors', 'encoder', 'publisher',
-            'documents' => fn ($q) => $q->orderBy('id'),
-        ]);
-
-        return view('services.show', [
-            'service' => $service,
-            'history' => ActivityLog::with('user')
-                ->where('subject_type', $service->getMorphClass())
-                ->where('subject_id', $service->id)
-                ->whereIn('action', ['created', 'updated', 'published', 'deleted'])
-                ->latest('created_at')->latest('id')->get(),
-        ]);
+        return view('services.show', $page->data($service));
     }
 
     public function edit(Service $service): View
@@ -189,6 +178,32 @@ class ServiceController extends Controller
         $delete->handle($request->user(), $service, $request->reason());
 
         return redirect()->route('services.index')->with('status', 'Record deleted.');
+    }
+
+    /**
+     * Filters that have no control on the page and only arrive with a link, such as a category from the dashboard.
+     * The page names them, so the list never looks filtered without saying why.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return list<array{key: string, value: int, label: string}>
+     */
+    private function linkFilters(array $filters): array
+    {
+        $models = [
+            'category_id' => ['Category', Category::class],
+            'municipality_id' => ['Municipality', Municipality::class],
+            'sector_id' => ['Sector', BeneficiarySector::class],
+        ];
+        $shown = [];
+
+        foreach ($models as $key => [$label, $model]) {
+            if (filled($filters[$key] ?? null)) {
+                $value = (int) $filters[$key];
+                $shown[] = ['key' => $key, 'value' => $value, 'label' => "{$label}: ".($model::find($value)?->name ?? 'unknown')];
+            }
+        }
+
+        return $shown;
     }
 
     /** Deletes the temporary PDF made from a phone scan. */

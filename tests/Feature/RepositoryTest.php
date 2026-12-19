@@ -60,6 +60,22 @@ class RepositoryTest extends TestCase
             ->assertSee(e(route('exports.consolidated', ['q' => 'Published'])), false);
     }
 
+    public function test_a_filter_that_came_with_a_link_is_named_kept_and_removable(): void
+    {
+        $campus = Campus::create(['name' => 'Main', 'municipality' => 'Main']);
+        $health = Category::create(['name' => 'Health']);
+        $this->published(['title' => 'Clinic day', 'category_id' => $health->id], $campus);
+
+        $this->actingAs(User::factory()->president()->create())
+            ->get(route('services.index', ['category_id' => $health->id, 'year' => 2026]))
+            ->assertOk()
+            ->assertSee('Category: Health')
+            ->assertSee('<input type="hidden" name="category_id" value="'.$health->id.'">', false)
+            ->assertSee('href="'.route('services.index', ['year' => 2026]).'"', false);
+
+        $this->get(route('services.index'))->assertDontSee('name="category_id"', false);
+    }
+
     public function test_filter_bar_shows_only_search_campus_department_and_year(): void
     {
         $response = $this->actingAs(User::factory()->extensionDirector($this->campus())->create())

@@ -3,9 +3,10 @@
     <x-slot:actions>@include('dashboard._year')</x-slot:actions>
     @include('dashboard._totals')
     @include('dashboard._campus-chart')
+    @include('dashboard._campus-table')
     <div class="grid-2">
         @include('dashboard._recent', ['campusId' => null])
-        @include('dashboard._categories')
+        @include('dashboard._categories', ['campusId' => null])
     </div>
     @include('dashboard._departments', ['picker' => true])
 </x-layouts.app>

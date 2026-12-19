@@ -94,6 +94,17 @@ class Service extends Model
         return $this->belongsTo(User::class, 'published_by');
     }
 
+    public function deleter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'deleted_by');
+    }
+
+    /** Where this record opens: the repository, or Deleted records once it is deleted. */
+    public function pageUrl(): string
+    {
+        return route($this->trashed() ? 'deleted_services.show' : 'services.show', $this);
+    }
+
     /** A stand-in for the record this user is about to add, so policies can be asked about it (add form, publish check). */
     public static function newDraftFor(User $user): self
     {

@@ -45,10 +45,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Deactivated users are signed out on their next request
         $middleware->appendToGroup('web', EnsureUserIsActive::class);
 
-        // Behind a sharing tunnel (ngrok, VS Code port forwarding) the page is served over https
-        // from another host; trust the tunnel's forwarded headers so links and assets use that address.
-        // Fine for sharing the prototype; production should list its real proxies here instead of '*'.
-        $middleware->trustProxies(at: '*');
+        // Trusted proxies are in config/trustedproxy.php: any in development (sharing tunnels), only listed ones in production.
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

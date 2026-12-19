@@ -1,15 +1,16 @@
 @php($published = $service->state === \App\Enums\ServiceState::Published)
+@php($deleted = $service->trashed())
 @php($photos = $service->documents->where('kind', \App\Enums\DocumentKind::Photo)->values())
 @php($files = $service->documents->where('kind', '!=', \App\Enums\DocumentKind::Photo)->groupBy(fn ($d) => $d->kind->value))
 @php($fieldLabels = ['title' => 'Title', 'description' => 'Description', 'category_id' => 'Category', 'department_id' => 'Department', 'municipality_id' => 'Municipality', 'start_date' => 'Start date', 'end_date' => 'End date', 'beneficiaries' => 'People reached', 'partners' => 'Partners', 'amount_spent' => 'Amount spent', 'narrative' => 'Narrative', 'barangays' => 'Barangays', 'sectors' => 'Beneficiary sectors', 'documents' => 'Documents'])
 <x-layouts.app :title="$service->title ?: 'Untitled draft'" :breadcrumbs="[
-    $published
+    $deleted ? ['label' => 'Deleted records', 'url' => route('deleted_services.index')] : ($published
         ? ['label' => 'Repository', 'url' => route('services.index')]
-        : ['label' => 'Dashboard', 'url' => route('dashboard')],
+        : ['label' => 'Dashboard', 'url' => route('dashboard')]),
     ['label' => $service->code ?? 'Draft', 'url' => null],
 ]">
     <x-slot:lead>
-        <span class="chip {{ $published ? 'chip-success' : 'chip-neutral' }}">{{ $published ? 'Published' : 'Draft' }}</span>
+        <span class="chip {{ $deleted ? 'chip-danger' : ($published ? 'chip-success' : 'chip-neutral') }}">{{ $deleted ? 'Deleted' : ($published ? 'Published' : 'Draft') }}</span>
         {{ $service->code ?? 'No reference code yet' }} · {{ $service->campus->name }}
         @cannot('update', $service)
             <span class="view-only-note">View only · {{ $service->campus->name }} Campus record</span>
@@ -41,6 +42,13 @@
             <button type="button" class="btn btn-danger" data-dialog-open="delete-dialog"><x-icon name="trash" /> Delete</button>
         @endcan
     </x-slot:actions>
+
+    @if ($deleted)
+        <div class="callout callout-warning" role="status">
+            <x-icon name="trash" />
+            <p>Deleted by {{ $service->deleter?->name ?? 'an unknown user' }} on {{ $service->deleted_at->format('M j, Y') }}. Reason: {{ $service->delete_reason ?? 'not stated' }}</p>
+        </div>
+    @endif
 
     <div class="record-grid">
         <div class="record-stack">
@@ -195,7 +203,7 @@
                 @csrf
                 @method('DELETE')
                 <h2 id="delete-title">Delete this record</h2>
-                <p>It leaves the repository and no one can open it. The reason is kept in the history.</p>
+                <p>It leaves the repository, the map and every total. Only the University President can still open it, under Deleted records.</p>
                 <div class="field reason-field">
                     <label for="delete-reason">Reason</label>
                     <textarea id="delete-reason" name="reason" required minlength="10" maxlength="255" autofocus></textarea>

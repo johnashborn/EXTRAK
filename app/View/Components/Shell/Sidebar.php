@@ -21,6 +21,7 @@ class Sidebar extends Component
         ['label' => 'Map', 'icon' => 'map', 'route' => 'map.index', 'active' => ['map.*']],
         ['label' => 'Users', 'icon' => 'users', 'route' => 'users.index', 'active' => ['users.*'], 'ability' => 'manage_users', 'group' => 'Administration'],
         ['label' => 'Reference data', 'icon' => 'database', 'route' => 'settings.index', 'active' => ['settings.*'], 'ability' => 'manage_reference', 'group' => 'Administration'],
+        ['label' => 'Deleted records', 'icon' => 'trash', 'route' => 'deleted_services.index', 'active' => ['deleted_services.*'], 'ability' => 'view_deleted', 'group' => 'Administration'],
         ['label' => 'Activity log', 'icon' => 'history', 'route' => 'activity.index', 'active' => ['activity.*'], 'ability' => 'view_activity', 'group' => 'Administration'],
     ];
 

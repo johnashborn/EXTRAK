@@ -121,6 +121,38 @@ class DashboardTest extends TestCase
             ->assertSee('data-grow="right" style="width: 100%"', false);
     }
 
+    public function test_president_gets_a_campus_table_with_barangays_and_amount(): void
+    {
+        $a = $this->published($this->balilihan, ['beneficiaries' => 40, 'amount_spent' => '1500.50']);
+        $a->barangays()->sync([$this->barangay->id]);
+        $b = $this->published($this->balilihan, ['beneficiaries' => 10, 'amount_spent' => '99.50']);
+        $b->barangays()->sync([$this->barangay->id, $this->otherBarangay->id]);
+
+        $rows = collect(app(DashboardStats::class)->forYear(2026)['by_campus'])->keyBy('campus');
+        $this->assertSame(['services' => 2, 'reached' => 50, 'barangays' => 2, 'spent' => 1600.0],
+            collect($rows['Balilihan'])->only(['services', 'reached', 'barangays', 'spent'])->all());
+        $this->assertSame(0, $rows['Calape']['barangays']);
+
+        $this->actingAs(User::factory()->president()->create())->get(route('dashboard', ['year' => 2026]))
+            ->assertOk()->assertSee('Campus figures, 2026')->assertSee('₱1,600.00');
+    }
+
+    public function test_totals_and_categories_link_to_their_records(): void
+    {
+        $service = $this->published($this->balilihan);
+        $query = ['year' => 2026];
+
+        $this->actingAs(User::factory()->president()->create())->get(route('dashboard', $query))
+            ->assertSee('href="'.e(route('services.index', $query)).'" class="tile', false)
+            ->assertSee('href="'.e(route('map.index', $query)).'" class="tile', false)
+            ->assertSee(e(route('services.index', ['category_id' => $service->category_id] + $query)), false);
+
+        $own = ['campus_id' => $this->balilihan->id] + $query;
+        $this->actingAs(User::factory()->campusDirector($this->balilihan)->create())->get(route('dashboard', $query))
+            ->assertSee(e(route('services.index', $own)), false)
+            ->assertSee(e(route('services.index', ['category_id' => $service->category_id] + $own)), false);
+    }
+
     public function test_campus_user_sees_only_own_campus_figures(): void
     {
         $this->published($this->balilihan, ['beneficiaries' => 40]);

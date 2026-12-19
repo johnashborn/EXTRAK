@@ -4,6 +4,7 @@ use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\Auth\InviteController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DeletedServiceController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\MapController;
@@ -70,6 +71,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/services/{service}/publish', [ServiceController::class, 'publish'])->name('services.publish');
     Route::delete('/services/{service}', [ServiceController::class, 'destroy'])->name('services.discard');
     Route::delete('/services/{service}/delete', [ServiceController::class, 'delete'])->name('services.delete');
+
+    Route::get('/deleted_services', [DeletedServiceController::class, 'index'])->name('deleted_services.index');
+    Route::get('/deleted_services/{service}', [DeletedServiceController::class, 'show'])->withTrashed()->name('deleted_services.show');
 
     Route::post('/scans', [ScanController::class, 'store'])->name('scans.store');
     Route::get('/scans/{scanSession}', [ScanController::class, 'show'])->name('scans.show');

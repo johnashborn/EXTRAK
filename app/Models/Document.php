@@ -58,9 +58,10 @@ class Document extends Model
         return $this->viewerKind() ? route('documents.view', $this) : null;
     }
 
+    /** Includes a deleted record, whose files ServicePolicy::view() opens only to those who may see deleted records. */
     public function service(): BelongsTo
     {
-        return $this->belongsTo(Service::class);
+        return $this->belongsTo(Service::class)->withTrashed();
     }
 
     public function uploader(): BelongsTo

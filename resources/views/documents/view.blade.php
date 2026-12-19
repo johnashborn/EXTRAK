@@ -1,14 +1,14 @@
 @php($published = $service->state === \App\Enums\ServiceState::Published)
 @php($recordLabel = $service->code ?? 'Draft')
 <x-layouts.app :title="$document->original_name" :breadcrumbs="[
-    $published
+    $service->trashed() ? ['label' => 'Deleted records', 'url' => route('deleted_services.index')] : ($published
         ? ['label' => 'Repository', 'url' => route('services.index')]
-        : ['label' => 'Dashboard', 'url' => route('dashboard')],
-    ['label' => $recordLabel, 'url' => route('services.show', $service)],
+        : ['label' => 'Dashboard', 'url' => route('dashboard')]),
+    ['label' => $recordLabel, 'url' => $service->pageUrl()],
     ['label' => $document->original_name, 'url' => null],
 ]">
     <x-slot:lead>
-        From <a href="{{ route('services.show', $service) }}">{{ $service->title ?: 'Untitled draft' }}</a> · {{ $recordLabel }}
+        From <a href="{{ $service->pageUrl() }}">{{ $service->title ?: 'Untitled draft' }}</a> · {{ $recordLabel }}
     </x-slot:lead>
 
     <section class="panel viewer" aria-label="Document preview">
@@ -16,7 +16,7 @@
              data-viewer
              data-kind="{{ $kind }}"
              data-src="{{ route('documents.content', $document) }}"
-             data-record-url="{{ route('services.show', $service) }}"
+             data-record-url="{{ $service->pageUrl() }}"
              aria-live="polite">
             <p class="viewer-status">Opening file</p>
             @if ($kind === 'docx')

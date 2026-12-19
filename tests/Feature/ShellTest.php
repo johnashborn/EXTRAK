@@ -114,6 +114,7 @@ class ShellTest extends TestCase
             ->assertDontSee('Activity log')
             ->assertDontSee('Mark all as read');
 
+        $this->get('/terms')->assertDontSee('blah')->assertSee('Data Privacy Act of 2012')->assertSee('waiting for BISU');
         $this->get('/terms')->assertOk()->assertSee('Terms and Conditions');
     }
 

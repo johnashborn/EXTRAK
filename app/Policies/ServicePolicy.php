@@ -19,11 +19,21 @@ class ServicePolicy
 
     public function view(User $user, Service $service): bool
     {
+        if ($service->trashed()) {
+            return $this->viewDeleted($user);
+        }
+
         if ($service->state === ServiceState::Published) {
             return $user->hasAbility('view_published');
         }
 
         return $user->hasAbility('view_drafts') && $this->ownScope($user, $service);
+    }
+
+    /** The list of deleted records, and opening one of them or its files. */
+    public function viewDeleted(User $user): bool
+    {
+        return $user->hasAbility('view_deleted');
     }
 
     /**
@@ -39,7 +49,7 @@ class ServicePolicy
     {
         $ability = $service->state === ServiceState::Published ? 'edit_published' : 'edit_draft';
 
-        return $user->hasAbility($ability) && $this->ownScope($user, $service);
+        return ! $service->trashed() && $user->hasAbility($ability) && $this->ownScope($user, $service);
     }
 
     public function publish(User $user, Service $service): bool
@@ -58,13 +68,13 @@ class ServicePolicy
 
     public function delete(User $user, Service $service): bool
     {
-        return $user->hasAbility('delete_published') && $service->state === ServiceState::Published;
+        return ! $service->trashed() && $user->hasAbility('delete_published') && $service->state === ServiceState::Published;
     }
 
     /** Reports are made from published records only; a draft has nothing final to report. */
     public function export(User $user, Service $service): bool
     {
-        return $service->state === ServiceState::Published && $user->hasAbility('view_published');
+        return ! $service->trashed() && $service->state === ServiceState::Published && $user->hasAbility('view_published');
     }
 
     /**
