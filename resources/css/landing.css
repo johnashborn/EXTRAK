@@ -57,6 +57,12 @@ main:focus-visible{outline:none}
 .btn.line{border-color:rgba(218,214,240,.4);color:#fff}
 .btn.line:hover{background:rgba(255,255,255,.08)}
 .btn.sm{padding:9px 18px;font-size:14px}
+.icon-button{display:grid;place-items:center;flex:none;width:42px;height:42px;border:0;border-radius:10px;background:none;color:#fff;cursor:pointer}
+.icon-button:hover{background:rgba(255,255,255,.12)}
+.icon{width:20px;height:20px}
+.nav .icon-button{margin-right:-14px}
+:root:not([data-theme]) [data-theme-toggle],.theme-sun,[data-theme="dark"] .theme-moon{display:none}
+[data-theme="dark"] .theme-sun{display:block}
 
 /* hero */
 /* The nav sits over the hero, so the hero itself can be part of the main content. */
@@ -102,7 +108,7 @@ main:focus-visible{outline:none}
 @keyframes gate-drift{to{transform:translate(-1.2%,-.8%) scale(1.025)}}
 @keyframes seal-glow{0%,30%{opacity:0;scale:.6}40%,62%,84%{opacity:1;scale:1}51%,73%{opacity:.55;scale:1.12}93%,100%{opacity:0;scale:1}}
 .live-map .leaflet-tile-pane{filter:saturate(.55);opacity:.72}
-.live-map .leaflet-control-attribution{font-size:9px;background:color-mix(in srgb,var(--surface) 80%,transparent);color:var(--ink-3)}
+.live-map .leaflet-control.leaflet-control-attribution{font-size:9px;background:color-mix(in srgb,var(--surface) 80%,transparent);color:var(--ink-3)}
 .live-map .leaflet-control-attribution a{color:inherit}
 .land{fill:var(--land);stroke:var(--land-line);stroke-width:.7}
 /* sections */
@@ -177,6 +183,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   .steps li::after{display:none}
   .nav .links{display:none}
   .nav .btn{margin-left:auto}
+  [data-theme] .nav .btn{margin-left:0}
+  .nav .icon-button{margin-left:auto}
   section.s{padding-block:68px}
   .s-head{margin-bottom:36px}
 }

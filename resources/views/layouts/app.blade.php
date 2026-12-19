@@ -8,6 +8,7 @@
     <meta name="theme-color" content="#330066">
     <title>{{ $title }} · EXTRACK</title>
     @include('partials.favicons')
+    @include('partials.theme')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     {{ $head ?? '' }}
 </head>

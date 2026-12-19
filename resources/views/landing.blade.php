@@ -8,6 +8,7 @@
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#272150">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0E0C24">
 @include('partials.favicons')
+@include('partials.theme')
 <link rel="preconnect" href="https://tile.openstreetmap.org">
 @vite(['resources/css/landing.css', 'resources/js/landing.js'])
 </head>
@@ -25,6 +26,7 @@
   <nav class="nav" aria-label="Main">
     <a class="brand" href="#top"><img src="{{ asset('images/brand/extrack-mark-reversed.svg') }}" alt="" width="40" height="40"><b translate="no">EXTRACK</b></a>
     <div class="links"><a href="#features">What it does</a><a href="#how">How it works</a><a href="#campuses">Campuses</a></div>
+    <x-shell.theme-toggle />
     <a class="btn gold sm" href="{{ url('/login') }}">Sign in</a>
   </nav>
 </div></header>

@@ -7,6 +7,7 @@
     <meta name="theme-color" content="#330066">
     <title>{{ $report['filename'] }}</title>
     @include('partials.favicons')
+    @include('partials.theme')
     @vite(['resources/css/app.css'])
     <style>@@page { size: A4; margin: 16mm; }</style>
 </head>

@@ -3,9 +3,11 @@
    spacing and radii are the builder's call until BISU publishes its own.
    Rule: the secondary yellow (#FFCC00) is for fills, accents, the gem and active markers, or text on
    the primary purple. It is never used as text on white (about 1.5:1 contrast).
-   Light theme only for the prototype; components use the semantic names so a dark theme can return. */
-:root {
-    /* university colours */
+   Light by default; the dark values are at the end. Components use the semantic names, and the purple has three:
+   --primary behind white text, --primary-ink for text, lines and bars on a surface, and --color-primary, the
+   university's own #330066, which never changes (on yellow, and over photos). Paper stays light in both themes. */
+:root, .report-paper {
+    /* university colours: the same in both themes */
     --color-primary: #330066;
     --color-secondary: #FFCC00;
     --color-accent: #FFFFFF;
@@ -47,7 +49,20 @@
     --color-info: #2B5CAB;
     --color-info-soft: #E8EEF8;
 
+    --danger-fill: #B42318; /* behind white text */
+    --danger-fill-hover: #8F1C13;
+    --danger-line: #F4C7C1; /* the border and text of a callout */
+    --danger-ink: #7A1A12;
+    --warning-line: #F1D3A6;
+    --warning-ink: #5E3305;
+    --success-line: #B9E0CC;
+    --success-ink: #0A4F37;
+
     /* semantic roles */
+    --primary: var(--color-primary);
+    --primary-hover: var(--color-primary-800);
+    --primary-ink: var(--color-primary);
+    --bar: var(--color-primary); /* chart bars and progress */
     --page: var(--gray-50);
     --surface: var(--color-accent);
     --surface-muted: var(--gray-50);
@@ -56,6 +71,13 @@
     --ink-muted: var(--gray-600);
     --ink-subtle: var(--gray-500);
     --ink-on-primary: var(--color-accent);
+    --ink-on-primary-muted: #DCD0EA;
+    --ink-on-secondary: var(--color-primary);
+    --footer: var(--color-primary);
+    --mark-arms: var(--color-primary); /* the arms of the EXTRACK mark */
+    --selection: var(--color-secondary-200);
+    --selection-ink: #1C0038;
+    --scrim: rgba(28, 0, 56, 0.42);
     --line: var(--gray-200);
     --line-strong: var(--gray-300);
     --focus: var(--color-primary);
@@ -101,6 +123,10 @@
     --shadow-sm: 0 1px 2px rgba(25, 24, 31, 0.06);
     --shadow-md: 0 12px 32px -12px rgba(28, 0, 56, 0.28), 0 2px 6px rgba(25, 24, 31, 0.06);
 
+    /* pictures inside controls; a data: image cannot read a token, so the colour is in it */
+    --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235A5869' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    --search-glass: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23737183' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+
     /* motion */
     --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
     --duration-fast: 120ms;
@@ -117,4 +143,69 @@
     --z-toast: 70;
 
     color-scheme: light;
+}
+
+/* Dark theme, set on <html> by resources/views/partials/theme.blade.php. Screens only: printing stays light. The greys
+   lean to the university purple; raised things are lighter than the page. Text passes 4.5:1 on every surface here. */
+@media screen {
+    :root[data-theme="dark"] {
+        /* tints of the purple, from a faint fill to a line */
+        --color-primary-950: #EBE1FA;
+        --color-primary-300: #7A66A6;
+        --color-primary-200: #4D3D72;
+        --color-primary-100: #3A2D57;
+        --color-primary-50: #2D2442;
+        --color-secondary-100: #3A3010;
+        --color-secondary-ink: #F2D98A;
+
+        --gray-50: #262133;
+        --gray-100: #332D42;
+        --gray-200: #393247;
+        --gray-300: #5A506E;
+        --gray-400: #7D7493;
+        --gray-500: #A199B3;
+        --gray-600: #B8B1C7;
+        --gray-700: #D0CBDC;
+        --gray-800: #E0DCE8;
+        --gray-900: #EDEAF4;
+
+        --color-success: #74D4A9;
+        --color-success-soft: #14382B;
+        --color-warning: #F1BB6E;
+        --color-warning-soft: #3C2B12;
+        --color-danger: #FF9F93;
+        --color-danger-soft: #45201F;
+        --color-info: #9FBFF6;
+        --color-info-soft: #1E2F4D;
+        --danger-fill: #B83A2E;
+        --danger-fill-hover: #CB4539;
+        --danger-line: #6E3330;
+        --danger-ink: #FFCFC8;
+        --warning-line: #664A1F;
+        --warning-ink: #FADCAF;
+        --success-line: #24614A;
+        --success-ink: #BDEFD6;
+
+        --page: #15121C;
+        --surface: #1E1A28;
+        --primary: #6A41AB;
+        --primary-hover: #7A50BC;
+        --primary-ink: #CDB9F0;
+        --bar: #9C7CDB;
+        --ink-on-primary-muted: #E3D8F6;
+        --footer: #22103D;
+        --mark-arms: #FFFFFF;
+        --selection: #5B3C94;
+        --selection-ink: #FFFFFF;
+        --scrim: rgba(6, 3, 12, 0.62);
+        --focus: var(--page);
+
+        --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+        --shadow-md: 0 12px 32px -12px rgba(0, 0, 0, 0.75), 0 2px 6px rgba(0, 0, 0, 0.35);
+
+        --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B8B1C7' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+        --search-glass: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A199B3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+
+        color-scheme: dark;
+    }
 }

@@ -11,7 +11,7 @@ Four roles use it:
 - **Campus Director**: views the published records and the dashboard of their own campus.
 - **University President**: views every campus, deletes a published record with a reason, reads deleted records, manages users and reference data, and reads the activity log.
 
-What it has: a repository list with filters and search, a dashboard per role, a map of published services across Bohol, report exports (PDF and Excel), a department panel per campus, notifications, scanning paper reports with a phone, a reference data page (categories, sectors, departments) and an activity log. Reference codes look like `BAL-2026-001` (campus, year of the start date, running number) and are given when a record is published.
+What it has: a repository list with filters and search, a dashboard per role, a map of published services across Bohol, report exports (PDF and Excel), a department panel per campus, notifications, scanning paper reports with a phone, light and dark mode, a reference data page (categories, sectors, departments) and an activity log. Reference codes look like `BAL-2026-001` (campus, year of the start date, running number) and are given when a record is published.
 
 This guide gets it running on your own computer. It assumes Windows with Laragon. The first install mostly waits on downloads; after that, starting it takes two steps (see [Starting it again](#5-starting-it-again)).
 
@@ -76,17 +76,15 @@ Treat them as minimums. A record can carry a report, other documents and 15 phot
 
 ## 2. Get the code
 
-The newest version is on the **`repository-prototype`** branch. The `main` branch is older, so do not leave out the `-b` part.
-
 In Laragon's **Terminal**:
 
 ```bash
 cd C:\laragon\www
-git clone -b repository-prototype https://github.com/johnashborn/EXTRAK.git
+git clone https://github.com/johnashborn/EXTRAK.git
 cd EXTRAK
 ```
 
-If you prefer to work on your own fork, click **Fork** on the GitHub page, untick "Copy the `main` branch only", and use your fork's address instead.
+If you prefer to work on your own fork, click **Fork** on the GitHub page and use your fork's address instead.
 
 ---
 
@@ -227,7 +225,7 @@ php artisan migrate
 php artisan optimize:clear
 ```
 
-If you use a fork, first click **Sync fork** on your fork's GitHub page, with the `repository-prototype` branch selected.
+If you use a fork, first click **Sync fork** on your fork's GitHub page.
 
 ---
 
@@ -245,7 +243,7 @@ If you use a fork, first click **Sync fork** on your fork's GitHub page, with th
 | `No application encryption key` | Run `php artisan key:generate`. |
 | The page is unstyled, or says the Vite manifest is missing | Run `npm install` and `npm run build`. |
 | The page looks old after pulling changes | Run all the commands in step 7, then refresh with `Ctrl + F5`. |
-| The site looks different from everyone else's | You may be on `main`. Run `git switch repository-prototype`, then the commands in step 7. |
+| The site looks different from everyone else's | You may be on another branch. Run `git switch main`, then the commands in step 7. |
 | "This file is larger than the 20 MB limit" for a small file, or some photos are missing after saving | Check the three `php.ini` lines in step 1. |
 | No "Sign in as" buttons | `APP_DEMO` is not `true` in `.env`. Fix it and run `php artisan config:clear`. |
 | Login says the credentials don't match | The demo accounts aren't there yet. Run `php artisan migrate:fresh --seed` (this erases your data). |

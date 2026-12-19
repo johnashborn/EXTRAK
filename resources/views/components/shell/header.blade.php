@@ -24,6 +24,7 @@
     </div>
 
     <div class="header-end">
+        <x-shell.theme-toggle class="icon-button theme-in-header" />
         <x-shell.app-switcher />
         <x-shell.notification-center />
 
@@ -56,6 +57,11 @@
                             <span class="menu-item is-disabled" aria-disabled="true"><x-icon name="settings" /> Settings <span class="soon">Soon</span></span>
                         @endif
                     @endif
+                    {{-- On a phone the header has no room for the button, so it is here. --}}
+                    <button type="button" class="menu-item theme-in-menu" data-theme-toggle aria-pressed="false">
+                        <x-icon name="moon" class="icon theme-moon" /><x-icon name="sun" class="icon theme-sun" />
+                        Dark mode <span class="theme-state" aria-hidden="true"></span>
+                    </button>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit" class="menu-item"><x-icon name="log-out" /> Sign out</button>

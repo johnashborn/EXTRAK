@@ -9,6 +9,7 @@
     <meta name="robots" content="noindex">
     <title>Scan with your phone · EXTRACK</title>
     @include('partials.favicons')
+    @include('partials.theme')
     @vite(['resources/css/app.css', 'resources/js/scan-phone.js'])
 </head>
 <body class="phone-scan">
