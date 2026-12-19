@@ -50,10 +50,10 @@
                         </label>
                     </li>
                 @endforeach
-                <template x-for="(item, i) in items" :key="item.key">
-                    <li class="photo-tile">
+                <template x-for="item in items" :key="item.key">
+                    <li class="photo-tile" x-motion.thumb.appear>
                         <img :src="item.url" :alt="item.file.name">
-                        <button type="button" class="photo-remove" :aria-label="'Remove ' + item.file.name" @click="remove(i)"><x-icon name="x" /></button>
+                        <button type="button" class="photo-remove" :aria-label="'Remove ' + item.file.name" @click="remove(item, $el.closest('li'))"><x-icon name="x" /></button>
                     </li>
                 </template>
             </ul>

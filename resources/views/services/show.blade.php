@@ -102,15 +102,15 @@
                         @endforeach
                     </ul>
 
-                    <div class="lightbox" x-show="open" x-cloak role="dialog" aria-modal="true" aria-label="Photo viewer" @click.self="close()">
+                    <div class="lightbox" x-show="open" x-motion.fade x-cloak role="dialog" aria-modal="true" aria-label="Photo viewer" @click.self="close()">
                         <figure x-ref="box">
                             <button type="button" class="lightbox-close" x-ref="close" @click="close()" aria-label="Close photo viewer"><x-icon name="x" /></button>
                             <button type="button" class="lightbox-nav prev" @click="step(-1)" aria-label="Previous photo" x-show="photos.length > 1"><x-icon name="chevron-right" style="transform: rotate(180deg)" /></button>
-                            <img :src="current?.src" :alt="current?.name">
+                            <img x-ref="photo" :src="current?.src" :alt="current?.name">
                             <button type="button" class="lightbox-nav next" @click="step(1)" aria-label="Next photo" x-show="photos.length > 1"><x-icon name="chevron-right" /></button>
                             <figcaption>
                                 <span x-text="current?.name"></span>
-                                <span x-text="open ? (index + 1) + ' of ' + photos.length : ''"></span>
+                                <span x-text="current ? (shown + 1) + ' of ' + photos.length : ''"></span>
                             </figcaption>
                         </figure>
                     </div>

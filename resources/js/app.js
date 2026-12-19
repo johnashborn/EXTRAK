@@ -1,8 +1,10 @@
-// EXTRACK front end: Alpine for the shell (menus, sidebar, toasts) and Motion for loading states.
+// EXTRACK front end: Alpine for the shell (menus, sidebar, toasts) and Motion for loading states and animations.
 import Alpine from 'alpinejs';
 import { animate } from 'motion';
+import {
+    bump, closeDialog, openDialog, playDashboard, reducedMotion, registerMotion, settleRows, shrinkAway, slidePhoto,
+} from './motion';
 
-const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const spinning = new WeakMap(); // element -> { spinner, animation }
 
 const extrack = {
@@ -48,17 +50,22 @@ const extrack = {
 Alpine.data('gallery', (photos = []) => ({
     photos,
     index: null,
+    shown: null, // the photo on screen; kept while the viewer fades out
     trigger: null,
     get open() {
         return this.index !== null;
     },
     get current() {
-        return this.open ? this.photos[this.index] : null;
+        return this.photos[this.shown] ?? null;
     },
     show(i, el) {
         this.trigger = el;
         this.index = i;
-        this.$nextTick(() => this.$refs.close?.focus());
+        this.shown = i;
+        this.$nextTick(() => {
+            this.$refs.close?.focus();
+            slidePhoto(this.$refs.photo, 0);
+        });
     },
     close() {
         this.index = null;
@@ -67,6 +74,8 @@ Alpine.data('gallery', (photos = []) => ({
     step(direction) {
         if (!this.open) return;
         this.index = (this.index + direction + this.photos.length) % this.photos.length;
+        this.shown = this.index;
+        this.$nextTick(() => slidePhoto(this.$refs.photo, direction));
     },
     keydown(event) {
         if (!this.open) return;
@@ -233,6 +242,7 @@ Alpine.data('liveFilters', () => ({
                 const fresh = page.querySelector(`[data-live="${part.dataset.live}"]`);
                 if (!fresh) return;
                 part.innerHTML = fresh.innerHTML;
+                if (['results', 'places'].includes(part.dataset.live)) settleRows(part);
                 if (fresh.hasAttribute('href')) part.setAttribute('href', fresh.getAttribute('href'));
             });
             window.history.replaceState(null, '', url);
@@ -259,8 +269,12 @@ Alpine.data('photoPicker', ({ max = 15, types = [], existing = [], removing = []
     message: '',
     dragging: false,
     seq: 0,
+    /** The new photos without any that is still shrinking away. */
+    get kept() {
+        return this.items.filter((i) => !i.gone);
+    },
     get total() {
-        return this.existing.filter((p) => !this.removing.includes(p.id)).length + this.items.length;
+        return this.existing.filter((p) => !this.removing.includes(p.id)).length + this.kept.length;
     },
     add(fileList) {
         let notImage = 0;
@@ -269,7 +283,7 @@ Alpine.data('photoPicker', ({ max = 15, types = [], existing = [], removing = []
             const extension = file.name.split('.').pop().toLowerCase();
             if (!this.types.includes(extension) || !file.type.startsWith('image/')) {
                 notImage++;
-            } else if (this.items.some((i) => i.file.name === file.name && i.file.size === file.size && i.file.lastModified === file.lastModified)) {
+            } else if (this.kept.some((i) => i.file.name === file.name && i.file.size === file.size && i.file.lastModified === file.lastModified)) {
                 continue;
             } else if (this.total >= this.max) {
                 leftOut++;
@@ -283,15 +297,19 @@ Alpine.data('photoPicker', ({ max = 15, types = [], existing = [], removing = []
         this.message = notes.join(' ');
         this.sync();
     },
-    remove(index) {
-        const [gone] = this.items.splice(index, 1);
-        if (gone) URL.revokeObjectURL(gone.url);
+    /** Takes the photo out of the file input at once, then lets its thumbnail shrink away. */
+    async remove(item, el) {
+        if (item.gone) return;
+        item.gone = true;
         this.message = '';
         this.sync();
+        await shrinkAway(el);
+        this.items = this.items.filter((i) => i.key !== item.key);
+        URL.revokeObjectURL(item.url);
     },
     sync() {
         const transfer = new DataTransfer();
-        this.items.forEach((i) => transfer.items.add(i.file));
+        this.kept.forEach((i) => transfer.items.add(i.file));
         this.$refs.input.files = transfer.files;
     },
 }));
@@ -321,6 +339,9 @@ Alpine.data('scanPanel', ({ endpoint, serviceId = null, scanId = '', copy = 'sof
     init() {
         this.$watch('copy', (value) => {
             if (value !== 'scanned' && this.scanId) this.cancel();
+        });
+        this.$watch('pages', (now, before) => {
+            if (now > before) this.$nextTick(() => bump(this.$refs.status));
         });
         window.addEventListener('pagehide', () => this.stopPolling());
         // The form came back with errors: the session is still there, so show what it holds.
@@ -376,7 +397,6 @@ Alpine.data('scanPanel', ({ endpoint, serviceId = null, scanId = '', copy = 'sof
         this.stopPolling();
         const id = this.scanId;
         this.scanId = '';
-        this.qr = '';
         if (!id) return;
         try {
             await this.call('DELETE', `${this.endpoint}/${id}`);
@@ -386,15 +406,16 @@ Alpine.data('scanPanel', ({ endpoint, serviceId = null, scanId = '', copy = 'sof
     },
     async startOver() {
         this.busy = true;
+        this.qr = '';
         await this.end();
         this.busy = false;
         await this.start();
     },
     async cancel() {
         this.busy = true;
+        this.open = false;
         await this.end();
         this.busy = false;
-        this.open = false;
         this.pages = 0;
         this.error = '';
     },
@@ -429,7 +450,9 @@ Alpine.data('scanPanel', ({ endpoint, serviceId = null, scanId = '', copy = 'sof
 
 window.extrack = extrack;
 window.Alpine = Alpine;
+registerMotion(Alpine);
 Alpine.start();
+playDashboard();
 
 // The page-load bar: a thin yellow line under the university band while the next page loads.
 const bar = document.querySelector('[data-page-progress]');
@@ -510,13 +533,20 @@ document.addEventListener('click', (event) => {
         const dialog = document.getElementById(opener.dataset.dialogOpen);
         if (!dialog) return;
         dialog.returnTarget = opener;
-        dialog.showModal();
+        openDialog(dialog);
         dialog.querySelector('[autofocus], textarea, input')?.focus();
         return;
     }
     const closer = event.target.closest?.('[data-dialog-close]');
-    if (closer) closer.closest('dialog')?.close();
+    if (closer) closeDialog(closer.closest('dialog'));
 });
+
+// Escape asks to close: play the same closing animation. (A second Escape closes at once; the browser insists.)
+document.addEventListener('cancel', (event) => {
+    if (!(event.target instanceof HTMLDialogElement)) return;
+    event.preventDefault();
+    closeDialog(event.target);
+}, true);
 
 document.addEventListener('close', (event) => {
     if (event.target instanceof HTMLDialogElement) event.target.returnTarget?.focus();

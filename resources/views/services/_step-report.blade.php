@@ -56,7 +56,7 @@
                 <x-icon name="phone" /> Scan with my phone
             </button>
 
-            <div class="scan-box" x-show="open" role="group" aria-label="Scan with my phone">
+            <div class="scan-box" x-show="open" x-motion.unfold role="group" aria-label="Scan with my phone">
                 <div class="scan-qr" x-show="qr">
                     <div class="scan-qr-image" x-html="qr" aria-hidden="true"></div>
                     <div>
@@ -66,7 +66,7 @@
                     </div>
                 </div>
 
-                <p class="scan-status" role="status" aria-live="polite" x-text="message"></p>
+                <p class="scan-status" x-ref="status" role="status" aria-live="polite" x-text="message"></p>
                 <p class="scan-note" x-show="chosen && pages > 0">The file you chose will be used, not the scanned pages.</p>
                 <p class="scan-error" role="alert" x-show="error" x-text="error"></p>
 

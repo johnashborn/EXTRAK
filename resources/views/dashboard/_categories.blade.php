@@ -8,7 +8,7 @@
             @foreach ($stats['by_category'] as $row)
                 <li>
                     <span class="cat-name">{{ $row['category'] }}</span>
-                    <span class="cat-bar" aria-hidden="true"><i style="width: {{ round($row['services'] / $topCat * 100) }}%"></i></span>
+                    <span class="cat-bar" aria-hidden="true"><i data-grow="right" style="width: {{ round($row['services'] / $topCat * 100) }}%"></i></span>
                     <span class="cat-n">{{ $row['services'] }}</span>
                 </li>
             @endforeach

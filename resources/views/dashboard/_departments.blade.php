@@ -42,7 +42,7 @@
                                     <span class="cell-secondary">Older records with no department yet</span>
                                 @endif
                             </span>
-                            <span class="cat-bar" aria-hidden="true"><i style="width: {{ round($row['services'] / $topDept * 100) }}%"></i></span>
+                            <span class="cat-bar" aria-hidden="true"><i data-grow="right" style="width: {{ round($row['services'] / $topDept * 100) }}%"></i></span>
                             <span class="dash-row-side">
                                 <b>{{ number_format($row['services']) }} {{ Str::plural('service', $row['services']) }}</b>
                                 <span>{{ number_format($row['reached']) }} reached</span>

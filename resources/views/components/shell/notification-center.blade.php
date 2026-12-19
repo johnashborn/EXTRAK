@@ -10,7 +10,7 @@
         @endif
     </button>
 
-    <div class="popover popover-wide" id="notification-center" x-show="open" x-cloak x-transition.origin.top.right>
+    <div class="popover popover-wide" id="notification-center" x-show="open" x-cloak x-motion.pop>
         <div class="popover-head">
             <h2>Notifications</h2>
             @if ($unread)

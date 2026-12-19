@@ -125,7 +125,7 @@ body.shell { min-height: 100vh; min-height: 100dvh; display: flex; flex-directio
 .menu { position: relative; }
 .popover {
     position: absolute; top: calc(100% + var(--space-2)); right: 0; z-index: var(--z-popover);
-    width: 300px; overflow: hidden;
+    width: 300px; overflow: hidden; transform-origin: top right;
     background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-md);
 }
 .popover-wide { width: 380px; }
@@ -617,6 +617,7 @@ a.tile:hover .tile-label { text-decoration: underline; text-underline-offset: 3p
 .lightbox img { max-width: 100%; max-height: calc(100vh - 140px); object-fit: contain; border-radius: var(--radius-sm); margin: 0 auto; }
 .lightbox figcaption { display: flex; justify-content: space-between; gap: var(--space-3); font-size: var(--text-sm); color: #ECE8F2; }
 .lightbox-close, .lightbox-nav {
+    z-index: 1; /* above the photo, which forms its own layer while it slides */
     position: absolute; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
     background: rgba(255, 255, 255, 0.92); color: var(--ink); box-shadow: var(--shadow-md);
 }
@@ -647,7 +648,9 @@ a.tile:hover .tile-label { text-decoration: underline; text-underline-offset: 3p
     background: var(--surface); color: var(--ink); border: 0; border-radius: var(--radius-lg); box-shadow: var(--shadow-md);
 }
 dialog.modal:not([open]) { display: none; }
-dialog.modal::backdrop { background: rgba(28, 0, 56, 0.45); }
+dialog.modal::backdrop { background: rgba(28, 0, 56, 0.45); animation: backdrop-in 0.2s ease-out; }
+dialog.modal.is-closing::backdrop { opacity: 0; transition: opacity 0.14s ease-in; }
+@keyframes backdrop-in { from { opacity: 0; } }
 .modal-wide { width: min(640px, 100%); }
 .modal h2 { font-size: var(--text-xl); }
 .modal p { color: var(--ink-muted); }
@@ -782,6 +785,13 @@ dialog.modal::backdrop { background: rgba(28, 0, 56, 0.45); }
     .icon-button { width: 44px; height: 44px; }
 }
 
+/* Dashboard figures and bars wait, unseen, for the script that animates them (resources/js/motion.js adds
+   motion-ready). If it never comes, they show by themselves after 1.5 s. No wait without scripts or on paper. */
+@media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+    :root:not(.motion-ready) :is([data-grow], [data-count]) { visibility: hidden; animation: figures-anyway 0s linear 1.5s forwards; }
+}
+@keyframes figures-anyway { to { visibility: visible; } }
+
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
         animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
@@ -903,7 +913,7 @@ dialog.modal::backdrop { background: rgba(28, 0, 56, 0.45); }
 .cat-list { display: flex; flex-direction: column; gap: var(--space-3); font-size: var(--text-sm); }
 .cat-list li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(60px, 120px) 3ch; align-items: center; gap: var(--space-3); }
 .cat-bar { height: 8px; border-radius: var(--radius-full); background: var(--gray-100); overflow: hidden; }
-.cat-bar i { display: block; height: 100%; background: var(--color-primary); border-radius: var(--radius-full); }
+.cat-bar i { display: block; height: 100%; transform-origin: left; background: var(--color-primary); border-radius: var(--radius-full); }
 .cat-n { font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; text-align: right; }
 
 .cc { --cc-h: 220px; }
@@ -1108,7 +1118,7 @@ dialog.modal::backdrop { background: rgba(28, 0, 56, 0.45); }
 .scan-qr-image svg { display: block; width: 100%; height: auto; }
 .scan-qr > div:last-child { display: grid; gap: var(--space-2); flex: 1 1 14rem; min-width: 0; }
 .scan-link { overflow-wrap: anywhere; font-size: var(--text-sm); }
-.scan-status { margin: 0; font-weight: 600; }
+.scan-status { margin: 0; font-weight: 600; transform-origin: left; }
 .scan-note { margin: 0; color: var(--ink-muted); }
 .scan-error { margin: 0; color: #7A1A12; }
 .scan-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }

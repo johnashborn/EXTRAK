@@ -14,7 +14,7 @@
         <div @class(['tile', 'is-lead' => $tile['lead'] ?? false])>
             <span class="tile-label">{{ $tile['label'] }}</span>
             <span class="tile-value" @if ($compacted) title="{{ $tile['exact'] }}" @endif>
-                <span @if ($compacted) aria-hidden="true" @endif>{{ $tile['shown'] }}</span>
+                <span @if ($compacted) aria-hidden="true" @endif data-count>{{ $tile['shown'] }}</span>
                 @if ($compacted)<span class="sr-only">{{ $tile['exact'] }}</span>@endif
             </span>
             <span class="tile-note">{{ $tile['note'] }}</span>

@@ -109,6 +109,18 @@ class DashboardTest extends TestCase
             ->assertSee('title="₱1,234,566,789.05"', false);
     }
 
+    public function test_dashboard_marks_its_figures_for_motion_and_still_prints_the_real_values(): void
+    {
+        $this->published($this->balilihan, ['beneficiaries' => 1234]);
+
+        $this->actingAs(User::factory()->president()->create())
+            ->get(route('dashboard', ['year' => 2026]))
+            ->assertOk()
+            ->assertSee('data-count>1,234</span>', false)
+            ->assertSee('data-grow="up" style="height: 100%"', false)
+            ->assertSee('data-grow="right" style="width: 100%"', false);
+    }
+
     public function test_campus_user_sees_only_own_campus_figures(): void
     {
         $this->published($this->balilihan, ['beneficiaries' => 40]);
