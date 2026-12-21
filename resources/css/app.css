@@ -662,7 +662,7 @@ a.tile:hover .tile-label { text-decoration: underline; text-underline-offset: 3p
     background: var(--surface); color: var(--ink); border: 0; border-radius: var(--radius-lg); box-shadow: var(--shadow-md);
 }
 dialog.modal:not([open]) { display: none; }
-dialog.modal::backdrop { background: var(--scrim); animation: backdrop-in 0.2s ease-out; }
+dialog.modal::backdrop { background: var(--scrim, rgba(28, 0, 56, 0.42)); animation: backdrop-in 0.2s ease-out; }
 dialog.modal.is-closing::backdrop { opacity: 0; transition: opacity 0.14s ease-in; }
 @keyframes backdrop-in { from { opacity: 0; } }
 .modal-wide { width: min(640px, 100%); }

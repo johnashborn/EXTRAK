@@ -38,10 +38,14 @@ class DiscardDraft
             }
             $s->forceDelete();
 
+            // Only this draft's own files go. Its folder goes only when nothing else is left in it: after a database
+            // reset, record numbers start again, so the folder can still hold an older record's files.
             DB::afterCommit(function () use ($paths, $directory) {
                 $disk = Storage::disk(AttachDocument::DISK);
                 $disk->delete($paths);
-                $disk->deleteDirectory($directory);
+                if ($disk->allFiles($directory) === [] && $disk->allDirectories($directory) === []) {
+                    $disk->deleteDirectory($directory);
+                }
             });
         });
     }
