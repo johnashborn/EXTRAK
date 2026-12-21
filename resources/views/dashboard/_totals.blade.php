@@ -1,12 +1,16 @@
 @use('App\Services\CompactNumber')
 @php
-    // People reached leads as the big tile: it is the impact figure the President quotes. The other three follow, smaller.
+    // One figure leads as the big tile, the other three follow, smaller. The President leads with people reached, the
+    // impact figure they quote; a campus leads with services completed (the dashboard passes $lead = 'services').
     // Each tile opens what it counts: the year's records, or for barangays the year's map.
+    $lead = ($lead ?? 'reached') === 'services' ? 'services' : 'reached';
     $scope = array_filter(['campus_id' => $campusId ?? null, 'year' => $year]);
     $records = route('services.index', $scope);
+    $reached = ['label' => 'People reached', 'shown' => CompactNumber::people($stats['reached']), 'exact' => number_format($stats['reached']),
+        'note' => $lead === 'reached' ? 'Across '.number_format($stats['services']).' '.Str::plural('service', $stats['services']).' ended in '.$year : 'Added up from these services'];
+    $services = ['label' => 'Services completed', 'shown' => number_format($stats['services']), 'exact' => null, 'note' => 'Published, ended in '.$year];
     $tiles = [
-        ['label' => 'People reached', 'shown' => CompactNumber::people($stats['reached']), 'exact' => number_format($stats['reached']), 'note' => 'Across '.number_format($stats['services']).' '.Str::plural('service', $stats['services']).' ended in '.$year, 'lead' => true],
-        ['label' => 'Services completed', 'shown' => number_format($stats['services']), 'exact' => null, 'note' => 'Published, ended in '.$year],
+        ...($lead === 'services' ? [$services + ['lead' => true], $reached] : [$reached + ['lead' => true], $services]),
         ['label' => Str::plural('Barangay', $stats['barangays']).' served', 'shown' => number_format($stats['barangays']), 'exact' => null, 'note' => 'Each counted once', 'url' => route('map.index', $scope)],
         ['label' => 'Amount spent', 'shown' => CompactNumber::pesos($stats['spent']), 'exact' => CompactNumber::exactPesos($stats['spent']), 'note' => 'Records with no amount add nothing'],
     ];
