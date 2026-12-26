@@ -8,6 +8,7 @@
     <meta name="theme-color" content="#330066">
     <title>{{ $title }} · EXTRACK</title>
     @include('partials.favicons')
+    @include('partials.theme')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="shell shell-guest">
@@ -25,6 +26,7 @@
         </a>
     </div>
     <div class="header-end">
+        <x-shell.theme-toggle />
         @auth
             <a class="btn btn-secondary btn-sm" href="{{ route('dashboard') }}">Go to the dashboard</a>
         @else

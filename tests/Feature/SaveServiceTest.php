@@ -400,6 +400,25 @@ class SaveServiceTest extends TestCase
         $this->assertNull(Service::withoutGlobalScopes()->withTrashed()->find($service->id));
         $this->assertSame(0, Document::count());
         $this->assertSame([], Storage::disk('local')->allFiles());
+        $this->assertNotContains("documents/{$service->id}", Storage::disk('local')->allDirectories());
+    }
+
+    public function test_discard_keeps_files_it_does_not_own_in_the_same_folder(): void
+    {
+        // After a database reset, record numbers start again, so a new draft can share a folder with an older record's files.
+        $service = $this->storeDraft();
+        $own = $service->documents()->pluck('path')->all();
+        $leftover = "documents/{$service->id}/from-before-the-reset.pdf";
+        Storage::disk('local')->put($leftover, 'older record');
+
+        $this->actingAs($this->uploader)
+            ->deleteJson(route('services.discard', $service))
+            ->assertOk();
+
+        Storage::disk('local')->assertExists($leftover);
+        foreach ($own as $path) {
+            Storage::disk('local')->assertMissing($path);
+        }
     }
 
     public function test_published_record_cannot_be_discarded(): void

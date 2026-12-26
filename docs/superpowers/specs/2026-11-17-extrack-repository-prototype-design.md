@@ -206,7 +206,7 @@ All screens use the university shell:
 - **Fonts:** Montserrat for headings and Public Sans for body text, as in the prototype, served from the app (no Google Fonts call), until BISU sets a typography standard.
 - **Logo and name:** "EXTRACK" with the Crossing mark, recoloured to #330066 and #FFCC00, until BISU assigns an application identity. The BISU seal file from Engr. Libay replaces `images/logo.png` when it arrives.
 - **Style:** minimal. The prototype's components (tiles, tables, chips, drawer, modals, gallery) are rebuilt as Blade components in the new tokens.
-- **Light theme only** for the prototype. The prototype's dark mode is left out to save time; tokens are named so it can return later.
+- **Light theme only** for the prototype. The prototype's dark mode is left out to save time; tokens are named so it can return later. (Added 2026-12-19: the dark values are at the end of `tokens.css`, the switch is `partials/theme.blade.php`.)
 
 ### 6.7 Activity log and privacy
 

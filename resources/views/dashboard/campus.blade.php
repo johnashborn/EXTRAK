@@ -12,7 +12,7 @@
             <p>Your account has no department yet. Ask the University President to set it.</p>
         </div>
     @endif
-    @include('dashboard._totals', ['campusId' => $campus->id])
+    @include('dashboard._totals', ['campusId' => $campus->id, 'lead' => 'services'])
 
     @if ($drafts !== null)
         <section class="panel panel-flush" aria-labelledby="drafts-title">

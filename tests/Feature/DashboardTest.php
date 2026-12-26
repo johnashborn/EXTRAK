@@ -55,6 +55,19 @@ class DashboardTest extends TestCase
             ->assertSee(e(route('services.index', ['campus_id' => $this->balilihan->id, 'year' => 2026])), false);
     }
 
+    public function test_campus_dashboard_leads_with_services_completed(): void
+    {
+        $this->published($this->balilihan, ['beneficiaries' => 40]);
+        $this->published($this->balilihan, ['beneficiaries' => 10]);
+
+        $this->actingAs(User::factory()->extensionDirector($this->balilihan)->create())
+            ->get(route('dashboard', ['year' => 2026]))
+            ->assertOk()
+            // On a campus the count of finished work leads; people reached becomes a small tile.
+            ->assertSeeInOrder(['tile is-lead', 'Services completed', 'Published, ended in 2026', 'People reached', '50', 'served', 'Amount spent'], false)
+            ->assertDontSee('Across 2 services');
+    }
+
     public function test_campus_dashboard_shows_own_drafts(): void
     {
         $mine = $this->completeService($this->balilihan, ServiceState::Draft, ['title' => 'My unfinished work']);
