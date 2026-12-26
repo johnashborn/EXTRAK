@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\ServiceState;
 use App\Models\Barangay;
+use App\Models\SchoolYear;
 use App\Models\Service;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -19,7 +20,7 @@ class MapPins
     private const MIN_OFFSET = 0.002;
 
     /**
-     * @param  array<string, mixed>  $filters  campus_id, campus_id, department_id, category_id, year (the year the service ended)
+     * @param  array<string, mixed>  $filters  campus_id, department_id, category_id, year (the year the service ended), school_year (its id)
      * @return list<array<string, mixed>>
      */
     public function forFilters(array $filters): array
@@ -30,6 +31,7 @@ class MapPins
             ->when(filled($filters['department_id'] ?? null), fn (Builder $q) => $q->where('department_id', (int) $filters['department_id']))
             ->when(filled($filters['category_id'] ?? null), fn (Builder $q) => $q->where('category_id', (int) $filters['category_id']))
             ->when(filled($filters['year'] ?? null), fn (Builder $q) => $q->whereYear('end_date', (int) $filters['year']))
+            ->when(filled($filters['school_year'] ?? null), fn (Builder $q) => $q->endedIn(SchoolYear::findOrFail((int) $filters['school_year'])))
             ->whereHas('barangays')
             ->with(['campus', 'department', 'barangays.municipality'])
             ->orderByDesc('end_date')->orderByDesc('id')

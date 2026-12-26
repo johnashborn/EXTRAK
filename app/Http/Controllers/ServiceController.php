@@ -19,10 +19,12 @@ use App\Models\Campus;
 use App\Models\Category;
 use App\Models\Department;
 use App\Models\Municipality;
+use App\Models\SchoolYear;
 use App\Models\Service;
 use App\Services\ApiResponse;
 use App\Services\RecordPage;
 use App\Services\RepositoryQuery;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -180,7 +182,7 @@ class ServiceController extends Controller
      * The page names them, so the list never looks filtered without saying why.
      *
      * @param  array<string, mixed>  $filters
-     * @return list<array{key: string, value: int, label: string}>
+     * @return list<array{key: string, value: int|string, label: string}>
      */
     private function linkFilters(array $filters): array
     {
@@ -190,6 +192,16 @@ class ServiceController extends Controller
             'sector_id' => ['Sector', BeneficiarySector::class],
         ];
         $shown = [];
+
+        if (filled($filters['school_year'] ?? null)) {
+            $year = SchoolYear::findOrFail((int) $filters['school_year']);
+            $shown[] = ['key' => 'school_year', 'value' => $year->id, 'label' => $year->name()];
+        }
+
+        if (filled($filters['month'] ?? null)) {
+            $month = CarbonImmutable::createFromFormat('!Y-m', $filters['month']);
+            $shown[] = ['key' => 'month', 'value' => $filters['month'], 'label' => 'Month: '.$month->format('M Y')];
+        }
 
         foreach ($models as $key => [$label, $model]) {
             if (filled($filters[$key] ?? null)) {

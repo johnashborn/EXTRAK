@@ -8,8 +8,10 @@ use App\Models\Campus;
 use App\Models\Category;
 use App\Models\Department;
 use App\Models\Municipality;
+use App\Models\SchoolYear;
 use App\Models\Service;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 
@@ -240,6 +242,14 @@ class ReportExport
      */
     private function period(array $filters, Collection $services): string
     {
+        if (filled($filters['month'] ?? null)) {
+            return CarbonImmutable::createFromFormat('!Y-m', $filters['month'])->format('M Y');
+        }
+
+        if (filled($filters['school_year'] ?? null)) {
+            return SchoolYear::findOrFail((int) $filters['school_year'])->name();
+        }
+
         if (filled($filters['year'] ?? null)) {
             return (string) (int) $filters['year'];
         }

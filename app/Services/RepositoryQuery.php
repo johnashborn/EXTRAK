@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Enums\ServiceState;
+use App\Models\SchoolYear;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -42,6 +44,15 @@ class RepositoryQuery
 
         if (filled($filters['year'] ?? null)) {
             $q->whereYear('end_date', (int) $filters['year']);
+        }
+
+        if (filled($filters['school_year'] ?? null)) {
+            $q->endedIn(SchoolYear::findOrFail((int) $filters['school_year']));
+        }
+
+        if (filled($filters['month'] ?? null)) {
+            $month = CarbonImmutable::createFromFormat('!Y-m', $filters['month']);
+            $q->whereYear('end_date', $month->year)->whereMonth('end_date', $month->month);
         }
 
         if (filled($filters['sector_id'] ?? null)) {

@@ -7,7 +7,9 @@ use App\Enums\DocumentKind;
 use App\Enums\ServiceState;
 use App\Models\Scopes\HideOtherCampusDrafts;
 use Database\Factories\ServiceFactory;
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Attributes\ScopedBy;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -98,6 +100,14 @@ class Service extends Model
     public function deleter(): BelongsTo
     {
         return $this->belongsTo(User::class, 'deleted_by');
+    }
+
+    /** Records that ended inside the school year, its first and last day included. */
+    #[Scope]
+    protected function endedIn(Builder $query, SchoolYear $year): void
+    {
+        $query->whereDate('end_date', '>=', $year->starts_on->toDateString())
+            ->whereDate('end_date', '<=', $year->endsOn()->toDateString());
     }
 
     /** Where this record opens: the repository, or Deleted records once it is deleted. */

@@ -47,6 +47,8 @@
                 {{-- Kept on one line so the span is truly :empty when there is nothing to clear. --}}
                 <span data-live="clear">@if ($filtered)<a class="btn btn-secondary" href="{{ route('map.index') }}">Clear filters</a>@endif</span>
             </div>
+            {{-- The school year comes with a link and has no control here: named, sent again with the next change, and removable. --}}
+            <div class="filters-linked" data-live="linked">@if ($schoolYear)<span class="chip chip-primary">{{ $schoolYear->name() }}<a class="chip-remove" href="{{ route('map.index', array_filter(Arr::except($filters, 'school_year'), fn ($value) => filled($value))) }}" aria-label="Remove {{ $schoolYear->name() }}">×</a></span><input type="hidden" name="school_year" value="{{ $schoolYear->id }}">@endif</div>
         </form>
 
         <div class="map-layout">

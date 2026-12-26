@@ -10,7 +10,7 @@ use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Validation\Rule;
 
 /**
- * The map's campus, department, category and year filters. On the page a bad value sends the person back to the plain map
+ * The map's campus, department, category, year and school-year filters. On the page a bad value sends the person back to the plain map
  * with a message; on the data route it is a 422 in the standard JSON shape.
  */
 class MapFiltersRequest extends FormRequest
@@ -30,6 +30,7 @@ class MapFiltersRequest extends FormRequest
             'department_id' => ['nullable', 'integer', Rule::exists('departments', 'id')],
             'category_id' => ['nullable', 'integer', Rule::exists('categories', 'id')],
             'year' => ['nullable', 'integer', 'min:1900', 'max:2100'],
+            'school_year' => ['nullable', 'integer', Rule::exists('school_years', 'id')],
         ];
     }
 

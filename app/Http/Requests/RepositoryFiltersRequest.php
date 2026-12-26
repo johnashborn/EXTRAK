@@ -31,6 +31,8 @@ class RepositoryFiltersRequest extends FormRequest
             'municipality_id' => ['nullable', 'integer'],
             'sector_id' => ['nullable', 'integer'],
             'year' => ['nullable', 'integer'],
+            'school_year' => ['nullable', 'integer', Rule::exists('school_years', 'id')],
+            'month' => ['nullable', 'string', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
             'sort' => ['nullable', Rule::in(RepositoryQuery::SORTS)],
         ];
     }
