@@ -52,6 +52,26 @@ class CampusTargetsTest extends TestCase
         return $this->actingAs($this->president)->get(route('targets.index', ['school_year' => $this->year->id]))->assertOk();
     }
 
+    /** The summary's "Unassigned" figure as the server renders it. */
+    private function unassigned(int $number): string
+    {
+        return '<dd data-figure="unassigned" x-text="Math.max(unassigned, 0)">'.$number.'</dd>';
+    }
+
+    public function test_the_save_bar_starts_clean(): void
+    {
+        $this->save(120, [$this->balilihan->id => 70, $this->bilar->id => 50]);
+
+        $this->page()
+            ->assertSee('data-dirty="false"', false)
+            ->assertDontSee('data-dirty="true"', false)
+            ->assertSeeInOrder(['Unsaved changes', 'Discard changes', 'Save targets'])
+            // Where the CSS cannot hide the bar, these still follow the form's state.
+            ->assertSee('<p class="unsaved-note" x-show="dirty" x-cloak>Unsaved changes</p>', false)
+            ->assertSee('x-on:click="discard()" x-show="dirty" x-cloak>Discard changes</button>', false)
+            ->assertDontSee('Not saved yet');
+    }
+
     public function test_president_sets_university_and_campus_targets(): void
     {
         $this->save('120', [$this->balilihan->id => '70', $this->bilar->id => '50'])
@@ -67,7 +87,7 @@ class CampusTargetsTest extends TestCase
         $this->page()
             ->assertSee('action="'.route('targets.update', $this->year).'"', false)
             ->assertSeeInOrder(['Balilihan', 'value="70"', 'Bilar', 'value="50"'], false)
-            ->assertSee('Unassigned: 0')
+            ->assertSee($this->unassigned(0), false)
             ->assertSee('data-mismatch hidden', false);
     }
 
@@ -77,20 +97,20 @@ class CampusTargetsTest extends TestCase
 
         $this->assertSame(49, $this->target($this->bilar)->services_target);
         $this->page()
-            ->assertSee('Unassigned: 1')
+            ->assertSee($this->unassigned(1), false)
             ->assertSee('The campus shares add up to 119, 1 less than the university target.')
             ->assertDontSee('data-mismatch hidden', false);
 
         $this->save(120, [$this->balilihan->id => 70, $this->bilar->id => 53])->assertSessionHasNoErrors();
 
         $this->page()
-            ->assertSee('Unassigned: 0')
+            ->assertSee($this->unassigned(0), false)
             ->assertSee('The campus shares add up to 123, 3 more than the university target.');
     }
 
     public function test_a_year_without_targets_shows_no_warning(): void
     {
-        $this->page()->assertSee('Unassigned: 0')->assertSee('data-mismatch hidden', false);
+        $this->page()->assertSee($this->unassigned(0), false)->assertSee('data-mismatch hidden', false);
     }
 
     public function test_the_page_says_when_and_by_whom_the_targets_were_saved(): void
@@ -249,6 +269,7 @@ class CampusTargetsTest extends TestCase
         $this->save(20, [$this->balilihan->id => 10000, $this->bilar->id => 7])
             ->assertSee('value="10000"', false)
             ->assertSee('value="7"', false)
+            ->assertSee('data-dirty="true"', false)
             ->assertSee("Balilihan's share");
     }
 

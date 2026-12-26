@@ -5,6 +5,7 @@ import {
     bump, closeDialog, openDialog, playDashboard, reducedMotion, registerMotion, settleRows, shrinkAway, slidePhoto,
 } from './motion';
 import { evenSplit } from './even-split.js';
+import { sameValues } from './form-values.js';
 
 const spinning = new WeakMap(); // element -> { spinner, animation }
 
@@ -193,27 +194,42 @@ Alpine.data('userForm', (campus = '', role = '') => ({
 
 /**
  * A target divided into shares (campuses here, departments on a campus's form): keeps "Unassigned" and the mismatch
- * warning live while typing, and fills the share boxes evenly on request. Bind the total with x-model="total" and
- * each share with x-model="shares[i]", in the order the remainder should go out. A blank share counts as nothing.
+ * warning live while typing, fills the share boxes evenly on request, and knows whether anything differs from what is
+ * saved. Bind the total with x-model="total" and each share with x-model="shares[i]", in the order the remainder should
+ * go out. A blank share counts as nothing. `saved` is given when the boxes start with something else (a refused save).
  */
-Alpine.data('targetSplit', ({ total = '', shares = [] }) => ({
-    total,
-    shares,
-    get sum() {
-        return this.shares.reduce((sum, share) => sum + (Number(share) || 0), 0);
-    },
-    get unassigned() {
-        return (Number(this.total) || 0) - this.sum;
-    },
-    /** No total yet means there is nothing to disagree with. */
-    get mismatch() {
-        return (Number(this.total) || 0) > 0 && this.unassigned !== 0;
-    },
-    split() {
-        const total = Number(this.total);
-        if (Number.isInteger(total) && total > 0) this.shares = evenSplit(total, this.shares.length);
-    },
-}));
+Alpine.data('targetSplit', ({ total = '', shares = [], saved = { total, shares } }) => {
+    const initial = { total: saved.total, shares: [...saved.shares] };
+
+    return {
+        total,
+        shares,
+        get dirty() {
+            return !sameValues([initial.total, ...initial.shares], [this.total, ...this.shares]);
+        },
+        get sum() {
+            return this.shares.reduce((sum, share) => sum + (Number(share) || 0), 0);
+        },
+        get unassigned() {
+            return (Number(this.total) || 0) - this.sum;
+        },
+        /** No total yet means there is nothing to disagree with. */
+        get mismatch() {
+            return (Number(this.total) || 0) > 0 && this.unassigned !== 0;
+        },
+        split() {
+            const total = Number(this.total);
+            if (Number.isInteger(total) && total > 0) this.shares = evenSplit(total, this.shares.length);
+        },
+        /** Back to what is saved. The bar holding the button goes away, so focus moves to the panel. */
+        discard() {
+            this.total = initial.total;
+            this.shares = [...initial.shares];
+            this.$root.querySelectorAll('[aria-invalid]').forEach((input) => input.removeAttribute('aria-invalid'));
+            this.$root.focus({ preventScroll: true });
+        },
+    };
+});
 
 /**
  * Filters that apply themselves (repository and map): a changed filter reloads the results at once, typing in a

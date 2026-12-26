@@ -106,54 +106,82 @@
             $shown = fn ($value) => is_scalar($value) ? (string) $value : '';
             $total = $shown(old('university', $universityTarget));
             $boxes = $campuses->map(fn ($campus) => $shown(old("shares.{$campus->id}", $shares->get($campus->id))));
+            // What is saved, which "Discard changes" goes back to.
+            $savedTotal = $shown($universityTarget);
+            $savedBoxes = $campuses->map(fn ($campus) => $shown($shares->get($campus->id)));
             $sum = $boxes->sum(fn ($box) => is_numeric($box) ? $box + 0 : 0);
             $gap = (is_numeric($total) ? $total + 0 : 0) - $sum;
             $mismatch = is_numeric($total) && $total > 0 && $gap != 0;
             // A refused save leaves typed numbers in the boxes, which are not the saved ones.
             $refused = $errors->hasAny(['university', 'shares', 'shares.*']);
         @endphp
-        <section id="targets-form" class="panel panel-flush" aria-labelledby="targets-heading"
-                 x-data="targetSplit({ total: @js($total), shares: @js($boxes) })">
+        <section id="targets-form" class="panel panel-flush target-panel" aria-labelledby="targets-heading" tabindex="-1"
+                 x-data="targetSplit({ total: @js($total), shares: @js($boxes), saved: { total: @js($savedTotal), shares: @js($savedBoxes) } })">
             <div class="panel-head dash-head">
                 <h2 id="targets-heading">{{ $selected->name() }} target</h2>
             </div>
-            <form method="POST" action="{{ route('targets.update', $selected) }}" class="target-form"
-                  x-data="{ dirty: @js($refused) }" x-on:input="dirty = true">
+            <form method="POST" action="{{ route('targets.update', $selected) }}" class="target-form">
                 @csrf
                 @method('PUT')
-                <div class="share-row">
-                    <label for="university-target">University target (services)</label>
-                    <input id="university-target" name="university" type="number" inputmode="numeric" min="1" max="9999" step="1" value="{{ $total }}" x-model="total" required @error('university') aria-invalid="true" @enderror>
-                </div>
-
-                <div class="panel-head">
-                    <h3 id="shares-heading">Campus shares</h3>
-                    <button type="button" class="btn btn-secondary btn-sm" x-on:click="split(); dirty = true" x-cloak>Split evenly</button>
-                </div>
-                <ul class="share-list" aria-labelledby="shares-heading">
-                    @foreach ($campuses as $campus)
-                        <li class="share-row">
-                            <label for="share-{{ $campus->id }}">{{ $campus->name }}</label>
-                            <input id="share-{{ $campus->id }}" name="shares[{{ $campus->id }}]" type="number" inputmode="numeric" min="0" max="9999" step="1" value="{{ $boxes[$loop->index] }}" x-model="shares[{{ $loop->index }}]" @error('shares.'.$campus->id) aria-invalid="true" @enderror>
-                        </li>
-                    @endforeach
-                </ul>
-
-                <div role="status">
-                    <p x-text="'Unassigned: ' + Math.max(unassigned, 0)">Unassigned: {{ max($gap, 0) }}</p>
-                    <div class="callout callout-warning" data-mismatch{{ $mismatch ? '' : ' hidden' }} x-bind:hidden="! mismatch">
-                        <x-icon name="alert" />
-                        <p x-text="'The campus shares add up to ' + sum + ', ' + Math.abs(unassigned) + (unassigned < 0 ? ' more' : ' less') + ' than the university target.'">The campus shares add up to {{ $sum }}, {{ abs($gap) }} {{ $gap < 0 ? 'more' : 'less' }} than the university target.</p>
+                <div class="target-body">
+                    <div class="target-summary">
+                        <div class="field">
+                            <label for="university-target">University target (services)</label>
+                            <input id="university-target" name="university" type="number" inputmode="numeric" min="1" max="9999" step="1" value="{{ $total }}" x-model="total" required @error('university') aria-invalid="true" @enderror>
+                        </div>
+                        <dl class="target-figures">
+                            <div>
+                                <dt>Unassigned</dt>
+                                <dd data-figure="unassigned" x-text="Math.max(unassigned, 0)">{{ max($gap, 0) }}</dd>
+                            </div>
+                            <div>
+                                <dt>Completed so far</dt>
+                                <dd data-figure="done">{{ $university->done }}</dd>
+                            </div>
+                        </dl>
                     </div>
+
+                    <div role="status">
+                        <div class="callout callout-warning" data-mismatch{{ $mismatch ? '' : ' hidden' }} x-bind:hidden="! mismatch">
+                            <x-icon name="alert" />
+                            <p x-text="'The campus shares add up to ' + sum + ', ' + Math.abs(unassigned) + (unassigned < 0 ? ' more' : ' less') + ' than the university target.'">The campus shares add up to {{ $sum }}, {{ abs($gap) }} {{ $gap < 0 ? 'more' : 'less' }} than the university target.</p>
+                        </div>
+                    </div>
+
+                    <div class="panel-head">
+                        <h3 id="shares-heading">Campus shares</h3>
+                        <button type="button" class="btn btn-secondary btn-sm" x-on:click="split()" x-cloak>Split evenly</button>
+                    </div>
+                    <ul class="share-list" aria-labelledby="shares-heading">
+                        @foreach ($campuses as $campus)
+                            @php $done = $progress[$campus->id]; @endphp
+                            <li class="share-row">
+                                <label for="share-{{ $campus->id }}">{{ $campus->name }}</label>
+                                <div class="share-progress">
+                                    @if ($done->target === null)
+                                        <span>{{ $done->done }} completed</span>
+                                    @else
+                                        <span>{{ $done->done }} of {{ $done->target }}</span>
+                                        <progress max="100" value="{{ $done->percent() }}" aria-hidden="true"></progress>
+                                    @endif
+                                </div>
+                                <input id="share-{{ $campus->id }}" name="shares[{{ $campus->id }}]" type="number" inputmode="numeric" min="0" max="9999" step="1" value="{{ $boxes[$loop->index] }}" x-model="shares[{{ $loop->index }}]" @error('shares.'.$campus->id) aria-invalid="true" @enderror>
+                            </li>
+                        @endforeach
+                    </ul>
+
+                    @if ($savedNote)
+                        <p class="panel-meta">{{ $savedNote }}</p>
+                    @endif
                 </div>
 
-                <div class="target-actions">
-                    <button type="submit" class="btn btn-primary">Save targets</button>
-                    <div role="status">
-                        @if ($savedNote)
-                            <p class="panel-meta" x-show="! dirty" @if ($refused) x-cloak @endif>{{ $savedNote }}</p>
-                        @endif
-                        <p class="unsaved-note" x-show="dirty" @if (! $refused) x-cloak @endif>Not saved yet</p>
+                <p class="sr-only" role="status" x-text="dirty ? 'Unsaved changes' : ''"></p>
+                {{-- Hidden by CSS while nothing differs, only where scripts run: without them Save is always there. --}}
+                <div class="save-bar" data-dirty="{{ $refused ? 'true' : 'false' }}" x-bind:data-dirty="String(dirty)">
+                    <div class="save-bar-inner">
+                        <p class="unsaved-note" x-show="dirty" x-cloak>Unsaved changes</p>
+                        <button type="button" class="btn btn-secondary" x-on:click="discard()" x-show="dirty" x-cloak>Discard changes</button>
+                        <button type="submit" class="btn btn-primary">Save targets</button>
                     </div>
                 </div>
             </form>
