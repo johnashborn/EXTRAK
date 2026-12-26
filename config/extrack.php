@@ -32,6 +32,8 @@ return [
         ],
     ],
     'code' => ['format' => '{PREFIX}-{YEAR}-{SEQ}', 'seq_digits' => 3, 'assign_on' => 'publish'], // or 'draft'
+    // In the current school year, a campus or department with nothing completed for this many days is "quiet".
+    'tracking' => ['quiet_days' => 60],
     'earliest_date' => '1980-01-01', // services before this are taken for a typing mistake (0206 for 2026)
     'draft' => ['required' => ['report_file', 'title']],
     'publish' => ['required' => ['title', 'category_id', 'department_id', 'municipality_id', 'barangay_ids', 'start_date', 'end_date', 'beneficiaries', 'sector_ids', 'narrative', 'report_file']],
@@ -61,6 +63,9 @@ return [
         'manage_users'     => ['president'],
         'manage_reference' => ['president'],
         'view_activity'    => ['president'],
+        'manage_targets'   => ['president'],
+        'manage_department_targets' => ['extension_director'], // own campus only
+        'view_tracking'    => ['president', 'extension_director', 'department_uploader', 'campus_director'],
     ],
     'app_switcher' => [/* ['name' => 'Procurement', 'url' => '#'], ['name' => 'Alumni Connect', 'url' => '#'] */],
     'footer' => ['social' => [/* ['name' => 'Facebook', 'url' => 'https://www.facebook.com/...'] */], 'developers' => 'EXTRACK team'],

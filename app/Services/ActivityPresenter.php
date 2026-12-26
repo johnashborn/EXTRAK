@@ -7,10 +7,12 @@ use App\Enums\Role;
 use App\Models\ActivityLog;
 use App\Models\Department;
 use App\Models\Document;
+use App\Models\SchoolYear;
 use App\Models\Service;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -75,8 +77,17 @@ class ActivityPresenter
     {
         $fallback = ['label' => class_basename($entry->subject_type).' #'.$entry->subject_id, 'code' => null, 'url' => null, 'note' => 'no longer exists'];
 
+        // A removed school year has no row left to name it, so its name comes from what was logged: the name itself,
+        // or for a moved start, the new date.
+        if ($subject === null && $entry->subject_type === SchoolYear::class) {
+            $logged = (array) $entry->getAttribute('changes');
+            $fallback['label'] = $logged['name']
+                ?? (isset($logged['to']) ? (new SchoolYear(['starts_on' => $logged['to']]))->name() : $fallback['label']);
+        }
+
         return match (true) {
             $subject === null => $fallback,
+            $subject instanceof SchoolYear => ['label' => $subject->name(), 'code' => null, 'url' => null, 'note' => null],
             $subject instanceof Service => [
                 'label' => $subject->title ?: 'Untitled draft',
                 'code' => $subject->code,
@@ -116,8 +127,17 @@ class ActivityPresenter
             'reference_renamed' => 'Renamed from '.$this->names($c['from'] ?? []).' to '.$this->names($c['to'] ?? []).'.',
             'reference_hidden' => "Hid the {$thing} from new records.",
             'reference_shown' => "Showed the {$thing} again.",
+            'school_year_added' => 'Added '.($c['name'] ?? 'a school year').', starting '.$this->date($c['starts_on'] ?? null).'.',
+            'school_year_changed' => 'Moved the start from '.$this->date($c['from'] ?? null).' to '.$this->date($c['to'] ?? null).'.',
+            'school_year_removed' => 'Removed '.($c['name'] ?? 'a school year').'.',
             default => Str::ucfirst(str_replace('_', ' ', $entry->action)).'.',
         };
+    }
+
+    /** "11 Aug 2026" from a logged `Y-m-d`. */
+    private function date(mixed $value): string
+    {
+        return filled($value) ? Carbon::parse($value)->format('j M Y') : 'an unknown date';
     }
 
     /** The role's label. Old log rows say `campus_uploader`, which became the Extension Director. */

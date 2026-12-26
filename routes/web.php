@@ -12,7 +12,9 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PhoneScanController;
 use App\Http\Controllers\ReferenceDataController;
 use App\Http\Controllers\ScanController;
+use App\Http\Controllers\SchoolYearController;
 use App\Http\Controllers\ServiceController;
+use App\Http\Controllers\TargetController;
 use App\Http\Controllers\UserController;
 use App\Services\ReferenceTypes;
 use Illuminate\Http\Request;
@@ -65,6 +67,13 @@ Route::middleware('auth')->group(function () {
         ->where(['type' => ReferenceTypes::EDITABLE_PATTERN, 'item' => '[0-9]+']);
 
     Route::get('/activity', [ActivityController::class, 'index'])->name('activity.index');
+
+    Route::middleware('can:manage_targets')->group(function () {
+        Route::get('/targets', [TargetController::class, 'index'])->name('targets.index');
+        Route::post('/school_years', [SchoolYearController::class, 'store'])->name('school_years.store');
+        Route::patch('/school_years/{schoolYear}', [SchoolYearController::class, 'update'])->name('school_years.update');
+        Route::delete('/school_years/{schoolYear}', [SchoolYearController::class, 'destroy'])->name('school_years.destroy');
+    });
 
     // {service} resolves through the draft scope: another campus's draft is a 404.
     Route::get('/services', [ServiceController::class, 'index'])->name('services.index');

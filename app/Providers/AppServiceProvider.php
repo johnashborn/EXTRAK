@@ -48,7 +48,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // Abilities that are not about one record are read straight from config('extrack.permissions').
-        foreach (['manage_reference', 'view_activity'] as $ability) {
+        foreach (['manage_reference', 'view_activity', 'manage_targets'] as $ability) {
             Gate::define($ability, fn (User $user) => $user->hasAbility($ability));
         }
 
