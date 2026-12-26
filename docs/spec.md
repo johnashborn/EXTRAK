@@ -71,7 +71,7 @@ Source: *BISU Software and Integration Standardization*, version 1, September 25
 |---|---|---|---|---|
 | University President (**super admin**, the "university admin") | All campuses | No. Can delete a published record, with a reason | All campuses, every department | Yes: accounts, campuses, departments, categories, barangays, sectors, school years, targets and settings |
 | Department Uploader (added 2026-12-14) | Own department of own campus | Yes, for their own department only | All campuses' published records; own department's drafts | No |
-| Extension Director (was Campus Uploader) | Own campus | Yes, for any department of their campus (seldom used) | All campuses' published records; own campus's drafts | No |
+| Extension Director (was Campus Uploader) | Own campus | Yes, for any department of their campus (seldom used) | All campuses' published records; own campus's drafts | Divides the campus's target among its departments (section 6.5, added 2026-12-26) |
 | Campus Director | Own campus | No | All campuses' published records; own campus's tracking page (section 6.4) | No |
 
 - Each department (college) has its own uploader: the **Department Uploader**, tied to one campus and one department, adds and edits only that department's records. A department can have more than one Department Uploader account (a co-worker, leave cover or a handover). The campus's **Extension Director** (the role first called Campus Uploader, 2026-11-18) can still add records for any department of the campus, but seldom does (decided 2026-12-14). Role names are kept in configuration and can be renamed without code changes.
@@ -210,7 +210,7 @@ The extension directors describe EXTRACK as "a repository for documents needed f
 3. Campus totals for the year: services, people reached, barangays, amount spent
 4. Recently published records from the campus
 5. ~~Campus coverage map~~ **Dropped 2026-12-26:** the "Barangays served" card opens the Map page, filtered to the campus and year
-6. **Added 2026-12-09:** the campus's target for the school year and its progress: how many services the campus must complete, how many it has, and how many are left (section 6.5)
+6. **Added 2026-12-09:** the campus's target for the school year and its progress: how many services the campus must complete, how many it has, and how many are left (section 6.5). **Added 2026-12-26:** a Department Uploader also sees their own department's target and progress
 
 ### 6.3 Campus Director
 
@@ -254,7 +254,12 @@ The university admin can see what is happening at each campus and how far along 
 - Each campus sees its own target and progress on its dashboard: the Extension Director, the Department Uploaders and the Campus Director, for example "SY 2026–2027: 7 of 20 services completed, 13 to go". A campus with no target yet sees "No target set for this school year".
 - Changing a target is written to the activity log, and the campus's users are notified in the app.
 - Progress counts the campus's published records whose end date falls within the school year.
-- **[Open]** whether campuses divide their share further among their departments.
+- **Department targets** (decided 2026-12-26): the campus's **Extension Director** divides the campus's share among its departments, so each department knows how many services it must complete.
+  - It works like the President's split: an even split as a starting point, a live count of what is still unassigned, and a warning when the department numbers add up to more or less than the campus's share. It does not block the save.
+  - Only the campus's visible departments get a number. Records with no department count towards the campus but towards no department.
+  - If the President later changes the campus's share, the department numbers stay as they are, and the campus sees the warning until the Extension Director divides it again.
+  - Department Uploaders see their own department's target and progress on their dashboard, for example "CCIS: 3 of 5 services completed, 2 to go". Campus Directors see every department's target of their campus but cannot change them.
+  - Changing a department target is written to the activity log, and that department's Department Uploaders are notified in the app.
 - **[Open]** whether targets are set per category (for example a number of health services).
 
 **Analytics.** A page for the university admin, filtered by year, campus and department:
@@ -298,7 +303,8 @@ users               id, name, email, password, role (president | extension_direc
                     added 2026-12-14), is_active, last_login_at
 school_years        id, starts_on (unique; the end is the day before the next start), timestamps
                                                                              (added 2026-12-26)
-targets             id, school_year_id, campus_id (null = the university target), services_target,
+targets             id, school_year_id, campus_id (null = the university target), department_id (a department's
+                    target within its campus; added 2026-12-26), services_target,
                     set_by, timestamps                                       (added 2026-12-09)
 services            id, code, campus_id, department_id, title, description, category_id,
                     start_date, end_date, beneficiaries, partners, amount_spent, narrative,
@@ -405,7 +411,7 @@ The first feature below is built. The others are agreed in principle but are not
 19. The official repository for the code, and access to the BISU Postman project.
 20. ~~University admin~~ **Answered 2026-12-26:** the University President sets targets and tracks campuses (section 2).
 21. ~~Status and happenings~~ **Answered 2026-12-09:** EXTRACK keeps completed services only. A campus's happenings are its recently completed services, and its status is its progress against its target (section 6.4).
-22. Targets: **partly answered 2026-12-26:** a target counts completed services, per school year (section 6.5). The President enters each school year's dates in EXTRACK. Still open: whether campuses divide their share among departments, and whether there are targets per category.
+22. Targets: **partly answered 2026-12-26:** a target counts completed services, per school year (section 6.5). The President enters each school year's dates in EXTRACK. Campuses divide their share among departments: the Extension Director sets each department's number (answered 2026-12-26). Still open: whether there are targets per category.
 23. ~~Departments~~ **Answered 2026-12-12:** the list for each campus is in section 3.4; one department per service; older records show "Unassigned" until edited. Still open: Calape's official department names and codes.
 24. ~~Campus Uploader and departments~~ **Answered 2026-12-12, changed 2026-12-14:** each department has its own uploader; the Extension Director covers the whole campus (section 2).
 25. Document repository: should EXTRACK also keep documents not tied to one service, such as templates, forms, policies and standing MOAs? Who uploads and who sees them (section 4.1)?
@@ -452,3 +458,4 @@ The first feature below is built. The others are agreed in principle but are not
 | 2026-12-26 | Dropped the map on the dashboards (sections 6.1 to 6.3). The Map page already shows the services with campus, year and category filters, and the dashboards link to it from their barangay figures; a second map would repeat it and slow the dashboards. This closes the last gap from the 2026-12-19 check | Decided by the user |
 | 2026-12-26 | Targets: the University President sets the university's target for a school year (August to July by default) and divides it among the campuses. A target counts completed extension services. Each campus's Extension Director, Department Uploaders and Campus Director see how many services their campus must complete, how many it has and how many are left (sections 1.1, 2, 6.1, 6.2, 6.5 and 10; questions 20 and 22) | Decided by the user |
 | 2026-12-26 | School years: the President sets them on the Targets page by entering each one's start date; each ends the day before the next starts, so none overlap. Added `school_years` to the data model, and targets now point to a school year (sections 2, 6.5 and 10; question 22) | Decided by the user |
+| 2026-12-26 | Department targets: the campus's Extension Director divides the campus's target among its departments, with the same even split, unassigned count and warning as the President's split. Department Uploaders see their department's target and progress. Added `department_id` to `targets` (sections 2, 6.2, 6.5 and 10; question 22) | Decided by the user |
