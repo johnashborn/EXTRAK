@@ -21,7 +21,7 @@ EXTRACK is the central repository of the documents behind Bohol Island State Uni
 | **Added 2026-12-09:** departments within each campus (section 3.4) | |
 | **Added 2026-12-09:** university and campus targets for extension services, with analytics (section 6.5) | |
 
-EXTRACK still does not decide or approve anything. It records what was done and measures it against the targets the university admin sets. Targets count extension services, not money, so they do not bring back the budgets the panel removed. **[Open]** confirm what a target counts (section 6.5).
+EXTRACK still does not decide or approve anything. It records what was done and measures it against the targets the university admin sets. Targets count completed extension services per school year, not money, so they do not bring back the budgets the panel removed (confirmed 2026-12-26, section 6.5).
 
 ### 1.2 Provided by the university
 
@@ -69,7 +69,7 @@ Source: *BISU Software and Integration Standardization*, version 1, September 25
 
 | Role | Scope | Adds and edits records | Views records | Manages the system |
 |---|---|---|---|---|
-| University President (**super admin**, the "university admin") | All campuses | No. Can delete a published record, with a reason | All campuses, every department | Yes: accounts, campuses, departments, categories, barangays, sectors, targets and settings |
+| University President (**super admin**, the "university admin") | All campuses | No. Can delete a published record, with a reason | All campuses, every department | Yes: accounts, campuses, departments, categories, barangays, sectors, school years, targets and settings |
 | Department Uploader (added 2026-12-14) | Own department of own campus | Yes, for their own department only | All campuses' published records; own department's drafts | No |
 | Extension Director (was Campus Uploader) | Own campus | Yes, for any department of their campus (seldom used) | All campuses' published records; own campus's drafts | No |
 | Campus Director | Own campus | No | All campuses' published records; own campus's tracking page (section 6.4) | No |
@@ -77,7 +77,7 @@ Source: *BISU Software and Integration Standardization*, version 1, September 25
 - Each department (college) has its own uploader: the **Department Uploader**, tied to one campus and one department, adds and edits only that department's records. A department can have more than one Department Uploader account (a co-worker, leave cover or a handover). The campus's **Extension Director** (the role first called Campus Uploader, 2026-11-18) can still add records for any department of the campus, but seldom does (decided 2026-12-14). Role names are kept in configuration and can be renamed without code changes.
 - The separate System Admin role is gone. The University President is the super admin.
 - There is exactly one University President (decided 2026-12-13). The Users page cannot invite, edit, deactivate or reactivate a President; handing the office to someone else is done by IT with a server command (`php artisan extrack:president`), which makes one account President and switches off the old one, and is written to the activity log.
-- **[Open]** Who is the "university admin" that sets targets and tracks campuses? It could be the University President, as above, or a university-level extension office (for example the Director for Extension). In that case it would get its own role with the same view and target rights.
+- The University President is the "university admin" who sets targets and tracks campuses (decided 2026-12-26). If BISU later wants a university-level extension office (for example the Director for Extension) to do this instead, it would get its own role with the same view and target rights.
 - **[Open]** Who does the day-to-day account work? If the President delegates it, a staff member (for example in the Extension Office) could get an "Admin" account with the same system rights but no reporting role.
 - Uploading is by department (decided 2026-12-14, replacing the 2026-12-12 rule that one uploader covered the whole campus).
 
@@ -201,7 +201,7 @@ The extension directors describe EXTRACK as "a repository for documents needed f
 5. ~~Map of all services~~ **Dropped 2026-12-26:** the Map page in the sidebar shows every campus's services, and the dashboard's barangay figures open it, filtered to match
 6. Drill-down from any number to the records behind it
 
-7. **Added 2026-12-09:** the university target for the year and each campus's progress against its share (section 6.5), linking to each campus's tracking page (section 6.4)
+7. **Added 2026-12-09:** the university target for the school year and each campus's progress against its share (section 6.5), linking to each campus's tracking page (section 6.4)
 
 ### 6.2 Extension Director and Department Uploader
 
@@ -210,7 +210,7 @@ The extension directors describe EXTRACK as "a repository for documents needed f
 3. Campus totals for the year: services, people reached, barangays, amount spent
 4. Recently published records from the campus
 5. ~~Campus coverage map~~ **Dropped 2026-12-26:** the "Barangays served" card opens the Map page, filtered to the campus and year
-6. **Added 2026-12-09:** the campus's target for the year and its progress
+6. **Added 2026-12-09:** the campus's target for the school year and its progress: how many services the campus must complete, how many it has, and how many are left (section 6.5)
 
 ### 6.3 Campus Director
 
@@ -239,14 +239,21 @@ The university admin can see what is happening at each campus and how far along 
 
 ### 6.5 Targets and analytics (added 2026-12-09)
 
-**Targets.** The university admin sets the university's target for extension services for a year, then divides it among the campuses.
+**Targets.** The University President, as the university admin, sets the university's target for extension services for a school year, then divides it among the campuses, so each campus knows how many extension services it must complete that school year (decided 2026-12-26).
 
-- The admin enters the university target, for example 120 services for 2027.
-- The admin gives each campus its share. EXTRACK offers an even split as a starting point, and the admin can change any campus's number. EXTRACK shows how much of the university target is still unassigned, and it warns when the campus shares add up to more or less than the target. It does not block the save.
-- Changing a target is written to the activity log, and the campus is notified in the app.
-- Progress counts the published records whose end date falls in the target year.
-- **[Open]** what a target counts: the number of services (the current design), people reached, or both.
-- **[Open]** the target period: a calendar year, a school year, or semesters.
+- A target counts **completed extension services** (decided 2026-12-26). People reached and amount spent are still shown, but they are not targets.
+- The period is a **school year**, shown as "SY 2026–2027" (decided 2026-12-26).
+- **The President sets the school years** on the Targets page (decided 2026-12-26), so a change in BISU's calendar needs no IT work:
+  - The President adds a school year by entering its start date, for example 11 August 2026 for SY 2026–2027. The name comes from the start date's year.
+  - A school year ends the day before the next one starts, so there are no gaps or overlaps between them and every record falls in exactly one. The newest school year ends one year after its start until the next one is added.
+  - The President can change a start date. Progress is worked out from the dates each time, so records move to the right school year on their own. The change is written to the activity log.
+  - A school year can be removed only while it has no targets.
+  - The current school year is the one that today falls in. If none has been set, the dashboards show "No school year set yet" and the President's dashboard links to the Targets page.
+- The President enters the university target, for example 120 services for SY 2026–2027.
+- The President gives each campus its share. EXTRACK offers an even split as a starting point, and the President can change any campus's number. EXTRACK shows how much of the university target is still unassigned, and it warns when the campus shares add up to more or less than the target. It does not block the save.
+- Each campus sees its own target and progress on its dashboard: the Extension Director, the Department Uploaders and the Campus Director, for example "SY 2026–2027: 7 of 20 services completed, 13 to go". A campus with no target yet sees "No target set for this school year".
+- Changing a target is written to the activity log, and the campus's users are notified in the app.
+- Progress counts the campus's published records whose end date falls within the school year.
 - **[Open]** whether campuses divide their share further among their departments.
 - **[Open]** whether targets are set per category (for example a number of health services).
 
@@ -289,7 +296,9 @@ sectors             id, name
 users               id, name, email, password, role (president | extension_director | department_uploader | campus_director),
                     campus_id (null for the President), department_id (Department Uploaders only;
                     added 2026-12-14), is_active, last_login_at
-targets             id, year, campus_id (null = the university target), services_target,
+school_years        id, starts_on (unique; the end is the day before the next start), timestamps
+                                                                             (added 2026-12-26)
+targets             id, school_year_id, campus_id (null = the university target), services_target,
                     set_by, timestamps                                       (added 2026-12-09)
 services            id, code, campus_id, department_id, title, description, category_id,
                     start_date, end_date, beneficiaries, partners, amount_spent, narrative,
@@ -394,9 +403,9 @@ The first feature below is built. The others are agreed in principle but are not
 17. The neutral palette, BISU's approval of the draft Terms and Conditions, and the footer's social media links.
 18. Whether BISU provides the application shell (header, application switcher, notification center) as shared components.
 19. The official repository for the code, and access to the BISU Postman project.
-20. University admin: is it the University President, or a university-level extension office with its own role (section 2)?
+20. ~~University admin~~ **Answered 2026-12-26:** the University President sets targets and tracks campuses (section 2).
 21. ~~Status and happenings~~ **Answered 2026-12-09:** EXTRACK keeps completed services only. A campus's happenings are its recently completed services, and its status is its progress against its target (section 6.4).
-22. Targets: does a target count services, people reached, or both? Is the period a calendar year, a school year or a semester? Do campuses divide their share among departments? Are there targets per category (section 6.5)?
+22. Targets: **partly answered 2026-12-26:** a target counts completed services, per school year (section 6.5). The President enters each school year's dates in EXTRACK. Still open: whether campuses divide their share among departments, and whether there are targets per category.
 23. ~~Departments~~ **Answered 2026-12-12:** the list for each campus is in section 3.4; one department per service; older records show "Unassigned" until edited. Still open: Calape's official department names and codes.
 24. ~~Campus Uploader and departments~~ **Answered 2026-12-12, changed 2026-12-14:** each department has its own uploader; the Extension Director covers the whole campus (section 2).
 25. Document repository: should EXTRACK also keep documents not tied to one service, such as templates, forms, policies and standing MOAs? Who uploads and who sees them (section 4.1)?
@@ -441,3 +450,5 @@ The first feature below is built. The others are agreed in principle but are not
 | 2026-12-25 | The landing page is rebuilt around photos from BISU extension activities (Bilar and Balilihan campuses): a wide group photo under the headline, the three features each beside a photo, a labelled photo grid of real projects, and a photo behind the closing band. The gate drawing stays on the signed-in pages only. BISU should confirm the photos, which show real people including children, may be shown publicly | Requested by the user |
 | 2026-12-25 | Landing page motion (Motion, motion.dev): the hero's words rise in and the group photo opens on load, the photo drifts slightly while scrolled past, and each later section plays in once as it comes into view. Nothing is hidden with reduced motion on, if the script fails (shown after 3 seconds) or when printing | Requested by the user |
 | 2026-12-26 | Dropped the map on the dashboards (sections 6.1 to 6.3). The Map page already shows the services with campus, year and category filters, and the dashboards link to it from their barangay figures; a second map would repeat it and slow the dashboards. This closes the last gap from the 2026-12-19 check | Decided by the user |
+| 2026-12-26 | Targets: the University President sets the university's target for a school year (August to July by default) and divides it among the campuses. A target counts completed extension services. Each campus's Extension Director, Department Uploaders and Campus Director see how many services their campus must complete, how many it has and how many are left (sections 1.1, 2, 6.1, 6.2, 6.5 and 10; questions 20 and 22) | Decided by the user |
+| 2026-12-26 | School years: the President sets them on the Targets page by entering each one's start date; each ends the day before the next starts, so none overlap. Added `school_years` to the data model, and targets now point to a school year (sections 2, 6.5 and 10; question 22) | Decided by the user |
