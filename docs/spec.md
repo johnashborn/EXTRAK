@@ -198,7 +198,7 @@ The extension directors describe EXTRACK as "a repository for documents needed f
 2. Services completed per campus (chart), and a campus table: services, people reached, barangays, amount spent
 3. Services by category
 4. Recently published records across all campuses
-5. Map of all services
+5. ~~Map of all services~~ **Dropped 2026-12-26:** the Map page in the sidebar shows every campus's services, and the dashboard's barangay figures open it, filtered to match
 6. Drill-down from any number to the records behind it
 
 7. **Added 2026-12-09:** the university target for the year and each campus's progress against its share (section 6.5), linking to each campus's tracking page (section 6.4)
@@ -209,12 +209,12 @@ The extension directors describe EXTRACK as "a repository for documents needed f
 2. Drafts not yet published (a Department Uploader sees only their department's)
 3. Campus totals for the year: services, people reached, barangays, amount spent
 4. Recently published records from the campus
-5. Campus coverage map
+5. ~~Campus coverage map~~ **Dropped 2026-12-26:** the "Barangays served" card opens the Map page, filtered to the campus and year
 6. **Added 2026-12-09:** the campus's target for the year and its progress
 
 ### 6.3 Campus Director
 
-Read-only: the campus totals, the campus's target and progress, the campus's records and the map.
+Read-only: the campus totals, the campus's target and progress, the campus's records, and the Map page (no map on the dashboard itself).
 
 ### 6.4 Campus tracking (added 2026-12-09)
 
@@ -440,3 +440,4 @@ The first feature below is built. The others are agreed in principle but are not
 | 2026-12-21 | Discarding a draft deletes only that draft's own files. Its folder is removed only when empty, because after a database reset a new record can share a folder with an older record's files | Requested by the user |
 | 2026-12-25 | The landing page is rebuilt around photos from BISU extension activities (Bilar and Balilihan campuses): a wide group photo under the headline, the three features each beside a photo, a labelled photo grid of real projects, and a photo behind the closing band. The gate drawing stays on the signed-in pages only. BISU should confirm the photos, which show real people including children, may be shown publicly | Requested by the user |
 | 2026-12-25 | Landing page motion (Motion, motion.dev): the hero's words rise in and the group photo opens on load, the photo drifts slightly while scrolled past, and each later section plays in once as it comes into view. Nothing is hidden with reduced motion on, if the script fails (shown after 3 seconds) or when printing | Requested by the user |
+| 2026-12-26 | Dropped the map on the dashboards (sections 6.1 to 6.3). The Map page already shows the services with campus, year and category filters, and the dashboards link to it from their barangay figures; a second map would repeat it and slow the dashboards. This closes the last gap from the 2026-12-19 check | Decided by the user |
