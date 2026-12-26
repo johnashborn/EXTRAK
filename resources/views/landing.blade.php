@@ -9,7 +9,10 @@
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0E0C24">
 @include('partials.favicons')
 @include('partials.theme')
+{{-- Motion (landing.js) plays sections in; until it starts, they wait hidden. Without motion, or if the script fails, nothing is hidden for long. --}}
+<script>if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('lp-motion');</script>
 <link rel="preconnect" href="https://tile.openstreetmap.org">
+<link rel="preload" as="image" href="{{ asset('images/landing/riverside-1500.webp') }}" imagesrcset="{{ asset('images/landing/riverside-800.webp') }} 800w, {{ asset('images/landing/riverside-1500.webp') }} 1500w" imagesizes="(max-width: 1360px) 100vw, 1320px">
 @vite(['resources/css/landing.css', 'resources/js/landing.js'])
 </head>
 <body>
@@ -22,10 +25,22 @@
   </defs>
 </svg>
 
+@php
+    // Photos from BISU extension activities, cropped from the campuses' own posts (public/images/landing).
+    $img = fn (string $name, int $width) => asset("images/landing/{$name}-{$width}.webp");
+    $work = [
+        ['pangas-falls', [700, 1200], 1200, 502, 'Growing Green Futures: riparian tree growing', 'Bilar Campus', 'Extension staff holding seedlings at the Pangas Falls sign', 'wide'],
+        ['planting-kneel', [586], 586, 1360, 'Planting along the riverbank', 'Bilar Campus', 'A staff member kneeling beside a newly planted seedling', 'tall'],
+        ['reading', [700, 1200], 1200, 900, 'Reading session with pupils', null, 'A student reading a picture book with three pupils at a school canteen table', ''],
+        ['ccis-group', [800, 1400], 1400, 509, 'Training by the College of Computing and Information Sciences', 'Balilihan Campus', 'Participants and CCIS faculty after a training in a classroom', 'wide'],
+        ['net-weaving', [700, 1200], 1200, 494, 'Threading Success: net weaving workshop', 'Bilar Campus', 'Participants of the net weaving workshop seated together under a tent', ''],
+    ];
+@endphp
+
 <header class="topbar" id="top"><div class="wrap">
   <nav class="nav" aria-label="Main">
     <a class="brand" href="#top"><img src="{{ asset('images/brand/extrack-mark-reversed.svg') }}" alt="" width="40" height="40"><b translate="no">EXTRACK</b></a>
-    <div class="links"><a href="#features">What it does</a><a href="#how">How it works</a><a href="#campuses">Campuses</a></div>
+    <div class="links"><a href="#features">What it does</a><a href="#work">The work</a><a href="#how">How it works</a><a href="#campuses">Campuses</a></div>
     <x-shell.theme-toggle />
     <a class="btn gold sm" href="{{ url('/login') }}">Sign in</a>
   </nav>
@@ -33,10 +48,12 @@
 
 <main id="main" tabindex="-1">
 <section class="hero">
-  <div class="wrap">
-    <div class="hero-copy">
+  <div class="wrap hero-copy">
+    <div>
       <p class="org">Bohol Island State University, Extension Services</p>
       <h1>One view of every barangay we serve.</h1>
+    </div>
+    <div class="hero-side">
       <p class="lead">EXTRACK keeps every campus’s completed extension services in one place, with their accomplishment reports, documents and photos. Find any service by barangay, campus or year, see it on the map, and export reports.</p>
       <div class="cta">
         <a class="btn gold" href="{{ url('/login') }}">Sign in to EXTRACK</a>
@@ -45,13 +62,11 @@
       <p class="note">For each campus’s uploaders, the Campus Directors and the University President. Accounts are issued by the University President.</p>
     </div>
   </div>
-  {{-- The BISU campus gate, drawing itself: a faint pencil layer, then the ink sweeping across, then the seal on the
-       gate lighting up gold. Pure CSS (landing.css); with reduced motion it is simply shown finished. --}}
-  <div class="gate" aria-hidden="true">
-    <span class="gate-pencil"></span>
-    <span class="gate-ink"></span>
-    <span class="gate-seal"></span>
-  </div>
+  <figure class="hero-photo"><div class="hero-frame">
+    <img src="{{ $img('riverside', 1500) }}" srcset="{{ $img('riverside', 800) }} 800w, {{ $img('riverside', 1500) }} 1500w"
+         sizes="(max-width: 1360px) 100vw, 1320px" width="1500" height="588" fetchpriority="high"
+         alt="BISU Bilar Campus extension staff seated together by the river during a tree growing activity">
+  </div></figure>
 </section>
 
 <section class="s" id="features"><div class="wrap">
@@ -60,32 +75,73 @@
     <p>Extension records used to live in separate folders on separate campuses. EXTRACK brings them into one repository, so each office can see what has been done and where.</p>
   </div>
 
-  <div class="check">
-    <div class="check-copy">
-      <h3>Upload a soft copy or a scan.</h3>
-      <p>A campus uploads the accomplishment report as it is, a soft copy or a scanned copy, then adds the barangays, dates and people reached, with the attendance sheets and photos. Files stay private to signed-in users.</p>
-    </div>
-    <div class="compare" role="group" aria-label="Example of an uploaded service record">
-      <div class="pair">
-        <article><span>Accomplishment report</span><p>Seaweed farming training for coastal women. Scanned copy, PDF.</p></article>
-        <article><span>Supporting files</span><p>Attendance sheet (soft copy), two photos of the planting lines and the first harvest.</p></article>
+  <div class="features">
+    <article class="feature">
+      <div class="feature-media">
+        <img src="{{ $img('net-seminar', 1200) }}" srcset="{{ $img('net-seminar', 700) }} 700w, {{ $img('net-seminar', 1200) }} 1200w"
+             sizes="(max-width: 900px) 100vw, 640px" width="1200" height="524" loading="lazy"
+             alt="A speaker presenting to participants seated under a tent">
+        <div class="record" role="group" aria-label="Example of an uploaded service record">
+          <span class="record-kind">Accomplishment report · Scanned copy, PDF</span>
+          <b>Threading Success: A Hands-on Net Weaving Workshop</b>
+          <dl>
+            <div><dt>Campus</dt><dd>Bilar</dd></div>
+            <div><dt>Files</dt><dd>Attendance sheet, 2 photos</dd></div>
+            <div><dt>Status</dt><dd><span class="pill">Published</span> BIL-2026-014</dd></div>
+          </dl>
+        </div>
       </div>
-      <dl class="factors">
-        <div><dt>Barangay</dt><dd>Sampoloc, Calape</dd></div>
-        <div><dt>Reached</dt><dd>38 women</dd></div>
-        <div><dt>Status</dt><dd>Published as CAL-2026-019</dd></div>
-      </dl>
-    </div>
-  </div>
+      <div class="feature-copy">
+        <h3>Upload a soft copy or a scan.</h3>
+        <p>A campus uploads the accomplishment report as it is, a soft copy or a scanned copy, then adds the barangays, dates and people reached, with the attendance sheets and photos. A phone can scan paper pages straight into the record.</p>
+        <p class="aside">Files stay private to signed-in users.</p>
+      </div>
+    </article>
 
-  <ul class="more">
-    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0 1 13 0c0 5.3-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg><h3>Every campus on one map</h3><p>See the completed services of all campuses, and filter them by campus, category or year.</p></li>
-    <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg><h3>Search across campuses</h3><p>Find a service by title, barangay, code or year, then open its report and photos.</p></li>
-    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4M10 13h5M10 16.5h5"/></svg><h3>Consolidated reports</h3><p>Filter the repository by year, campus or category, then export the results as a PDF or for Excel.</p></li>
-  </ul>
+    <article class="feature">
+      <div class="feature-media">
+        <img src="{{ $img('ccis-class', 1080) }}" sizes="(max-width: 900px) 100vw, 640px" width="1080" height="605" loading="lazy"
+             alt="A presenter pointing at a screen in a computer classroom">
+      </div>
+      <div class="feature-copy">
+        <h3>Search across campuses, then export.</h3>
+        <p>Find a service by title, barangay, code or year, and open its report and photos. Filter the repository by year, campus or category, then export the results as a PDF or for Excel.</p>
+      </div>
+    </article>
+
+    <article class="feature">
+      <div class="feature-media">
+        <img src="{{ $img('reading-table', 1200) }}" srcset="{{ $img('reading-table', 700) }} 700w, {{ $img('reading-table', 1200) }} 1200w"
+             sizes="(max-width: 900px) 100vw, 640px" width="1200" height="900" loading="lazy"
+             alt="A BISU student reading a booklet with two pupils at a wooden table">
+      </div>
+      <div class="feature-copy">
+        <h3>Every campus on one map.</h3>
+        <p>See the barangays each campus has served on a map of Bohol, and filter the services by campus, category or year.</p>
+        <a class="text-link" href="#campuses">See the six campuses</a>
+      </div>
+    </article>
+  </div>
 </div></section>
 
-<section class="s band" id="how"><div class="wrap">
+<section class="s band" id="work"><div class="wrap">
+  <div class="s-head">
+    <h2>The work behind the records.</h2>
+    <p>Workshops, tree growing, reading sessions and trainings across BISU campuses. Each one ends as a report that EXTRACK keeps.</p>
+  </div>
+  <div class="gallery">
+    @foreach ($work as [$name, $widths, $w, $h, $title, $campus, $alt, $shape])
+      <figure @class(['shot', $shape => $shape !== ''])>
+        <img src="{{ $img($name, end($widths)) }}"
+             @if (count($widths) > 1) srcset="{{ collect($widths)->map(fn ($width) => $img($name, $width).' '.$width.'w')->join(', ') }}" @endif
+             sizes="(max-width: 520px) 100vw, (max-width: 900px) 50vw, 600px" width="{{ $w }}" height="{{ $h }}" loading="lazy" alt="{{ $alt }}">
+        <figcaption><b>{{ $title }}</b>@if ($campus)<span>{{ $campus }}</span>@endif</figcaption>
+      </figure>
+    @endforeach
+  </div>
+</div></section>
+
+<section class="s" id="how"><div class="wrap">
   <div class="s-head">
     <h2>From upload to report.</h2>
     <p>Each record keeps its files and its history, so anyone reviewing it can see who added what.</p>
@@ -98,7 +154,7 @@
   </ol>
 </div></section>
 
-<section class="s" id="campuses"><div class="wrap campus-grid">
+<section class="s band" id="campuses"><div class="wrap campus-grid">
   <div class="s-head">
     <h2>One record across the university.</h2>
     <p>The repository stays when people change, so the next team starts from what was already done.</p>
@@ -120,7 +176,10 @@
   </div>
 </div></section>
 
-<section class="closing"><div class="wrap row"><h2>Ready to upload this term’s reports?</h2><a class="btn gold" href="{{ url('/login') }}">Sign in to EXTRACK</a></div></section>
+<section class="closing">
+  <img src="{{ $img('planting-hands', 882) }}" width="882" height="742" loading="lazy" alt="">
+  <div class="wrap row"><h2>Ready to upload this term’s reports?</h2><a class="btn gold" href="{{ url('/login') }}">Sign in to EXTRACK</a></div>
+</section>
 </main>
 
 <footer><div class="wrap"><span>EXTRACK, Research, Innovation and Extension Office</span><span>Bohol Island State University</span></div></footer>
