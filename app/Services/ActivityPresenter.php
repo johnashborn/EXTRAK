@@ -85,6 +85,16 @@ class ActivityPresenter
                 ?? (isset($logged['to']) ? (new SchoolYear(['starts_on' => $logged['to']]))->name() : $fallback['label']);
         }
 
+        // A target is named from what was logged, which still reads after its row was removed.
+        if ($entry->action === 'target_set') {
+            $logged = (array) $entry->getAttribute('changes');
+
+            return [
+                'label' => isset($logged['campus']) ? "{$logged['campus']} target" : 'University target',
+                'code' => null, 'url' => null, 'note' => $logged['school_year'] ?? null,
+            ];
+        }
+
         return match (true) {
             $subject === null => $fallback,
             $subject instanceof SchoolYear => ['label' => $subject->name(), 'code' => null, 'url' => null, 'note' => null],
@@ -130,8 +140,27 @@ class ActivityPresenter
             'school_year_added' => 'Added '.($c['name'] ?? 'a school year').', starting '.$this->date($c['starts_on'] ?? null).'.',
             'school_year_changed' => 'Moved the start from '.$this->date($c['from'] ?? null).' to '.$this->date($c['to'] ?? null).'.',
             'school_year_removed' => 'Removed '.($c['name'] ?? 'a school year').'.',
+            'target_set' => $this->targetSet($c),
             default => Str::ucfirst(str_replace('_', ' ', $entry->action)).'.',
         };
+    }
+
+    /**
+     * @param  array<string, mixed>  $change
+     */
+    private function targetSet(array $change): string
+    {
+        $whose = isset($change['campus']) ? "{$change['campus']}'s" : 'the university';
+        $target = "{$whose} target for ".($change['school_year'] ?? 'a school year');
+        $services = fn (mixed $n) => $n.((int) $n === 1 ? ' service' : ' services');
+        $from = $change['from'] ?? null;
+        $to = $change['to'] ?? null;
+
+        if ($to === null) {
+            return "Removed {$target}".($from === null ? '' : ' (was '.$services($from).')').'.';
+        }
+
+        return "Set {$target} to ".$services($to).($from === null ? '' : " (was {$from})").'.';
     }
 
     /** "11 Aug 2026" from a logged `Y-m-d`. */

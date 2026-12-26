@@ -547,6 +547,31 @@ a.tile:hover .tile-label { text-decoration: underline; text-underline-offset: 3p
 .cell-actions { text-align: right; white-space: nowrap; }
 .cell-actions form { display: inline; }
 
+/* targets: a label and its number box per line */
+.target-form { display: flex; flex-direction: column; gap: var(--space-4); max-width: 34rem; padding: var(--space-3) var(--space-6) var(--space-6); }
+.target-form .panel-head { align-items: center; margin: 0; }
+.target-form h3 { font-size: var(--text-base); font-weight: var(--weight-bold); }
+.share-list { display: flex; flex-direction: column; gap: var(--space-2); }
+.share-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.share-row label { min-width: 0; font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
+.share-row input { flex: none; width: 7rem; text-align: right; font-variant-numeric: tabular-nums; }
+.target-actions { display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-2); text-align: right; }
+.unsaved-note { font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--warning-ink); }
+@media (max-width: 600px) {
+    .target-form { padding-inline: var(--space-4); }
+    .target-actions { align-items: stretch; text-align: center; }
+    /* a table whose rows become blocks, so the row's buttons are never off to the side */
+    .table-stack, .table-stack tbody, .table-stack td { display: block; }
+    .table-stack thead { display: none; }
+    .table-stack tr { display: flex; flex-wrap: wrap; column-gap: var(--space-4); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--line); }
+    .table-stack tbody tr:last-child { border-bottom: 0; }
+    .table-stack td { padding: var(--space-1) 0; border: 0; }
+    .table-stack td:first-child, .table-stack .cell-actions { flex-basis: 100%; }
+    .table-stack td[data-label]::before { content: attr(data-label) ' '; color: var(--ink-muted); }
+    .table-stack .cell-actions { text-align: left; white-space: normal; }
+    .table-stack .cell-actions form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
+}
+
 /* list rows (repository results, drafts) */
 .rows > li + li { border-top: 1px solid var(--line); }
 .row-link { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-4) var(--space-6); color: inherit; text-decoration: none; }

@@ -17,6 +17,20 @@ class Target extends Model
         return ['services_target' => 'integer'];
     }
 
+    public function setBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'set_by');
+    }
+
+    /** "Saved today at 9:38 PM by Ana Cruz", from when this row was last written. */
+    public function savedNote(): string
+    {
+        $at = $this->updated_at->setTimezone(config('app.timezone'));
+        $when = $at->isToday() ? 'today at '.$at->format('g:i A') : $at->format('j M Y, g:i A');
+
+        return "Saved {$when}".($this->setBy ? " by {$this->setBy->name}" : '');
+    }
+
     public function schoolYear(): BelongsTo
     {
         return $this->belongsTo(SchoolYear::class);

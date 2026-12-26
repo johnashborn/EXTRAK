@@ -4,6 +4,7 @@ import { animate } from 'motion';
 import {
     bump, closeDialog, openDialog, playDashboard, reducedMotion, registerMotion, settleRows, shrinkAway, slidePhoto,
 } from './motion';
+import { evenSplit } from './even-split.js';
 
 const spinning = new WeakMap(); // element -> { spinner, animation }
 
@@ -187,6 +188,30 @@ Alpine.data('userForm', (campus = '', role = '') => ({
     sync() {
         const select = syncDepartmentOptions(this.$el, this.campus);
         if (select) select.disabled = this.role !== 'department_uploader';
+    },
+}));
+
+/**
+ * A target divided into shares (campuses here, departments on a campus's form): keeps "Unassigned" and the mismatch
+ * warning live while typing, and fills the share boxes evenly on request. Bind the total with x-model="total" and
+ * each share with x-model="shares[i]", in the order the remainder should go out. A blank share counts as nothing.
+ */
+Alpine.data('targetSplit', ({ total = '', shares = [] }) => ({
+    total,
+    shares,
+    get sum() {
+        return this.shares.reduce((sum, share) => sum + (Number(share) || 0), 0);
+    },
+    get unassigned() {
+        return (Number(this.total) || 0) - this.sum;
+    },
+    /** No total yet means there is nothing to disagree with. */
+    get mismatch() {
+        return (Number(this.total) || 0) > 0 && this.unassigned !== 0;
+    },
+    split() {
+        const total = Number(this.total);
+        if (Number.isInteger(total) && total > 0) this.shares = evenSplit(total, this.shares.length);
     },
 }));
 

@@ -3,7 +3,7 @@
 ]">
     <x-slot:lead>Set the school years and how many extension services each one should complete.</x-slot:lead>
 
-    @php($changing = old('changing'))
+    @php $changing = old('changing'); @endphp
     @if ($errors->any())
         <div class="callout callout-warning" role="alert">
             <x-icon name="alert" />
@@ -52,7 +52,7 @@
             </div>
         @else
             <div class="table-wrap">
-                <table class="table">
+                <table class="table table-stack">
                     <thead>
                     <tr>
                         <th scope="col">School year</th>
@@ -65,13 +65,13 @@
                     @foreach ($years as $year)
                         <tr>
                             <td class="cell-nowrap">
-                                <span class="title-link">{{ $year->name() }}</span>
+                                <b>{{ $year->name() }}</b>
                                 @if ($current?->is($year))
                                     <span class="chip chip-primary">current</span>
                                 @endif
                             </td>
-                            <td class="cell-nowrap">{{ $year->starts_on->format('j M Y') }}</td>
-                            <td class="cell-nowrap">{{ $year->endsOn()->format('j M Y') }}</td>
+                            <td class="cell-nowrap" data-label="Start">{{ $year->starts_on->format('j M Y') }}</td>
+                            <td class="cell-nowrap" data-label="Ends">{{ $year->endsOn()->format('j M Y') }}</td>
                             <td class="cell-actions">
                                 <form method="POST" action="{{ route('school_years.update', $year) }}">
                                     @csrf
@@ -99,4 +99,64 @@
             </div>
         @endif
     </section>
+
+    @if ($selected)
+        @php
+            // What the boxes show: the saved numbers, or what was typed when the save was refused.
+            $shown = fn ($value) => is_scalar($value) ? (string) $value : '';
+            $total = $shown(old('university', $universityTarget));
+            $boxes = $campuses->map(fn ($campus) => $shown(old("shares.{$campus->id}", $shares->get($campus->id))));
+            $sum = $boxes->sum(fn ($box) => is_numeric($box) ? $box + 0 : 0);
+            $gap = (is_numeric($total) ? $total + 0 : 0) - $sum;
+            $mismatch = is_numeric($total) && $total > 0 && $gap != 0;
+            // A refused save leaves typed numbers in the boxes, which are not the saved ones.
+            $refused = $errors->hasAny(['university', 'shares', 'shares.*']);
+        @endphp
+        <section id="targets-form" class="panel panel-flush" aria-labelledby="targets-heading"
+                 x-data="targetSplit({ total: @js($total), shares: @js($boxes) })">
+            <div class="panel-head dash-head">
+                <h2 id="targets-heading">{{ $selected->name() }} target</h2>
+            </div>
+            <form method="POST" action="{{ route('targets.update', $selected) }}" class="target-form"
+                  x-data="{ dirty: @js($refused) }" x-on:input="dirty = true">
+                @csrf
+                @method('PUT')
+                <div class="share-row">
+                    <label for="university-target">University target (services)</label>
+                    <input id="university-target" name="university" type="number" inputmode="numeric" min="1" max="9999" step="1" value="{{ $total }}" x-model="total" required @error('university') aria-invalid="true" @enderror>
+                </div>
+
+                <div class="panel-head">
+                    <h3 id="shares-heading">Campus shares</h3>
+                    <button type="button" class="btn btn-secondary btn-sm" x-on:click="split(); dirty = true" x-cloak>Split evenly</button>
+                </div>
+                <ul class="share-list" aria-labelledby="shares-heading">
+                    @foreach ($campuses as $campus)
+                        <li class="share-row">
+                            <label for="share-{{ $campus->id }}">{{ $campus->name }}</label>
+                            <input id="share-{{ $campus->id }}" name="shares[{{ $campus->id }}]" type="number" inputmode="numeric" min="0" max="9999" step="1" value="{{ $boxes[$loop->index] }}" x-model="shares[{{ $loop->index }}]" @error('shares.'.$campus->id) aria-invalid="true" @enderror>
+                        </li>
+                    @endforeach
+                </ul>
+
+                <div role="status">
+                    <p x-text="'Unassigned: ' + Math.max(unassigned, 0)">Unassigned: {{ max($gap, 0) }}</p>
+                    <div class="callout callout-warning" data-mismatch{{ $mismatch ? '' : ' hidden' }} x-bind:hidden="! mismatch">
+                        <x-icon name="alert" />
+                        <p x-text="'The campus shares add up to ' + sum + ', ' + Math.abs(unassigned) + (unassigned < 0 ? ' more' : ' less') + ' than the university target.'">The campus shares add up to {{ $sum }}, {{ abs($gap) }} {{ $gap < 0 ? 'more' : 'less' }} than the university target.</p>
+                    </div>
+                </div>
+
+                <div class="target-actions">
+                    <button type="submit" class="btn btn-primary">Save targets</button>
+                    <div role="status">
+                        @if ($savedNote)
+                            <p class="panel-meta" x-show="! dirty" @if ($refused) x-cloak @endif>{{ $savedNote }}</p>
+                        @endif
+                        <p class="unsaved-note" x-show="dirty" @if (! $refused) x-cloak @endif>Not saved yet</p>
+                    </div>
+                </div>
+            </form>
+        </section>
+    @endif
 </x-layouts.app>

@@ -70,6 +70,7 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('can:manage_targets')->group(function () {
         Route::get('/targets', [TargetController::class, 'index'])->name('targets.index');
+        Route::put('/targets/{schoolYear}', [TargetController::class, 'update'])->name('targets.update');
         Route::post('/school_years', [SchoolYearController::class, 'store'])->name('school_years.store');
         Route::patch('/school_years/{schoolYear}', [SchoolYearController::class, 'update'])->name('school_years.update');
         Route::delete('/school_years/{schoolYear}', [SchoolYearController::class, 'destroy'])->name('school_years.destroy');
