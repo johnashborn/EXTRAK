@@ -15,8 +15,6 @@ use Illuminate\Support\Facades\Gate;
  */
 class DeletedServiceController extends Controller
 {
-    public const PER_PAGE = 20;
-
     public function index(): View
     {
         Gate::authorize('viewDeleted', Service::class);
@@ -26,7 +24,7 @@ class DeletedServiceController extends Controller
                 ->where('state', ServiceState::Published->value)
                 ->with(['campus', 'department', 'deleter'])
                 ->orderByDesc('deleted_at')->orderByDesc('id')
-                ->paginate(self::PER_PAGE),
+                ->paginate(config('extrack.per_page')),
         ]);
     }
 

@@ -23,7 +23,7 @@ class UserController extends Controller
         Gate::authorize('viewAny', User::class);
 
         return view('users.index', [
-            'users' => User::with(['campus', 'department'])->orderBy('name')->get(),
+            'users' => User::with(['campus', 'department'])->orderBy('name')->orderBy('id')->paginate(config('extrack.per_page')),
         ]);
     }
 

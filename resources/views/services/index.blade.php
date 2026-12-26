@@ -94,12 +94,7 @@
                     </tbody>
                 </table>
             </div>
-            @if ($services->hasPages())
-                <div class="table-pager">
-                    <span>Showing {{ $services->firstItem() }} to {{ $services->lastItem() }} of {{ number_format($services->total()) }}</span>
-                    {{ $services->links() }}
-                </div>
-            @endif
+            <x-table-pager :items="$services" />
         @endif
         </div>
     </section>

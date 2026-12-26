@@ -47,7 +47,7 @@ class ServiceController extends Controller
         return view('services.index', [
             'services' => $repository->apply(Service::query(), $filters)
                 ->with(['campus', 'department', 'category', 'municipality'])
-                ->paginate(20)
+                ->paginate(config('extrack.per_page'))
                 ->withQueryString(),
             'filters' => $filters,
             'linkFilters' => $this->linkFilters($filters),

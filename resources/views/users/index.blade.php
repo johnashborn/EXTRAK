@@ -97,5 +97,6 @@
                 </tbody>
             </table>
         </div>
+        <x-table-pager :items="$users" />
     </section>
 </x-layouts.app>

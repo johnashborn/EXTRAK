@@ -150,12 +150,7 @@
                     </tbody>
                 </table>
             </div>
-            @if ($items->hasPages())
-                <div class="table-pager">
-                    <span>Showing {{ $items->firstItem() }} to {{ $items->lastItem() }} of {{ number_format($items->total()) }}</span>
-                    {{ $items->links() }}
-                </div>
-            @endif
+            <x-table-pager :items="$items" />
         @endif
     </section>
 </x-layouts.app>

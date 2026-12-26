@@ -45,7 +45,7 @@ class ReferenceDataController extends Controller
             'editable' => $type !== 'campuses',
             'parent' => $parent,
             'needsParent' => $needsParent,
-            'items' => $needsParent ? null : ReferenceTypes::query($type, $parent)->paginate(50)->withQueryString(),
+            'items' => $needsParent ? null : ReferenceTypes::query($type, $parent)->paginate(config('extrack.per_page'))->withQueryString(),
             'municipalities' => Municipality::orderBy('name')->get(),
             'campuses' => Campus::orderBy('name')->get(),
         ]);

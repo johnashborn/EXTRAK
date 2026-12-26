@@ -25,6 +25,21 @@ class UsersPageTest extends TestCase
         $this->actingAs(User::factory()->president()->create(['name' => 'Boss']))->get('/users')->assertOk()->assertSee('Boss');
     }
 
+    public function test_users_list_shows_ten_a_page_and_keeps_the_rest_on_later_pages(): void
+    {
+        $president = User::factory()->president()->create(['name' => 'Aaron Boss']);
+        foreach (range(1, 11) as $i) {
+            User::factory()->campusDirector(Campus::factory()->create())->create(['name' => sprintf('Person %02d', $i)]);
+        }
+
+        $first = $this->actingAs($president)->get('/users')->assertOk()
+            ->assertSee('Aaron Boss')->assertSee('Showing 1 to 10 of 12')->assertDontSee('Person 10')
+            ->assertSee('page=2', false);
+        $this->assertCount(10, $first->viewData('users'));
+
+        $this->get('/users?page=2')->assertOk()->assertSee('Person 10')->assertSee('Person 11')->assertDontSee('Person 09');
+    }
+
     public function test_president_cannot_deactivate_self(): void
     {
         $president = User::factory()->president()->create();

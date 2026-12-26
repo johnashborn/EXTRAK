@@ -10,8 +10,6 @@ use Illuminate\Contracts\View\View;
 
 class ActivityController extends Controller
 {
-    public const PER_PAGE = 50;
-
     public function index(ActivityFiltersRequest $request, ActivityPresenter $presenter): View
     {
         $filters = $request->filters();
@@ -22,7 +20,7 @@ class ActivityController extends Controller
             ->when(filled($filters['from'] ?? null), fn ($q) => $q->where('created_at', '>=', $filters['from'].' 00:00:00'))
             ->when(filled($filters['to'] ?? null), fn ($q) => $q->where('created_at', '<=', $filters['to'].' 23:59:59'))
             ->latest('created_at')->latest('id')
-            ->paginate(self::PER_PAGE)
+            ->paginate(config('extrack.per_page'))
             ->withQueryString();
 
         return view('activity.index', [

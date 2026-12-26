@@ -166,13 +166,15 @@ class RepositoryTest extends TestCase
         $this->followingRedirects()->get('/services?q[]=x')->assertOk()->assertSee('were left out');
     }
 
-    public function test_paginates_twenty_and_keeps_query_string(): void
+    public function test_paginates_ten_and_keeps_query_string(): void
     {
-        Service::factory()->published()->for($this->campus())->count(21)->create(['end_date' => '2026-03-01']);
+        Service::factory()->published()->for($this->campus())->count(11)->create(['end_date' => '2026-03-01']);
 
-        $this->actingAs(User::factory()->president()->create())
+        $response = $this->actingAs(User::factory()->president()->create())
             ->get(route('services.index', ['sort' => 'title']))
-            ->assertSee('sort=title&amp;page=2', false);
+            ->assertSee('sort=title&amp;page=2', false)
+            ->assertSee('Showing 1 to 10 of 11');
+        $this->assertCount(10, $response->viewData('services'));
     }
 
     public function test_record_page_shows_history_and_documents(): void

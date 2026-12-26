@@ -89,7 +89,7 @@ class ActivityPageTest extends TestCase
 
         $entries = $this->actingAs($president)->get('/activity')->viewData('entries');
         $this->assertSame(60, $entries->total());
-        $this->assertCount(50, $entries);
+        $this->assertCount(10, $entries);
     }
 
     public function test_others_get_403(): void

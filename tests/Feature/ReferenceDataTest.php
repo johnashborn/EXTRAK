@@ -196,6 +196,7 @@ class ReferenceDataTest extends TestCase
 
         $this->get("/settings/barangays?municipality_id={$this->otherMunicipality->id}")
             ->assertOk()->assertSee('Brgy 1')->assertDontSee('Poblacion')->assertSee('pagination', false);
+        $this->assertCount(10, $this->get("/settings/barangays?municipality_id={$this->otherMunicipality->id}")->viewData('items'));
     }
 
     public function test_renamed_campus_keeps_its_code_prefix_and_map_colour(): void

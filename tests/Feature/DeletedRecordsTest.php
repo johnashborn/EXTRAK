@@ -54,6 +54,16 @@ class DeletedRecordsTest extends TestCase
             ->assertDontSee('Still here');
     }
 
+    public function test_deleted_records_show_ten_a_page(): void
+    {
+        Service::factory()->published()->for($this->balilihan)->count(10)->create(['deleted_at' => now()->subDay()]);
+
+        $response = $this->actingAs($this->president)->get(route('deleted_services.index'))
+            ->assertOk()->assertSee('Entered twice')->assertSee('Showing 1 to 10 of 11');
+        $this->assertCount(10, $response->viewData('services'));
+        $this->assertCount(1, $this->get(route('deleted_services.index', ['page' => 2]))->viewData('services'));
+    }
+
     public function test_president_opens_a_deleted_record_read_only(): void
     {
         $this->actingAs($this->president)->get(route('deleted_services.show', $this->gone))
