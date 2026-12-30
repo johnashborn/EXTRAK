@@ -7,15 +7,18 @@ use App\Models\SchoolYear;
 use App\Models\User;
 
 /**
- * The dashboard tile that shows where the viewer's own scope stands against its target in the current school year:
- * the university for the President, the campus for its users, and a Department Uploader's own department.
+ * The dashboard's targets in the current school year. The tile shows where the viewer's own scope stands: the university
+ * for the President, the campus for its users, and a Department Uploader's own department. The panel lists every campus
+ * for the President.
  */
 final class TargetTile
 {
     public function __construct(private readonly TargetProgress $progress) {}
 
     /**
-     * @return array{label: string, shown: string, note: string, url: string}
+     * `percent` draws the tile's bar, and is null when there is no target to measure against.
+     *
+     * @return array{label: string, shown: string, note: string, percent: ?int, url: string}
      */
     public function for(User $user, ?Campus $campus): array
     {
@@ -30,7 +33,7 @@ final class TargetTile
         $year = SchoolYear::current();
         if ($year === null) {
             return [
-                'label' => $label, 'shown' => 'Not set', 'note' => 'No school year set yet',
+                'label' => $label, 'shown' => 'Not set', 'note' => 'No school year set yet', 'percent' => null,
                 'url' => $campus === null ? route('targets.index') : route('services.index', $scope),
             ];
         }
@@ -51,7 +54,38 @@ final class TargetTile
             'label' => $label,
             'shown' => $this->shown($progress),
             'note' => $note,
-            'url' => route('services.index', $scope + ['school_year' => $year->id]),
+            'percent' => $progress->target === null ? null : $progress->percent(),
+            // Campus users open their Campuses page, which defaults to the current school year.
+            'url' => match (true) {
+                $department !== null => route('tracking.department', [$campus, $department]),
+                $campus !== null => route('tracking.campus', $campus),
+                default => route('services.index', ['school_year' => $year->id]),
+            },
+        ];
+    }
+
+    /**
+     * Every campus against its target. `hasTargets` is false while neither the university nor any campus has one;
+     * department shares alone do not count.
+     *
+     * @return array{year: ?SchoolYear, hasTargets: bool, rows: list<array{campus: Campus, progress: Progress}>}
+     */
+    public function campusPanel(): array
+    {
+        $year = SchoolYear::current();
+        if ($year === null) {
+            return ['year' => null, 'hasTargets' => false, 'rows' => []];
+        }
+
+        $progress = $this->progress->campuses($year);
+
+        return [
+            'year' => $year,
+            'hasTargets' => $this->progress->university($year)->target !== null
+                || collect($progress)->contains(fn (Progress $p) => $p->target !== null),
+            'rows' => Campus::orderBy('name')->get()
+                ->map(fn (Campus $c) => ['campus' => $c, 'progress' => $progress[$c->id]])
+                ->all(),
         ];
     }
 

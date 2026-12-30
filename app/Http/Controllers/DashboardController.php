@@ -34,6 +34,7 @@ class DashboardController extends Controller
 
             return view('dashboard.president', $data + [
                 'campuses' => $campuses,
+                'targetPanel' => $targetTile->campusPanel(),
                 'deptCampus' => $picked,
                 'departments' => $picked ? $stats->byDepartment($year, $picked) : [],
             ]);

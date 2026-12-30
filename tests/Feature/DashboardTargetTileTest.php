@@ -69,7 +69,7 @@ class DashboardTargetTileTest extends TestCase
         $this->actingAs(User::factory()->extensionDirector($this->balilihan)->create())->get('/dashboard')->assertOk()
             ->assertSeeInOrder(['tile is-lead', 'Services completed', 'Campus target', '14 of 14', 'Met for SY 2026–2027',
                 'served', 'Amount spent'], false)
-            ->assertSee('href="'.e(route('services.index', ['campus_id' => $this->balilihan->id, 'school_year' => $this->year->id])).'"', false);
+            ->assertSee('href="'.route('tracking.campus', $this->balilihan).'" class="tile"', false);
     }
 
     public function test_department_uploader_sees_their_department_target_and_the_campus_figure(): void
@@ -81,9 +81,7 @@ class DashboardTargetTileTest extends TestCase
 
         $this->actingAs(User::factory()->departmentUploader($this->ccis)->create())->get('/dashboard')->assertOk()
             ->assertSeeInOrder(['CCIS target', '1 of 5', '4 to go in SY 2026–2027. Balilihan: 3 of 14.'])
-            ->assertSee('href="'.e(route('services.index', [
-                'campus_id' => $this->balilihan->id, 'department_id' => $this->ccis->id, 'school_year' => $this->year->id,
-            ])).'"', false);
+            ->assertSee('href="'.route('tracking.department', [$this->balilihan, $this->ccis]).'" class="tile"', false);
     }
 
     public function test_no_target_yet_says_so(): void
@@ -101,6 +99,7 @@ class DashboardTargetTileTest extends TestCase
             ->assertSee('href="'.route('targets.index').'" class="tile is-lead"', false);
 
         $this->actingAs(User::factory()->extensionDirector($this->balilihan)->create())->get('/dashboard')->assertOk()
-            ->assertSeeInOrder(['Campus target', 'Not set', 'No school year set yet']);
+            ->assertSeeInOrder(['Campus target', 'Not set', 'No school year set yet'])
+            ->assertSee('href="'.e(route('services.index', ['campus_id' => $this->balilihan->id])).'" class="tile"', false);
     }
 }
