@@ -390,6 +390,7 @@ input[type="file"]::file-selector-button {
     transition: border-color var(--duration-fast), background-color var(--duration-fast);
 }
 .choice:hover { border-color: var(--color-primary-300); }
+.choice-inline { display: inline-flex; width: fit-content; }
 .choice:has(input:checked) { border-color: var(--primary-ink); background: var(--color-primary-50); color: var(--primary-ink); font-weight: var(--weight-semibold); }
 .choice:has(input:focus-visible) { box-shadow: 0 0 0 3px var(--color-primary-200); }
 .choice input:focus-visible { outline: none; box-shadow: none; }

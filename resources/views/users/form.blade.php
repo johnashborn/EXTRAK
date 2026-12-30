@@ -35,9 +35,24 @@
             @if ($editing && ! $user->isNewInvite())
                 <input id="email" type="email" value="{{ $user->email }}" disabled>
             @else
-                <input id="email" name="email" type="email" value="{{ old('email', $user->email) }}" required autocomplete="off">
+                <input id="email" name="email" type="email" value="{{ old('email', $user->email) }}" required autocomplete="off" aria-describedby="email-hint">
+                @if (\App\Rules\UniversityEmail::domain())
+                    <p class="hint" id="email-hint">Their BISU email, ending in {{ '@'.\App\Rules\UniversityEmail::domain() }}.</p>
+                @endif
             @endif
         </div>
+        {{-- A special case: someone with no BISU account. The reason goes to the activity log. --}}
+        @if ((! $editing || $user->isNewInvite()) && \App\Rules\UniversityEmail::domain())
+            <div class="field" x-data="{ outside: @js((bool) old('outside_email')) }">
+                <label class="choice choice-inline">
+                    <input type="checkbox" name="outside_email" value="1" x-model="outside"> Not a BISU email (special case)
+                </label>
+                <div class="field" x-show="outside" x-cloak>
+                    <label for="outside_reason">Why this person has no BISU email</label>
+                    <input id="outside_reason" name="outside_reason" type="text" maxlength="200" value="{{ old('outside_reason') }}" x-bind:required="outside" autocomplete="off">
+                </div>
+            </div>
+        @endif
         <div class="field-row">
             <div class="field">
                 <label for="role">Role</label>

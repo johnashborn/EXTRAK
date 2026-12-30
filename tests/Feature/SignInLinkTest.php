@@ -114,8 +114,8 @@ class SignInLinkTest extends TestCase
         $data = ['name' => 'New Person', 'role' => 'campus_director', 'campus_id' => $campus->id];
 
         $this->actingAs($this->president)->put(route('users.update', $invitee), $data + ['email' => 'p@example.test'])->assertSessionHasErrors('email');
-        $this->put(route('users.update', $invitee), $data + ['email' => 'right@example.test'])->assertSessionHasNoErrors();
-        $this->assertSame('right@example.test', $invitee->refresh()->email);
+        $this->put(route('users.update', $invitee), $data + ['email' => 'right@bisu.edu.ph'])->assertSessionHasNoErrors();
+        $this->assertSame('right@bisu.edu.ph', $invitee->refresh()->email);
 
         // Whoever got the first link at the wrong address can no longer use it; the President gets a new one to send.
         $newLink = session('invite_url');
@@ -132,10 +132,10 @@ class SignInLinkTest extends TestCase
 
     public function test_command_gives_a_president_without_a_password_a_new_link(): void
     {
-        $this->artisan('extrack:president', ['email' => 'new@example.test', '--name' => 'Cara Lim', '--force' => true])->assertSuccessful();
+        $this->artisan('extrack:president', ['email' => 'new@bisu.edu.ph', '--name' => 'Cara Lim', '--force' => true])->assertSuccessful();
 
         // The first link was lost or expired: running it again gives another one.
-        $this->artisan('extrack:president', ['email' => 'new@example.test', '--force' => true])
+        $this->artisan('extrack:president', ['email' => 'new@bisu.edu.ph', '--force' => true])
             ->expectsOutputToContain('/invites/')->assertSuccessful();
     }
 

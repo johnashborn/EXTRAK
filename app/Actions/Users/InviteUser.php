@@ -17,7 +17,7 @@ class InviteUser
     /**
      * Creates the user with no password and returns the signed invite link. Nothing is sent. `$by` is null for a server command.
      *
-     * @param  array{name: string, email: string, role: string|Role, campus_id?: int|null, department_id?: int|null}  $data
+     * @param  array{name: string, email: string, role: string|Role, campus_id?: int|null, department_id?: int|null, outside_reason?: string|null}  $data
      * @return array{user: User, url: string}
      */
     public function handle(?User $by, array $data): array
@@ -40,6 +40,8 @@ class InviteUser
             'role' => $role->value,
             'campus_id' => $user->campus_id,
             'department_id' => $user->department_id,
+            // Why the President let in an email that is not a BISU account (a special case).
+            ...(filled($data['outside_reason'] ?? null) ? ['outside_email' => $data['outside_reason']] : []),
         ]);
 
         return ['user' => $user, 'url' => $this->links->make($user)];

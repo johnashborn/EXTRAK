@@ -16,7 +16,7 @@ class UpdateUser
     ) {}
 
     /**
-     * @param  array{name: string, email?: string, role: string|Role, campus_id?: int|string|null, department_id?: int|string|null}  $data
+     * @param  array{name: string, email?: string, role: string|Role, campus_id?: int|string|null, department_id?: int|string|null, outside_reason?: string|null}  $data
      */
     public function handle(User $by, User $target, array $data): User
     {
@@ -57,6 +57,11 @@ class UpdateUser
         }
 
         $target->save();
+
+        // A corrected email that is not a BISU account carries the President's reason (a special case).
+        if (isset($changes['email']) && filled($data['outside_reason'] ?? null)) {
+            $changes['outside_email'] = $data['outside_reason'];
+        }
 
         if ($changes !== []) {
             $this->log->log($by, 'user_updated', $target, $changes);

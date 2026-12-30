@@ -93,7 +93,7 @@ class UsersPageTest extends TestCase
         $campus = Campus::factory()->create();
 
         $this->actingAs($president)->post('/users', [
-            'name' => 'Dir', 'email' => 'dir@example.com', 'role' => 'campus_director', 'campus_id' => $campus->id,
+            'name' => 'Dir', 'email' => 'dir@bisu.edu.ph', 'role' => 'campus_director', 'campus_id' => $campus->id,
         ])->assertRedirect('/users')->assertSessionHas('invite_url');
 
         $this->get('/users')->assertSee('/invites/', false)->assertSee('Copy');

@@ -38,7 +38,7 @@ class UserController extends Controller
     {
         Gate::authorize('create', User::class);
 
-        $result = $invite->handle($request->user(), $request->validated());
+        $result = $invite->handle($request->user(), $request->safe()->except(['outside_email', 'outside_reason']) + ['outside_reason' => $request->outsideReason()]);
 
         return redirect()->route('users.index')
             ->with('status', "Invite created for {$result['user']->name}.")
@@ -56,7 +56,7 @@ class UserController extends Controller
     {
         Gate::authorize('update', $user);
 
-        $update->handle($request->user(), $user, $request->validated());
+        $update->handle($request->user(), $user, $request->safe()->except(['outside_email', 'outside_reason']) + ['outside_reason' => $request->outsideReason()]);
 
         // The first link may have gone to the wrong address, so a corrected email gets a new one and the old one stops.
         if ($user->wasChanged('email')) {

@@ -6,12 +6,13 @@ use App\Actions\Users\HandOverPresidency;
 use App\Actions\Users\MakeSignInLink;
 use App\Enums\Role;
 use App\Models\User;
+use App\Rules\UniversityEmail;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Validator;
 
-#[Signature('extrack:president {email : Email of the new University President} {--name= : Name, needed when the email has no account yet} {--new-link : Make a new link to set a password, for a President who forgot theirs} {--force : Do not ask for confirmation}')]
+#[Signature('extrack:president {email : Email of the new University President} {--name= : Name, needed when the email has no account yet} {--new-link : Make a new link to set a password, for a President who forgot theirs} {--any-email : Allow an email that is not a BISU account (a special case)} {--force : Do not ask for confirmation}')]
 #[Description('Hand the University President role over to one account and switch off the other President accounts')]
 class HandOverPresidencyCommand extends Command
 {
@@ -23,6 +24,13 @@ class HandOverPresidencyCommand extends Command
 
         if (Validator::make(['email' => $email], ['email' => ['required', 'email']])->fails()) {
             $this->error("{$email} is not a valid email address.");
+
+            return self::FAILURE;
+        }
+
+        // A new account is a BISU account unless IT says this is a special case; an existing account keeps its email.
+        if ($target === null && ! $this->option('any-email') && ! UniversityEmail::matches($email)) {
+            $this->error("{$email} is not a BISU email (@".UniversityEmail::domain().'). Use their BISU email, or add --any-email for a special case.');
 
             return self::FAILURE;
         }

@@ -82,10 +82,10 @@ class PresidentTest extends TestCase
     {
         $old = User::factory()->president()->create(['name' => 'Ana Reyes']);
 
-        $this->artisan('extrack:president', ['email' => 'new@example.test', '--name' => 'Cara Lim', '--force' => true])
+        $this->artisan('extrack:president', ['email' => 'new@bisu.edu.ph', '--name' => 'Cara Lim', '--force' => true])
             ->expectsOutputToContain('/invites/')->assertSuccessful();
 
-        $new = User::where('email', 'new@example.test')->firstOrFail();
+        $new = User::where('email', 'new@bisu.edu.ph')->firstOrFail();
         $this->assertSame(Role::President, $new->role);
         $this->assertNull($new->password);
         $this->assertTrue($new->is_active);

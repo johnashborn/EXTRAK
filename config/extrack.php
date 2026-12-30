@@ -6,6 +6,7 @@ return [
     'report_reader' => env('EXTRACK_REPORT_READER') ?? 'null',   // later: 'template'. Laravel reads =null in .env as no value
     'auth_provider' => env('AUTH_PROVIDER', 'local'),          // later: 'zitadel'
     'invite_days' => 7,
+    'email_domain' => 'bisu.edu.ph', // accounts are BISU accounts; the President can let another email in for a special case. null = any email
     'per_page' => 10, // rows on each page of every paged table (users, repository, deleted records, activity log, settings lists)
     // Wrong passwords allowed before sign-in waits: for one account from one address, and for one address over all accounts
     // (higher, because a whole campus can share one address).

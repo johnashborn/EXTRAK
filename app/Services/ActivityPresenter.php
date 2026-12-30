@@ -12,6 +12,7 @@ use App\Models\Service;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -130,9 +131,9 @@ class ActivityPresenter
             'document_removed' => 'Removed '.$this->kind($c).($c['original_name'] ?? null ? ": {$c['original_name']}." : '.'),
             'document_viewed' => 'Opened the file.',
             'document_downloaded' => 'Downloaded the file.',
-            'user_invited' => 'Invited as '.$this->roleLabel($c['role'] ?? null).'.',
+            'user_invited' => 'Invited as '.$this->roleLabel($c['role'] ?? null).'.'.$this->outsideEmail($c),
             'sign_in_link_made' => 'Made a new sign-in link.',
-            'user_updated' => $c === [] ? 'Saved with no changes.' : 'Changed '.$this->fieldList(array_keys($c)).'.',
+            'user_updated' => $c === [] ? 'Saved with no changes.' : 'Changed '.$this->fieldList(array_keys(Arr::except($c, 'outside_email'))).'.'.$this->outsideEmail($c),
             'president_changed' => 'Made University President'.($c['from'] ?? [] ? ' (handed over from '.implode(', ', (array) $c['from']).')' : '').'.',
             'user_deactivated' => 'Can no longer sign in.',
             'user_reactivated' => 'Can sign in again.',
@@ -184,6 +185,14 @@ class ActivityPresenter
     /**
      * @param  list<string|int>  $fields
      */
+    /** The President's reason for letting in an email that is not a BISU account, when there is one. */
+    private function outsideEmail(array $changes): string
+    {
+        $reason = trim((string) ($changes['outside_email'] ?? ''));
+
+        return $reason === '' ? '' : ' Not a BISU email: '.$reason.(preg_match('/[.!?]$/', $reason) ? '' : '.');
+    }
+
     private function fieldList(array $fields): string
     {
         $names = collect($fields)->map(fn ($field) => match ((string) $field) {

@@ -203,7 +203,7 @@ class DepartmentUploaderTest extends TestCase
         $this->actingAs(User::factory()->president()->create());
         $calapeDepartment = Department::create(['campus_id' => $this->calape->id, 'code' => 'CF', 'name' => 'College of Fisheries']);
         $hidden = Department::create(['campus_id' => $this->balilihan->id, 'code' => 'OLD', 'name' => 'Old college', 'is_hidden' => true]);
-        $base = ['name' => 'Dee Uploader', 'email' => 'dee@example.com', 'role' => 'department_uploader', 'campus_id' => $this->balilihan->id];
+        $base = ['name' => 'Dee Uploader', 'email' => 'dee@bisu.edu.ph', 'role' => 'department_uploader', 'campus_id' => $this->balilihan->id];
 
         $message = 'Choose a department of this campus.';
         $this->post('/users', $base)->assertSessionHasErrors(['department_id' => $message]);
@@ -213,16 +213,16 @@ class DepartmentUploaderTest extends TestCase
 
         // Other roles must not send one.
         foreach (['extension_director', 'campus_director'] as $role) {
-            $this->post('/users', ['role' => $role, 'email' => "$role@example.com", 'department_id' => $this->ccis->id] + $base)
+            $this->post('/users', ['role' => $role, 'email' => "$role@bisu.edu.ph", 'department_id' => $this->ccis->id] + $base)
                 ->assertSessionHasErrors('department_id');
-            $this->post('/users', ['role' => $role, 'email' => "$role@example.com"] + $base)->assertSessionHasNoErrors();
+            $this->post('/users', ['role' => $role, 'email' => "$role@bisu.edu.ph"] + $base)->assertSessionHasNoErrors();
         }
 
         $this->post('/users', $base + ['department_id' => $this->ccis->id])->assertSessionHasNoErrors();
-        $invited = User::where('email', 'dee@example.com')->firstOrFail();
+        $invited = User::where('email', 'dee@bisu.edu.ph')->firstOrFail();
         $this->assertSame(Role::DepartmentUploader, $invited->role);
         $this->assertSame($this->ccis->id, $invited->department_id);
-        $this->assertNull(User::where('email', 'extension_director@example.com')->value('department_id'));
+        $this->assertNull(User::where('email', 'extension_director@bisu.edu.ph')->value('department_id'));
 
         // Changing the department is logged through user_updated; so is leaving the role.
         $this->put("/users/{$invited->id}", ['name' => 'Dee Uploader', 'role' => 'department_uploader', 'campus_id' => $this->balilihan->id, 'department_id' => $this->ctas->id])

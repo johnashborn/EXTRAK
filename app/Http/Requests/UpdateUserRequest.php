@@ -29,7 +29,7 @@ class UpdateUserRequest extends InviteUserRequest
 
         // The email is the sign-in name, so it can only be corrected while the invite is still unused.
         if ($user instanceof User && $user->isNewInvite()) {
-            $rules['email'] = ['sometimes', 'required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)];
+            $rules['email'] = ['sometimes', ...$this->emailRules(), Rule::unique('users', 'email')->ignore($user->id)];
         } else {
             unset($rules['email']);
         }
