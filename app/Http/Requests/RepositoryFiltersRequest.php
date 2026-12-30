@@ -29,6 +29,7 @@ class RepositoryFiltersRequest extends FormRequest
             'department_id' => ['nullable', 'integer', Rule::exists('departments', 'id')],
             'category_id' => ['nullable', 'integer'],
             'municipality_id' => ['nullable', 'integer'],
+            'barangay_id' => ['nullable', 'integer'],
             'sector_id' => ['nullable', 'integer'],
             'year' => ['nullable', 'integer'],
             'school_year' => ['nullable', 'integer', Rule::exists('school_years', 'id')],

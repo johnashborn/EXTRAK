@@ -300,6 +300,40 @@ Alpine.data('liveFilters', () => ({
 }));
 
 /**
+ * The map page's "Find a town or barangay" box. A town stays when its name or one of its barangays matches; when only
+ * barangays match, the town opens and shows just those. Clearing the box puts the list back, closing what it opened.
+ * The list is swapped when the map filters change, so the search runs again on `filters:changed`.
+ */
+Alpine.data('placeSearch', () => ({
+    query: '',
+    shown: null,
+    init() {
+        window.addEventListener('filters:changed', () => this.apply());
+    },
+    apply() {
+        const words = this.query.trim().toLowerCase();
+        let shown = 0;
+        this.$root.querySelectorAll('.map-town').forEach((town) => {
+            const places = [...town.querySelectorAll('.map-places > li')];
+            const townHit = town.dataset.search.split('|')[0].includes(words);
+            const placeHits = places.filter((place) => place.dataset.search.includes(words));
+            const keep = words === '' || townHit || placeHits.length > 0;
+            town.hidden = !keep;
+            places.forEach((place) => { place.hidden = keep && !townHit && !placeHits.includes(place); });
+            if (keep && !townHit && words !== '' && !town.open) {
+                town.open = true;
+                town.dataset.searchOpened = '';
+            } else if ((words === '' || townHit) && 'searchOpened' in town.dataset) {
+                town.open = false;
+                delete town.dataset.searchOpened;
+            }
+            if (keep) shown++;
+        });
+        this.shown = shown;
+    },
+}));
+
+/**
  * Photo picker for the record form. Keeps the real file input in step with the thumbnails (DataTransfer),
  * so a normal post and the XHR upload both send exactly the photos shown.
  */

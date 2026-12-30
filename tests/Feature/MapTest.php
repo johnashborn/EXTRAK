@@ -202,7 +202,7 @@ class MapTest extends TestCase
         $this->assertSame(['Biking', 'Catarman'], array_column($towns[1]['places'], 'name'));
 
         $page->assertSeeTextInOrder(['3 places', 'Balilihan', '1 place', '1 service', 'Magsija', 'Dauis', '2 places', '1 service', 'Biking', 'Shared service', 'Catarman', 'Shared service']);
-        $this->assertSame(2, substr_count($page->getContent(), '<details class="map-town">'));
+        $this->assertSame(2, substr_count($page->getContent(), '<details class="map-town" data-search="'));
         $this->assertStringNotContainsString('<details class="map-town" open', $page->getContent());
     }
 

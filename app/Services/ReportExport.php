@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\Role;
+use App\Models\Barangay;
 use App\Models\BeneficiarySector;
 use App\Models\Campus;
 use App\Models\Category;
@@ -56,6 +57,9 @@ class ReportExport
         $meta[] = ['Category', $this->name(Category::class, $filters['category_id'] ?? null, 'All categories')];
         if (filled($filters['municipality_id'] ?? null)) {
             $meta[] = ['Municipality', $this->name(Municipality::class, $filters['municipality_id'], 'Unknown municipality')];
+        }
+        if (filled($filters['barangay_id'] ?? null)) {
+            $meta[] = ['Barangay', Barangay::with('municipality')->find((int) $filters['barangay_id'])?->label() ?? 'Unknown barangay'];
         }
         if (filled($filters['sector_id'] ?? null)) {
             $meta[] = ['Beneficiary sector', $this->name(BeneficiarySector::class, $filters['sector_id'], 'Unknown sector')];

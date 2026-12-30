@@ -74,18 +74,24 @@
         </div>
     </section>
 
-    <section class="panel" aria-labelledby="places-title">
+    {{-- placeSearch (app.js) narrows the towns below to those whose name or barangays match; it needs JavaScript, so it starts hidden. --}}
+    <section class="panel" aria-labelledby="places-title" x-data="placeSearch">
         <header class="panel-head">
             <h2 id="places-title">Places shown</h2>
             <span class="panel-meta" role="status" data-live="places-count">{{ count($pins) }} {{ Str::plural('place', count($pins)) }}</span>
         </header>
+        <div class="field places-search" hidden x-bind:hidden="false">
+            <label for="place-search">Find a town or barangay</label>
+            <input type="search" id="place-search" x-model="query" x-on:input="apply()" autocomplete="off">
+        </div>
+        <p class="empty" role="status" x-show="query.trim() !== '' && shown === 0" x-cloak>No town or barangay here matches “<span x-text="query.trim()"></span>”.</p>
         <div data-live="places">
         @if (count($pins) === 0)
             <p class="empty">No published services match{{ $filtered ? ' these filters' : '' }}. {{ $filtered ? 'Try different filters.' : 'Pins appear once a campus publishes a record with a barangay.' }}</p>
         @else
             <div class="map-towns">
                 @foreach ($towns as $town)
-                    <details class="map-town">
+                    <details class="map-town" data-search="{{ $town['search'] }}">
                         <summary>
                             <x-icon name="chevron-right" />
                             <b>{{ $town['name'] }}</b>
@@ -93,13 +99,16 @@
                         </summary>
                         <ul class="map-places">
                             @foreach ($town['places'] as $place)
-                                <li>
+                                <li data-search="{{ mb_strtolower($place['name']) }}">
                                     <p class="map-place-name">{{ $place['name'] }}</p>
                                     <ul>
-                                        @foreach ($place['services'] as $service)
+                                        @foreach ($place['listed'] as $service)
                                             <li><a href="{{ $service['url'] }}">{{ $service['title'] ?: 'Untitled service' }}</a>
                                                 <span class="cell-secondary">{{ $service['campus'] }} Campus{{ $service['department'] ? ' · '.$service['department'] : '' }}{{ $service['code'] ? ' · '.$service['code'] : '' }}</span></li>
                                         @endforeach
+                                        @if (count($place['services']) > count($place['listed']))
+                                            <li><a class="map-more" href="{{ route('services.index', array_filter($filters, fn ($value) => filled($value)) + ['barangay_id' => $place['barangay_id']]) }}">See all {{ count($place['services']) }} services in {{ $place['name'] }}</a></li>
+                                        @endif
                                     </ul>
                                 </li>
                             @endforeach

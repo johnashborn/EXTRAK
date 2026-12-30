@@ -19,6 +19,9 @@ class MapPins
 
     private const MIN_OFFSET = 0.002;
 
+    /** How many services the list under the map shows for one barangay, newest first. */
+    public const LISTED = 5;
+
     /**
      * @param  array<string, mixed>  $filters  campus_id, department_id, category_id, year (the year the service ended), school_year (its id)
      * @return list<array<string, mixed>>
@@ -56,9 +59,11 @@ class MapPins
     /**
      * The same pins grouped by municipality, for the text list under the map.
      * A service held in several barangays of one town is counted once for that town.
+     * Each place lists only its newest LISTED services ('listed'); the list links to the rest in the repository.
+     * 'search' holds the town's and its barangays' names, lower case, for the list's search box.
      *
      * @param  list<array<string, mixed>>  $pins  the result of forFilters(), already in alphabetical order
-     * @return list<array{name: string, service_count: int, places: list<array<string, mixed>>}>
+     * @return list<array{name: string, service_count: int, search: string, places: list<array<string, mixed>>}>
      */
     public function byMunicipality(array $pins): array
     {
@@ -67,7 +72,10 @@ class MapPins
             ->map(fn (Collection $places, string $name) => [
                 'name' => $name,
                 'service_count' => $places->pluck('services')->flatten(1)->unique('id')->count(),
-                'places' => $places->all(),
+                'search' => mb_strtolower($places->pluck('name')->prepend($name)->implode('|')),
+                'places' => $places->map(fn (array $place) => $place + [
+                    'listed' => array_slice($place['services'], 0, self::LISTED),
+                ])->all(),
             ])
             ->values()
             ->all();

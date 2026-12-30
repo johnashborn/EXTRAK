@@ -42,6 +42,11 @@ class RepositoryQuery
             }
         }
 
+        if (filled($filters['barangay_id'] ?? null)) {
+            $barangay = (int) $filters['barangay_id'];
+            $q->whereHas('barangays', fn (Builder $b) => $b->where('barangays.id', $barangay));
+        }
+
         if (filled($filters['year'] ?? null)) {
             $q->whereYear('end_date', (int) $filters['year']);
         }

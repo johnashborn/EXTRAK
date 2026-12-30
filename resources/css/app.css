@@ -1143,6 +1143,8 @@ a.track-line:hover { text-decoration: underline; text-underline-offset: 3px; }
 .map-places > li { display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr); gap: var(--space-1) var(--space-5); padding: var(--space-3) 0; }
 .map-places > li + li { border-top: 1px solid var(--line); }
 .map-places > li > ul { display: grid; gap: var(--space-2); overflow-wrap: anywhere; }
+.map-more { font-weight: var(--weight-semibold); }
+.places-search { max-width: 360px; margin-bottom: var(--space-4); }
 
 .leaflet-container .pin { background: none; border: 0; }
 .pin span { position: relative; display: block; width: 30px; height: 42px; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3)); }

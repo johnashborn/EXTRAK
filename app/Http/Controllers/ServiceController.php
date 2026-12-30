@@ -203,6 +203,11 @@ class ServiceController extends Controller
             $shown[] = ['key' => 'month', 'value' => $filters['month'], 'label' => 'Month: '.$month->format('M Y')];
         }
 
+        if (filled($filters['barangay_id'] ?? null)) {
+            $value = (int) $filters['barangay_id'];
+            $shown[] = ['key' => 'barangay_id', 'value' => $value, 'label' => 'Barangay: '.(Barangay::with('municipality')->find($value)?->label() ?? 'unknown')];
+        }
+
         foreach ($models as $key => [$label, $model]) {
             if (filled($filters[$key] ?? null)) {
                 $value = (int) $filters[$key];

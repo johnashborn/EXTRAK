@@ -283,6 +283,8 @@ Every chart has a plain table of its numbers beneath it, and every figure links 
 
 A map of Bohol with a pin for every barangay that has a published service. Pins show the number of services and the campus colour. Selecting a pin lists that barangay's services, and selecting a service opens its record. Filters: campus, department, category and year.
 
+Below the map, the same places are listed as text, grouped by town. Each barangay shows its five newest services; when it has more, a "See all N services" link opens the repository filtered to that barangay (and the map's filters). A "Find a town or barangay" box narrows the list as you type.
+
 **[Open]** Map provider: the prototype uses OpenStreetMap through Leaflet. Google Maps needs an API key with billing. Barangay coordinates also need an official source.
 
 ## 9. Activity log and notifications
@@ -461,3 +463,4 @@ The first feature below is built. The others are agreed in principle but are not
 | 2026-12-26 | School years: the President sets them on the Targets page by entering each one's start date; each ends the day before the next starts, so none overlap. Added `school_years` to the data model, and targets now point to a school year (sections 2, 6.5 and 10; question 22) | Decided by the user |
 | 2026-12-26 | Department targets: the campus's Extension Director divides the campus's target among its departments, with the same even split, unassigned count and warning as the President's split. Department Uploaders see their department's target and progress. Added `department_id` to `targets` (sections 2, 6.2, 6.5 and 10; question 22) | Decided by the user |
 | 2026-12-30 | Accounts are BISU accounts: every user signs in with their own `@bisu.edu.ph` email, invited by the President as before. No separate EXTRACK account is created. Other emails only as a special case, with a reason in the activity log (section 2.1) | Decided by the user |
+| 2026-12-30 | The map's list of places shows five services per barangay with a link to the rest in the repository (new barangay filter there), and gets a search box for towns and barangays (section 8) | Requested by the user |

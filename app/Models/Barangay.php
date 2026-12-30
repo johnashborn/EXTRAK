@@ -21,4 +21,10 @@ class Barangay extends Model
     {
         return $this->belongsTo(Municipality::class);
     }
+
+    /** The barangay with its town, as filters and reports name it: "Bood, Ubay". */
+    public function label(): string
+    {
+        return "{$this->name}, {$this->municipality->name}";
+    }
 }
