@@ -6,13 +6,14 @@ use App\Models\Campus;
 use App\Models\Service;
 use App\Models\User;
 use App\Services\DashboardStats;
+use App\Services\TargetTile;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request, DashboardStats $stats): View
+    public function index(Request $request, DashboardStats $stats, TargetTile $targetTile): View
     {
         $user = $request->user();
         $campus = $user->isCampusBound() ? $user->campus : null;
@@ -23,6 +24,7 @@ class DashboardController extends Controller
             'year' => $year,
             'years' => $stats->years($campus),
             'stats' => $stats->forYear($year, $campus),
+            'target' => $targetTile->for($user, $campus),
         ];
 
         if ($campus === null) {

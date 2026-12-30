@@ -49,8 +49,8 @@ class DashboardTest extends TestCase
             ->get(route('dashboard', ['year' => 2026]))
             ->assertOk()
             ->assertSee('₱1,500.50')
-            // People reached leads as the big tile; the other three follow as small ones.
-            ->assertSeeInOrder(['tile is-lead', 'People reached', 'Across 2 services ended in 2026', 'Services completed', 'Barangays served', 'Amount spent'], false)
+            // The university target leads as the big tile (People reached stays in the campus table); the other three follow.
+            ->assertSeeInOrder(['tile is-lead', 'University target', 'Services completed', 'Published, ended in 2026', 'Barangays served', 'Amount spent'], false)
             ->assertSee('Balilihan: 1 service, 40 people reached')
             ->assertSee(e(route('services.index', ['campus_id' => $this->balilihan->id, 'year' => 2026])), false);
     }
@@ -63,8 +63,8 @@ class DashboardTest extends TestCase
         $this->actingAs(User::factory()->extensionDirector($this->balilihan)->create())
             ->get(route('dashboard', ['year' => 2026]))
             ->assertOk()
-            // On a campus the count of finished work leads; people reached becomes a small tile.
-            ->assertSeeInOrder(['tile is-lead', 'Services completed', 'Published, ended in 2026', 'People reached', '50', 'served', 'Amount spent'], false)
+            // On a campus the count of finished work leads; the campus target follows as a small tile.
+            ->assertSeeInOrder(['tile is-lead', 'Services completed', 'Published, ended in 2026', 'Campus target', 'served', 'Amount spent'], false)
             ->assertDontSee('Across 2 services');
     }
 
@@ -116,7 +116,6 @@ class DashboardTest extends TestCase
             ->get(route('dashboard', ['year' => 2026]))
             ->assertOk()
             ->assertSee('₱1.23B')
-            ->assertSee('123.5M')
             ->assertSee('₱1,234,566,789.05')
             ->assertSee('123,456,789')
             ->assertSee('title="₱1,234,566,789.05"', false);
@@ -129,7 +128,8 @@ class DashboardTest extends TestCase
         $this->actingAs(User::factory()->president()->create())
             ->get(route('dashboard', ['year' => 2026]))
             ->assertOk()
-            ->assertSee('data-count>1,234</span>', false)
+            ->assertSee('data-count>1</span>', false)
+            ->assertSee('data-count>Not set</span>', false)
             ->assertSee('data-grow="up" style="height: 100%"', false)
             ->assertSee('data-grow="right" style="width: 100%"', false);
     }

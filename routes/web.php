@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\InviteController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeletedServiceController;
+use App\Http\Controllers\DepartmentTargetController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\MapController;
@@ -75,6 +76,10 @@ Route::middleware('auth')->group(function () {
         Route::patch('/school_years/{schoolYear}', [SchoolYearController::class, 'update'])->name('school_years.update');
         Route::delete('/school_years/{schoolYear}', [SchoolYearController::class, 'destroy'])->name('school_years.destroy');
     });
+
+    // CampusPolicy decides who sees the page and who may save: the whole campus's staff and the President may look.
+    Route::get('/campuses/{campus}/targets', [DepartmentTargetController::class, 'edit'])->name('department_targets.edit');
+    Route::put('/campuses/{campus}/targets/{schoolYear}', [DepartmentTargetController::class, 'update'])->name('department_targets.update');
 
     // {service} resolves through the draft scope: another campus's draft is a 404.
     Route::get('/services', [ServiceController::class, 'index'])->name('services.index');

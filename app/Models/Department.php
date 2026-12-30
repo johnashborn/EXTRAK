@@ -43,6 +43,23 @@ class Department extends Model
         $query->where('is_hidden', false);
     }
 
+    public function targets(): HasMany
+    {
+        return $this->hasMany(Target::class);
+    }
+
+    /**
+     * The departments that can be given a target for a school year: the visible ones, and hidden ones that already
+     * have one, so that it can still be cleared.
+     *
+     * @param  Builder<Department>  $query
+     */
+    public function scopeTakingTarget(Builder $query, SchoolYear $year): void
+    {
+        $query->where(fn (Builder $q) => $q->where('is_hidden', false)
+            ->orWhereHas('targets', fn (Builder $t) => $t->where('school_year_id', $year->getKey())));
+    }
+
     /**
      * The departments a record of this campus can take: the visible ones, plus the record's own when it is hidden.
      *

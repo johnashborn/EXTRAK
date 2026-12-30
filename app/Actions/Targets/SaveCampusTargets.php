@@ -54,7 +54,7 @@ class SaveCampusTargets
         foreach ($changed as $campusId => $number) {
             Notification::send(
                 User::where('is_active', true)->where('campus_id', $campusId)->get(),
-                new TargetChanged($year, $campusId, $number),
+                TargetChanged::forCampus($year, $campusId, $number),
             );
         }
     }

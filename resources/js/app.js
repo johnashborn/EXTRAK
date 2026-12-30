@@ -4,7 +4,7 @@ import { animate } from 'motion';
 import {
     bump, closeDialog, openDialog, playDashboard, reducedMotion, registerMotion, settleRows, shrinkAway, slidePhoto,
 } from './motion';
-import { evenSplit } from './even-split.js';
+import { canSplit, evenSplit } from './even-split.js';
 import { sameValues } from './form-values.js';
 
 const spinning = new WeakMap(); // element -> { spinner, animation }
@@ -215,11 +215,13 @@ Alpine.data('targetSplit', ({ total = '', shares = [], saved = { total, shares }
         },
         /** No total yet means there is nothing to disagree with. */
         get mismatch() {
-            return (Number(this.total) || 0) > 0 && this.unassigned !== 0;
+            return String(this.total ?? '').trim() !== '' && this.unassigned !== 0;
+        },
+        get canSplit() {
+            return canSplit(this.total, this.shares.length);
         },
         split() {
-            const total = Number(this.total);
-            if (Number.isInteger(total) && total > 0) this.shares = evenSplit(total, this.shares.length);
+            if (this.canSplit) this.shares = evenSplit(Number(this.total), this.shares.length);
         },
         /** Back to what is saved. The bar holding the button goes away, so focus moves to the panel. */
         discard() {

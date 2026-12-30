@@ -86,12 +86,15 @@ class ActivityPresenter
         }
 
         // A target is named from what was logged, which still reads after its row was removed.
-        if ($entry->action === 'target_set') {
+        if (in_array($entry->action, ['target_set', 'department_target_set'], true)) {
             $logged = (array) $entry->getAttribute('changes');
+            $whose = $logged['department'] ?? $logged['campus'] ?? null;
+            // Department codes repeat between campuses, so a department's entry says which campus.
+            $note = array_filter([isset($logged['department']) ? $logged['campus'] ?? null : null, $logged['school_year'] ?? null]);
 
             return [
-                'label' => isset($logged['campus']) ? "{$logged['campus']} target" : 'University target',
-                'code' => null, 'url' => null, 'note' => $logged['school_year'] ?? null,
+                'label' => $whose === null ? 'University target' : "{$whose} target",
+                'code' => null, 'url' => null, 'note' => implode(" \u{00B7} ", $note) ?: null,
             ];
         }
 
@@ -140,7 +143,7 @@ class ActivityPresenter
             'school_year_added' => 'Added '.($c['name'] ?? 'a school year').', starting '.$this->date($c['starts_on'] ?? null).'.',
             'school_year_changed' => 'Moved the start from '.$this->date($c['from'] ?? null).' to '.$this->date($c['to'] ?? null).'.',
             'school_year_removed' => 'Removed '.($c['name'] ?? 'a school year').'.',
-            'target_set' => $this->targetSet($c),
+            'target_set', 'department_target_set' => $this->targetSet($c),
             default => Str::ucfirst(str_replace('_', ' ', $entry->action)).'.',
         };
     }
@@ -150,7 +153,8 @@ class ActivityPresenter
      */
     private function targetSet(array $change): string
     {
-        $whose = isset($change['campus']) ? "{$change['campus']}'s" : 'the university';
+        $name = $change['department'] ?? $change['campus'] ?? null;
+        $whose = $name === null ? 'the university' : "{$name}'s";
         $target = "{$whose} target for ".($change['school_year'] ?? 'a school year');
         $services = fn (mixed $n) => $n.((int) $n === 1 ? ' service' : ' services');
         $from = $change['from'] ?? null;
