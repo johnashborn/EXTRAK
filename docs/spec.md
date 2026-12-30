@@ -283,7 +283,7 @@ Every chart has a plain table of its numbers beneath it, and every figure links 
 
 A map of Bohol with a pin for every barangay that has a published service. Pins show the number of services and the campus colour. Selecting a pin lists that barangay's services, and selecting a service opens its record. Filters: campus, department, category and year.
 
-Below the map, the same places are listed as text, grouped by town. Each barangay shows its five newest services; when it has more, a "See all N services" link opens the repository filtered to that barangay (and the map's filters). A "Find a town or barangay" box narrows the list as you type.
+Below the map, the same places are listed as text, grouped by town. Each barangay shows its five newest services, here and in the panel beside the map when its pin is selected; when it has more, a "See all N services" link opens the repository filtered to that barangay (and the map's filters). A "Find a town or barangay" box narrows the list as you type.
 
 **[Open]** Map provider: the prototype uses OpenStreetMap through Leaflet. Google Maps needs an API key with billing. Barangay coordinates also need an official source.
 

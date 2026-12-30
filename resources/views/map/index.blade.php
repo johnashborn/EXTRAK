@@ -53,7 +53,7 @@
 
         <div class="map-layout">
             <div class="map-frame">
-                <div id="service-map" class="service-map" data-url="{{ route('map.data') }}" data-query="{{ http_build_query($filters) }}"
+                <div id="service-map" class="service-map" data-url="{{ route('map.data') }}" data-listed="{{ \App\Services\MapPins::LISTED }}" data-query="{{ http_build_query($filters) }}"
                      data-map="{{ json_encode($mapSettings) }}"
                      role="region" aria-label="Map of Bohol with a pin for each barangay that has published services"></div>
                 <noscript><p class="map-note">The map needs JavaScript. The list below shows the same places.</p></noscript>
@@ -107,7 +107,7 @@
                                                 <span class="cell-secondary">{{ $service['campus'] }} Campus{{ $service['department'] ? ' · '.$service['department'] : '' }}{{ $service['code'] ? ' · '.$service['code'] : '' }}</span></li>
                                         @endforeach
                                         @if (count($place['services']) > count($place['listed']))
-                                            <li><a class="map-more" href="{{ route('services.index', array_filter($filters, fn ($value) => filled($value)) + ['barangay_id' => $place['barangay_id']]) }}">See all {{ count($place['services']) }} services in {{ $place['name'] }}</a></li>
+                                            <li><a class="map-more" href="{{ $place['all_url'] }}">See all {{ count($place['services']) }} services in {{ $place['name'] }}</a></li>
                                         @endif
                                     </ul>
                                 </li>

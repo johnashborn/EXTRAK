@@ -50,7 +50,7 @@ class MapPins
         }
 
         return collect($pins)
-            ->map(fn (array $pin) => $this->pin($pin['barangay'], $pin['services']))
+            ->map(fn (array $pin) => $this->pin($pin['barangay'], $pin['services'], $filters))
             ->sortBy([['municipality', 'asc'], ['name', 'asc']])
             ->values()
             ->all();
@@ -82,10 +82,13 @@ class MapPins
     }
 
     /**
+     * 'all_url' opens every one of the pin's services in the repository, with the same filters.
+     *
      * @param  list<Service>  $services
+     * @param  array<string, mixed>  $filters
      * @return array<string, mixed>
      */
-    private function pin(Barangay $barangay, array $services): array
+    private function pin(Barangay $barangay, array $services, array $filters): array
     {
         [$lat, $lng] = $this->position($barangay);
         $campuses = collect($services)->pluck('campus.code')->unique();
@@ -97,6 +100,7 @@ class MapPins
             'lat' => $lat,
             'lng' => $lng,
             'colour' => $campuses->count() === 1 ? $this->colour($campuses->first()) : config('extrack.campus_colour_neutral'),
+            'all_url' => route('services.index', array_filter($filters, fn ($value) => filled($value)) + ['barangay_id' => $barangay->id]),
             'services' => collect($services)->map(fn (Service $service) => [
                 'id' => $service->id,
                 'code' => $service->code,

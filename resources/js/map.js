@@ -54,7 +54,8 @@ const showPlace = (pin) => {
     const heading = text('p', `${pin.name}, ${pin.municipality}`, 'map-place-name');
     const list = document.createElement('ul');
     list.className = 'map-services';
-    pin.services.forEach((service) => {
+    // Only the newest few (data-listed); a link opens all of them in the repository.
+    pin.services.slice(0, Number(el.dataset.listed) || pin.services.length).forEach((service) => {
         const item = document.createElement('li');
         const link = text('a', service.title || 'Untitled service');
         link.href = service.url;
@@ -62,6 +63,13 @@ const showPlace = (pin) => {
         item.append(link, meta);
         list.appendChild(item);
     });
+    if (list.children.length < pin.services.length) {
+        const item = document.createElement('li');
+        const more = text('a', `See all ${pin.services.length} services in ${pin.name}`, 'map-more');
+        more.href = pin.all_url;
+        item.appendChild(more);
+        list.appendChild(item);
+    }
     panel.replaceChildren(heading, text('p', plural(pin.services.length), 'cell-secondary'), list);
 };
 

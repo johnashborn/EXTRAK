@@ -65,6 +65,20 @@ class MapPlacesListTest extends TestCase
         $this->assertStringContainsString(e(route('services.index', ['campus_id' => $campus->id, 'year' => 2026, 'barangay_id' => $bood->id])), $html);
     }
 
+    public function test_each_pin_carries_the_repository_link_for_all_its_services(): void
+    {
+        $campus = Campus::factory()->create();
+        $bood = $this->barangay();
+        $this->services($bood, 7, $campus);
+        $this->actingAs(User::factory()->president()->create());
+
+        $pin = $this->getJson(route('map.data', ['campus_id' => $campus->id]))->assertOk()->json('data.0');
+
+        $this->assertCount(7, $pin['services']);
+        $this->assertSame(route('services.index', ['campus_id' => $campus->id, 'barangay_id' => $bood->id]), $pin['all_url']);
+        $this->get(route('map.index'))->assertSee('data-listed="5"', false);
+    }
+
     public function test_five_or_fewer_services_show_no_see_all_link(): void
     {
         $bood = $this->barangay();
