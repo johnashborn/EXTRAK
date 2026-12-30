@@ -128,28 +128,28 @@ SY 2026–2027: Bilar campus target 17 services          (set by the University 
 School-year picker (default: current). One row per campus, by name:
 
 ```text
-Campus     Latest completed                          Progress           Reached  Drafts
-Bilar      Mangrove Rehabilitation Training          9 of 17  ▓▓▓▓░░    1,240      3
+Campus     Latest completed                          Progress           Drafts
+Bilar      Mangrove Rehabilitation Training          9 of 17  ▓▓▓▓░░       3
            CCIS · ended 4 Dec 2026
-Candijay   Nothing completed in the last 60 days     2 of 17  ▓░░░░░      310      0   Quiet · Behind pace
+Candijay   Nothing completed in the last 60 days     2 of 17  ▓░░░░░       0   Quiet · Behind pace
 ```
 
-A footer row gives the university totals and target. Each campus name opens its campus page; counts open the repository; "Drafts" is a plain count.
+A footer row gives the university totals and target. Each campus name opens its campus page; counts open the repository; "Drafts" is a plain count. People reached is not shown on the Campuses pages (decided 2026-12-30).
 
 ### A campus page (`/campuses/{campus}`)
 
 School-year picker. In order:
 
 1. Progress line and bar, with the tags.
-2. Totals for the school year: services completed, people reached, barangays served (links to the Map page filtered to the campus and school year), amount spent. Reuse the `_totals` look.
+2. Totals for the school year: services completed, barangays served (links to the Map page filtered to the campus and school year), amount spent. Reuse the `_totals` look. No people reached (decided 2026-12-30).
 3. Recently completed: the latest 10 by end date, newest first, each with department, barangays and end date; "See all N in the repository".
 4. By department: reuse `dashboard/_departments`, counted over the school year, with each department's target and progress ("3 of 5") and its "Behind pace" tag; each row opens the department page instead of the repository. The mismatch warning shows here when the department numbers do not add up to the campus share. The Extension Director sees a "Divide among departments" button.
 5. A month-by-month bar chart over the school year's months (start month to end month), with its numbers in a table beneath; each month's count opens the repository for that month. CSS bars, as in the existing campus chart; no chart library.
-6. Drafts waiting to be published: the count only.
+6. Drafts waiting to be published: the count only, for those who may see drafts (decided 2026-12-30). The Extension Director and the President see the campus's count; a Department Uploader sees only their own department's (none while their account has no department); a Campus Director sees none.
 
 ### A department page (`/campuses/{campus}/departments/{department}`)
 
-The department must belong to the campus, else 404. "Unassigned" has no page. Same school-year picker; totals, the month chart, and its services in the school year (newest first, 20 a page), each linking to its record. Above the totals, the department's target progress line and bar (or "No target set for this school year").
+The department must belong to the campus, else 404. "Unassigned" has no page. Same school-year picker; totals, the month chart, and its services in the school year (newest first, 10 a page), each linking to its record. Above the totals, the department's target progress line and bar (or "No target set for this school year").
 
 ### Filters that make "every number links to its records" work
 

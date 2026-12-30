@@ -25,7 +25,7 @@ class TargetChanged extends Notification
             $target === null
                 ? "Your campus for {$name} no longer has a target."
                 : "Your campus's target for {$name} is now ".self::services($target).'.',
-            url('/campuses/'.$campusId),
+            route('tracking.campus', [$campusId, 'school_year' => $year->getKey()], false),
         );
     }
 

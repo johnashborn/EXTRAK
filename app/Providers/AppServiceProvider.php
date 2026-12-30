@@ -7,6 +7,7 @@ use App\Auth\LocalAuthenticator;
 use App\Models\User;
 use App\Services\ReportReading\NullReportReader;
 use App\Services\ReportReading\ReportReader;
+use App\Services\TargetProgress;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -19,6 +20,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // One per request, so everything on a page reads each school year's records and targets once.
+        $this->app->scoped(TargetProgress::class);
+
         $this->app->bind(Authenticator::class, function ($app) {
             $provider = config('extrack.auth_provider');
 

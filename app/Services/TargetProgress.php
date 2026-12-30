@@ -21,6 +21,9 @@ class TargetProgress
     /** @var array<int, array{start:string, end:string, records:Collection, targets:Collection}> keyed by school year id */
     private array $years = [];
 
+    /** The first day a completed service still counts as recent, worked out once. */
+    private ?string $quietSince = null;
+
     public function university(SchoolYear $year): Progress
     {
         $data = $this->load($year);
@@ -145,9 +148,8 @@ class TargetProgress
         $today = CarbonImmutable::today()->toDateString();
         $current = $today >= $data['start'] && $today <= $data['end'];
 
-        $quiet = $current && ! $records->contains(
-            fn (array $r) => $r['end'] >= $this->quietSince() && $r['end'] <= $today,
-        );
+        $since = $this->quietSince();
+        $quiet = $current && ! $records->contains(fn (array $r) => $r['end'] >= $since && $r['end'] <= $today);
 
         return new Progress($done, $target, $this->isBehind($data, $done, $target), $quiet);
     }
@@ -176,9 +178,8 @@ class TargetProgress
         return $done < intdiv($target * $elapsed, $total);
     }
 
-    /** The first day a completed service still counts as recent. */
     private function quietSince(): string
     {
-        return CarbonImmutable::today()->subDays((int) config('extrack.tracking.quiet_days'))->toDateString();
+        return $this->quietSince ??= CarbonImmutable::today()->subDays((int) config('extrack.tracking.quiet_days'))->toDateString();
     }
 }

@@ -16,6 +16,7 @@ use App\Http\Controllers\ScanController;
 use App\Http\Controllers\SchoolYearController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\TargetController;
+use App\Http\Controllers\TrackingController;
 use App\Http\Controllers\UserController;
 use App\Services\ReferenceTypes;
 use Illuminate\Http\Request;
@@ -76,6 +77,12 @@ Route::middleware('auth')->group(function () {
         Route::patch('/school_years/{schoolYear}', [SchoolYearController::class, 'update'])->name('school_years.update');
         Route::delete('/school_years/{schoolYear}', [SchoolYearController::class, 'destroy'])->name('school_years.destroy');
     });
+
+    Route::get('/campuses', [TrackingController::class, 'index'])->name('tracking.index');
+    Route::get('/campuses/{campus}', [TrackingController::class, 'campus'])->name('tracking.campus');
+    // Scoped: a department of another campus is a 404.
+    Route::get('/campuses/{campus}/departments/{department}', [TrackingController::class, 'department'])
+        ->name('tracking.department')->scopeBindings();
 
     // CampusPolicy decides who sees the page and who may save: the whole campus's staff and the President may look.
     Route::get('/campuses/{campus}/targets', [DepartmentTargetController::class, 'edit'])->name('department_targets.edit');

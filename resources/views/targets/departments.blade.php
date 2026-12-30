@@ -1,5 +1,5 @@
 <x-layouts.app title="Department targets" :breadcrumbs="[
-    ['label' => $campus->name.' Campus', 'url' => null],
+    ['label' => $campus->name.' Campus', 'url' => route('tracking.campus', $campus)],
     ['label' => 'Department targets', 'url' => null],
 ]">
     <x-slot:lead>{{ $canDivide ? "Divide {$campus->name}'s target among its departments." : "How {$campus->name}'s target is divided among its departments." }}</x-slot:lead>

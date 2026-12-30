@@ -226,7 +226,7 @@ class CampusTargetsTest extends TestCase
         $this->assertSame(0, $this->president->notifications()->count());
         $this->assertSame([
             'message' => "Your campus's target for SY 2026\u{2013}2027 is now 17 services.",
-            'url' => '/campuses/'.$this->balilihan->id,
+            'url' => '/campuses/'.$this->balilihan->id.'?school_year='.$this->year->id,
         ], $director->notifications()->first()->data);
 
         DatabaseNotification::query()->delete();

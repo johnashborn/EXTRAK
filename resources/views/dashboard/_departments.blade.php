@@ -1,9 +1,19 @@
 {{-- Services per department of one campus for the chosen year. Each busy row opens the repository filtered the same way;
-     departments with no services that year share one quiet line at the end. --}}
+     departments with no services that year share one quiet line at the end.
+
+     The campus page counts a school year (`$year` is then its name) and passes two more things: `$rowUrl`, a closure
+     giving where a row opens, and `$progress`, a Progress per department id. A department with a target then keeps its
+     row although it has no services. A row's bar is then its progress toward its target, empty without one, and a
+     row `$rowUrl` gives null for is not a link. --}}
 @php
-    $busy = array_values(array_filter($departments, fn (array $row) => $row['services'] > 0));
-    $idle = array_values(array_filter($departments, fn (array $row) => $row['services'] === 0));
-    $topDept = $busy === [] ? 1 : max(array_column($busy, 'services'));
+    $tracking = isset($progress);
+    $progress ??= [];
+    $rowUrl ??= fn (array $row) => route('services.index', array_filter(['campus_id' => $deptCampus->id, 'department_id' => $row['id'], 'year' => $year]));
+    $targetOf = fn (array $row) => $row['id'] === null ? null : ($progress[$row['id']] ?? null)?->target;
+    $isBusy = fn (array $row) => $row['services'] > 0 || $targetOf($row) !== null;
+    $busy = array_values(array_filter($departments, $isBusy));
+    $idle = array_values(array_filter($departments, fn (array $row) => ! $isBusy($row)));
+    $topDept = max(1, ...[...array_column($busy, 'services'), 1]);
 @endphp
 <section class="panel panel-flush" aria-labelledby="dept-title">
     <header class="panel-head dash-head">
@@ -31,8 +41,10 @@
         @else
             <ul class="dash-list">
                 @foreach ($busy as $row)
+                    @php($share = $row['id'] === null ? null : ($progress[$row['id']] ?? null))
+                    @php($url = $rowUrl($row))
                     <li>
-                        <a href="{{ route('services.index', array_filter(['campus_id' => $deptCampus->id, 'department_id' => $row['id'], 'year' => $year])) }}"
+                        <{{ $url === null ? 'div' : 'a' }} @if ($url !== null) href="{{ $url }}" @endif
                            @class(['dash-row', 'dept-row', 'is-unassigned' => $row['id'] === null])>
                             <span class="dash-row-main">
                                 <b>{{ $row['code'] }}</b>
@@ -41,13 +53,31 @@
                                 @else
                                     <span class="cell-secondary">Older records with no department yet</span>
                                 @endif
+                                @if ($share?->behind)
+                                    <span><span class="chip chip-warning">Behind pace</span></span>
+                                @endif
                             </span>
-                            <span class="cat-bar" aria-hidden="true"><i data-grow="right" style="width: {{ round($row['services'] / $topDept * 100) }}%"></i></span>
+                            @if (! $tracking)
+                                <span class="cat-bar" aria-hidden="true"><i data-grow="right" style="width: {{ round($row['services'] / $topDept * 100) }}%"></i></span>
+                            @elseif ($share?->target !== null)
+                                <span class="cat-bar" aria-hidden="true"><i data-grow="right" style="width: {{ $share->percent() }}%"></i></span>
+                            @else
+                                {{-- No target, so nothing to fill; the empty cell keeps the columns in line. --}}
+                                <span class="cat-bar is-none" aria-hidden="true"></span>
+                            @endif
                             <span class="dash-row-side">
-                                <b>{{ number_format($row['services']) }} {{ Str::plural('service', $row['services']) }}</b>
-                                <span>{{ number_format($row['reached']) }} reached</span>
+                                @if ($share?->target !== null)
+                                    <b>{{ $share->done }} of {{ $share->target }}</b>
+                                @elseif ($tracking)
+                                    <b>{{ number_format($row['services']) }} completed</b>
+                                @else
+                                    <b>{{ number_format($row['services']) }} {{ Str::plural('service', $row['services']) }}</b>
+                                @endif
+                                @if (! $tracking)
+                                    <span>{{ number_format($row['reached']) }} reached</span>
+                                @endif
                             </span>
-                        </a>
+                        </{{ $url === null ? 'div' : 'a' }}>
                     </li>
                 @endforeach
             </ul>
@@ -56,7 +86,7 @@
             <p class="dept-idle">
                 <span>No services in {{ $year }}:</span>
                 @foreach ($idle as $row)
-                    <abbr title="{{ $row['name'] }}">{{ $row['code'] }}</abbr>@if (! $loop->last), @endif
+                    @if (! $tracking)<abbr title="{{ $row['name'] }}">{{ $row['code'] }}</abbr>@else<a href="{{ $rowUrl($row) }}" title="{{ $row['name'] }}">{{ $row['code'] }}</a>@endif{{ $loop->last ? '' : ',' }}
                 @endforeach
             </p>
         @endif

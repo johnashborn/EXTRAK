@@ -989,6 +989,10 @@ dialog.modal.is-closing::backdrop { opacity: 0; transition: opacity 0.14s ease-i
 .dept-idle { padding: var(--space-3) var(--space-6); border-top: 1px solid var(--line); font-size: var(--text-sm); color: var(--ink-muted); }
 .dept-idle span { margin-right: var(--space-1); }
 .dept-idle abbr { text-decoration: none; color: var(--ink); font-weight: var(--weight-semibold); cursor: help; }
+.dept-idle a { color: var(--ink); font-weight: var(--weight-semibold); }
+.cat-bar.is-none { visibility: hidden; }
+div.dash-row:hover { background: none; }
+div.dash-row:hover b { text-decoration: none; }
 .cat-list { display: flex; flex-direction: column; gap: var(--space-3); font-size: var(--text-sm); }
 .cat-row { color: inherit; text-decoration: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(60px, 120px) 3ch; align-items: center; gap: var(--space-3); }
 .cat-bar { height: 8px; border-radius: var(--radius-full); background: var(--gray-100); overflow: hidden; }
@@ -1069,6 +1073,40 @@ a.cat-row:hover .cat-name { text-decoration: underline; text-underline-offset: 3
     .dash-head + .table-wrap :is(th, td):last-child { padding-right: var(--space-4); }
     .table-note { padding-inline: var(--space-4); }
     .cc-name { font-size: 10px; overflow-wrap: normal; }
+}
+
+/* ---------------------------------------------------------------- campuses (tracking) */
+
+.track-progress { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); min-width: 0; font-variant-numeric: tabular-nums; }
+.track-progress progress { width: 100%; height: 8px; flex: none; }
+.track-line { font-weight: var(--weight-semibold); color: inherit; }
+a.track-line { text-decoration: none; }
+a.track-line:hover { text-decoration: underline; text-underline-offset: 3px; }
+.track-tags { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.track-table .track-cell { min-width: 16rem; }
+.track-table .track-latest { max-width: 20rem; overflow-wrap: anywhere; }
+.tiles.tiles-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.track-drafts b { font: var(--weight-heavy) var(--text-2xl)/1.1 var(--font-display); margin-right: var(--space-1); }
+.month-panel { --cc-h: 160px; }
+.month-plot { padding: 0 var(--space-6) var(--space-4); }
+.month-table th[scope="row"] { font-weight: var(--weight-semibold); text-align: left; text-transform: none; letter-spacing: normal; background: none; color: var(--ink); }
+.month-table tbody th { padding: var(--space-3) var(--space-6); border-bottom: 1px solid var(--line); font-size: var(--text-sm); }
+.month-table tbody tr:last-child th { border-bottom: 0; }
+@media (max-width: 600px) {
+    .track-table tfoot { display: block; }
+    .track-table .track-cell, .track-table .track-latest { flex-basis: 100%; min-width: 0; max-width: none; }
+    .track-table .track-latest:empty { display: none; }
+    .dash-head + .table-wrap .track-table :is(th, td) { padding-inline: 0; }
+    .track-table tfoot tr { border-top: 2px solid var(--ink); }
+    .track-table tfoot td { border-top: 0; }
+}
+@media (max-width: 560px) {
+    .tiles.tiles-three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tiles.tiles-three .tile:last-child { grid-column: 1 / -1; } /* the amount, as on the dashboard */
+    .month-plot { gap: 0; padding-inline: var(--space-2); }
+    .month-plot .cc-col { padding-inline: 0; }
+    .month-plot .cc-val { font-size: var(--text-xs); }
+    .month-table tbody th { padding-inline: var(--space-4); }
 }
 
 /* ---------------------------------------------------------------- map */
