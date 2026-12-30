@@ -12,7 +12,9 @@ use App\Models\Campus;
 use App\Models\Category;
 use App\Models\Department;
 use App\Models\Municipality;
+use App\Models\SchoolYear;
 use App\Models\Service;
+use App\Models\Target;
 use App\Models\User;
 use App\Services\ServiceCodeAssigner;
 use Illuminate\Database\Seeder;
@@ -25,8 +27,8 @@ use Illuminate\Support\Str;
  * Sample accounts and records so every screen has something to show. Needs ReferenceSeeder and BoholPlacesSeeder first.
  *
  * It writes no notifications and no activity log rows, so those fill up from real use. Records that already exist
- * (same campus and title) are left alone, so running it again adds nothing. Files go on the private `local` disk,
- * under random names, exactly as AttachDocument stores uploads; nothing is ever deleted.
+ * (same campus and title) and targets already set are left alone, so running it again adds nothing. Files go on the
+ * private `local` disk, under random names, exactly as AttachDocument stores uploads; nothing is ever deleted.
  */
 class DemoSeeder extends Seeder
 {
@@ -38,6 +40,18 @@ class DemoSeeder extends Seeder
     private const BALILIHAN_DIRECTOR = 'Mrs. Marietta Macalolot';
 
     private const PRESIDENT = 'Mr. Anthony M. Penaso';
+
+    /**
+     * Each campus's share of the university target, by the day the school year starts. The university target is their
+     * sum. They are sized against the demo records, so some campuses meet or keep pace with theirs and some do not.
+     */
+    private const CAMPUS_TARGETS = [
+        '2025-08-04' => ['Main' => 3, 'Balilihan' => 2, 'Bilar' => 2, 'Calape' => 1, 'Candijay' => 1, 'Clarin' => 1],
+        '2026-08-11' => ['Main' => 8, 'Balilihan' => 6, 'Bilar' => 4, 'Calape' => 4, 'Candijay' => 3, 'Clarin' => 2],
+    ];
+
+    /** The school year whose campus shares are also divided among departments. */
+    private const DIVIDED_YEAR = '2026-08-11';
 
     public function run(ServiceCodeAssigner $codes): void
     {
@@ -59,6 +73,70 @@ class DemoSeeder extends Seeder
 
             $this->createService($row, $campus, $encoder, $codes);
         }
+
+        $this->targets($directors);
+    }
+
+    /**
+     * Written with the models, not the Actions, so nobody is logged or notified. A school year starting in the same
+     * calendar year is reused (there can be only one), and numbers someone has already set are never added to.
+     *
+     * @param  array<string, User>  $directors
+     */
+    private function targets(array $directors): void
+    {
+        $president = User::where('role', Role::President->value)->where('is_active', true)->value('id');
+        $campuses = Campus::orderBy('id')->get();
+
+        foreach (self::CAMPUS_TARGETS as $startsOn => $shares) {
+            // All or nothing: a half-written year would look already set to the next run.
+            DB::transaction(function () use ($startsOn, $shares, $president, $campuses, $directors) {
+                $year = SchoolYear::whereYear('starts_on', Carbon::parse($startsOn)->year)->first()
+                    ?? SchoolYear::create(['starts_on' => $startsOn]);
+
+                if (! $year->targets()->whereNull('department_id')->exists()) {
+                    $this->target($year, null, null, array_sum($shares), $president);
+
+                    foreach ($campuses->whereIn('name', array_keys($shares)) as $campus) {
+                        $this->target($year, $campus, null, $shares[$campus->name], $president);
+                    }
+                }
+
+                if ($startsOn === self::DIVIDED_YEAR) {
+                    foreach ($campuses as $campus) {
+                        $this->divide($year, $campus, $directors[$campus->name]);
+                    }
+                }
+            });
+        }
+    }
+
+    /** Splits the campus's share evenly among its visible departments, the remainder going to the first ones by code. */
+    private function divide(SchoolYear $year, Campus $campus, User $director): void
+    {
+        $rows = $year->targets()->where('campus_id', $campus->id);
+        $share = (clone $rows)->whereNull('department_id')->value('services_target');
+        $departments = Department::where('campus_id', $campus->id)->where('is_hidden', false)->orderBy('code')->get();
+
+        if ($share === null || $departments->isEmpty() || $rows->whereNotNull('department_id')->exists()) {
+            return;
+        }
+
+        foreach ($departments->values() as $i => $department) {
+            $number = intdiv($share, $departments->count()) + ($i < $share % $departments->count() ? 1 : 0);
+            $this->target($year, $campus, $department, $number, $director->id);
+        }
+    }
+
+    private function target(SchoolYear $year, ?Campus $campus, ?Department $department, int $number, ?int $setBy): void
+    {
+        Target::create([
+            'school_year_id' => $year->id,
+            'campus_id' => $campus?->id,
+            'department_id' => $department?->id,
+            'services_target' => $number,
+            'set_by' => $setBy,
+        ]);
     }
 
     /**
@@ -241,7 +319,6 @@ class DemoSeeder extends Seeder
         ob_start();
         imagepng($image);
         $png = (string) ob_get_clean();
-        imagedestroy($image);
 
         return $png;
     }

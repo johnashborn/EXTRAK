@@ -8,11 +8,16 @@ use App\Enums\Role;
 use App\Enums\ServiceState;
 use App\Models\ActivityLog;
 use App\Models\Campus;
+use App\Models\Department;
 use App\Models\Document;
+use App\Models\SchoolYear;
 use App\Models\Service;
+use App\Models\Target;
 use App\Models\User;
+use Database\Seeders\BoholPlacesSeeder;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoSeeder;
+use Database\Seeders\ReferenceSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -133,6 +138,94 @@ class DemoSeederTest extends TestCase
         $this->assertStringStartsWith('%PDF-', Storage::disk('local')->get($report->path));
         $photo = Document::where('kind', DocumentKind::Photo->value)->first();
         $this->assertSame('image/png', $photo->mime);
+    }
+
+    public function test_demo_seed_sets_two_school_years_with_targets_that_add_up(): void
+    {
+        $this->seedDemo();
+
+        $years = SchoolYear::orderBy('starts_on')->get();
+        $this->assertSame(['2025-08-04', '2026-08-11'], $years->map(fn (SchoolYear $y) => $y->starts_on->toDateString())->all());
+
+        foreach ($years as $year) {
+            $shares = $year->targets()->whereNotNull('campus_id')->whereNull('department_id')->get();
+            $this->assertEqualsCanonicalizing(Campus::pluck('id')->all(), $shares->pluck('campus_id')->all());
+
+            $university = $year->targets()->whereNull('campus_id')->whereNull('department_id')->get();
+            $this->assertCount(1, $university);
+            $this->assertSame((int) $shares->sum('services_target'), $university->first()->services_target);
+        }
+
+        $current = $years->last();
+        foreach (Campus::all() as $campus) {
+            $rows = $current->targets()->where('campus_id', $campus->id)->get();
+            $departments = $rows->whereNotNull('department_id');
+
+            $this->assertEqualsCanonicalizing(
+                Department::where('campus_id', $campus->id)->where('is_hidden', false)->pluck('id')->all(),
+                $departments->pluck('department_id')->all(),
+                $campus->name,
+            );
+            $this->assertSame($rows->firstWhere('department_id', null)->services_target, (int) $departments->sum('services_target'), $campus->name);
+        }
+
+        $this->assertSame(0, ActivityLog::count());
+        $this->assertSame(0, DB::table('notifications')->count());
+    }
+
+    public function test_a_hidden_department_gets_no_target_and_the_rest_add_up(): void
+    {
+        Storage::fake('local');
+        $this->seed([ReferenceSeeder::class, BoholPlacesSeeder::class]);
+        $main = Campus::where('name', 'Main')->firstOrFail();
+        // COT has no demo records, so hiding it does not stop any record from seeding.
+        $hidden = Department::where('campus_id', $main->id)->where('code', 'COT')->firstOrFail();
+        $hidden->forceFill(['is_hidden' => true])->save();
+
+        $this->seed(DemoSeeder::class);
+
+        $year = SchoolYear::whereDate('starts_on', '2026-08-11')->firstOrFail();
+        $rows = $year->targets()->where('campus_id', $main->id)->get();
+        $departments = $rows->whereNotNull('department_id');
+
+        $this->assertFalse($departments->contains('department_id', $hidden->id));
+        $this->assertCount(4, $departments);
+        $this->assertSame($rows->firstWhere('department_id', null)->services_target, (int) $departments->sum('services_target'));
+    }
+
+    public function test_reseeding_leaves_school_years_and_targets_alone(): void
+    {
+        $this->seedDemo();
+        Target::whereNull('campus_id')->firstOrFail()->update(['services_target' => 99]);
+        $snapshot = fn () => [
+            SchoolYear::orderBy('id')->pluck('id')->all(),
+            Target::orderBy('id')->get(['id', 'services_target'])->toArray(),
+        ];
+        $before = $snapshot();
+        $this->assertNotEmpty($before[1]);
+
+        $this->seed(DemoSeeder::class);
+
+        $this->assertSame($before, $snapshot());
+    }
+
+    public function test_reseeding_reuses_a_school_year_that_starts_on_another_day(): void
+    {
+        Storage::fake('local');
+        $this->seed([ReferenceSeeder::class, BoholPlacesSeeder::class]);
+        SchoolYear::create(['starts_on' => '2026-08-03']);
+
+        $this->seed(DemoSeeder::class);
+
+        $this->assertSame(['2025-08-04', '2026-08-03'], SchoolYear::orderBy('starts_on')->get()->map(fn (SchoolYear $y) => $y->starts_on->toDateString())->all());
+
+        $reused = SchoolYear::whereDate('starts_on', '2026-08-03')->firstOrFail();
+        $this->assertSame(1, $reused->targets()->whereNull('campus_id')->count());
+        $this->assertSame(Campus::count(), $reused->targets()->whereNotNull('campus_id')->whereNull('department_id')->count());
+        $this->assertSame(
+            Department::where('is_hidden', false)->count(),
+            $reused->targets()->whereNotNull('department_id')->count(),
+        );
     }
 
     public function test_seeding_twice_adds_nothing(): void

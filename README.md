@@ -13,6 +13,8 @@ Four roles use it:
 
 What it has: a repository list with filters and search, a dashboard per role, a map of published services across Bohol, report exports (PDF and Excel), a department panel per campus, notifications, scanning paper reports with a phone, light and dark mode, a reference data page (categories, sectors, departments) and an activity log. Reference codes look like `BAL-2026-001` (campus, year of the start date, running number) and are given when a record is published.
 
+The University President sets school years and targets on the **Targets** page (Administration section of the sidebar). Each campus's Extension Director divides the campus target among its departments on the **Department targets** page.
+
 This guide gets it running on your own computer. It assumes Windows with Laragon. The first install mostly waits on downloads; after that, starting it takes two steps (see [Starting it again](#5-starting-it-again)).
 
 1. [Install what you need](#1-install-what-you-need)
@@ -120,7 +122,7 @@ npm run build
 php artisan migrate --seed
 ```
 
-This adds the campuses, departments, categories, sectors, Bohol's municipalities and barangays, the demo accounts, and 17 sample records (15 published, 2 drafts) with placeholder reports and photos.
+This adds the campuses, departments, categories, sectors, Bohol's municipalities and barangays, the demo accounts, and 17 sample records (15 published, 2 drafts) with placeholder reports and photos. It also sets up two school years with targets.
 
 **3.5 Start the site.**
 
