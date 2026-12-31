@@ -5,9 +5,9 @@
     </header>
     @if (! $targetPanel['year'])
         <div class="dash-pad">
-            <p class="empty">No school year set yet</p>
+            <p class="empty">{{ $targetPanel['anyYear'] ? 'No current school year' : 'No school year set yet' }}</p>
             @can('manage_targets')
-                <a href="{{ route('targets.index') }}" class="btn btn-secondary btn-sm"><x-icon name="target" /> Set up a school year</a>
+                <a href="{{ route('targets.index') }}" class="btn btn-secondary btn-sm"><x-icon name="target" /> {{ $targetPanel['anyYear'] ? 'Add the next school year' : 'Set up a school year' }}</a>
             @endcan
         </div>
     @elseif (! $targetPanel['hasTargets'])

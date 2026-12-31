@@ -4,7 +4,7 @@ import { animate } from 'motion';
 import {
     bump, closeDialog, openDialog, playDashboard, reducedMotion, registerMotion, settleRows, shrinkAway, slidePhoto,
 } from './motion';
-import { canSplit, evenSplit } from './even-split.js';
+import { canSplit, splitShares } from './even-split.js';
 import { sameValues } from './form-values.js';
 
 const spinning = new WeakMap(); // element -> { spinner, animation }
@@ -198,7 +198,7 @@ Alpine.data('userForm', (campus = '', role = '') => ({
  * saved. Bind the total with x-model="total" and each share with x-model="shares[i]", in the order the remainder should
  * go out. A blank share counts as nothing. `saved` is given when the boxes start with something else (a refused save).
  */
-Alpine.data('targetSplit', ({ total = '', shares = [], saved = { total, shares } }) => {
+Alpine.data('targetSplit', ({ total = '', shares = [], saved = { total, shares }, skip = [] }) => {
     const initial = { total: saved.total, shares: [...saved.shares] };
 
     return {
@@ -218,10 +218,10 @@ Alpine.data('targetSplit', ({ total = '', shares = [], saved = { total, shares }
             return String(this.total ?? '').trim() !== '' && this.unassigned !== 0;
         },
         get canSplit() {
-            return canSplit(this.total, this.shares.length);
+            return canSplit(this.total, this.shares.filter((_, i) => !skip[i]).length);
         },
         split() {
-            if (this.canSplit) this.shares = evenSplit(Number(this.total), this.shares.length);
+            if (this.canSplit) this.shares = splitShares(Number(this.total), this.shares, skip);
         },
         /** Back to what is saved. The bar holding the button goes away, so focus moves to the panel. */
         discard() {

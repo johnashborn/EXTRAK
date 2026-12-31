@@ -403,6 +403,25 @@ class TrackingTest extends TestCase
         ];
     }
 
+    public function test_a_month_that_comes_twice_is_labelled_with_its_year_in_the_chart(): void
+    {
+        $names = function (): array {
+            preg_match_all('/<span class="cc-name">(.*?)<\/span>/s', $this->campusPage()->getContent(), $found);
+
+            return array_map(fn (string $name) => trim(preg_replace('/\s+/', ' ', strip_tags($name))), $found[1]);
+        };
+
+        // 11 Aug 2026 to 10 Aug 2027.
+        $this->assertSame(
+            ['Aug 2026', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug 2027'],
+            $names(),
+        );
+
+        // A year that ends on 31 July has no month twice.
+        $this->year->update(['starts_on' => '2026-08-01']);
+        $this->assertSame(['Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul'], $names());
+    }
+
     private function campusPage(?User $as = null, ?SchoolYear $year = null)
     {
         return $this->actingAs($as ?? $this->director)

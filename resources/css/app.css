@@ -573,9 +573,12 @@ a.tile:hover .tile-label { text-decoration: underline; text-underline-offset: 3p
 .save-bar { position: sticky; bottom: 0; z-index: 1; border-top: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow-md); }
 .save-bar-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); max-width: calc(760px + 2 * var(--space-6)); padding: var(--space-3) var(--space-6); }
 .unsaved-note { margin-right: auto; font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--warning-ink); }
+.save-bar[data-ready][data-dirty="false"] { display: none; }
+/* Until the script starts, a clean bar waits unseen rather than flashing; if it never starts, it shows after 3 s. */
 @media (scripting: enabled) {
-    .save-bar[data-dirty="false"] { display: none; }
+    .save-bar[data-dirty="false"]:not([data-ready]) { visibility: hidden; animation: save-bar-fallback 0s linear 3s forwards; }
 }
+@keyframes save-bar-fallback { to { visibility: visible; } }
 @media (prefers-reduced-motion: no-preference) {
     .save-bar[data-dirty="true"] { animation: save-bar-in 180ms var(--ease-out); }
 }
@@ -1095,7 +1098,8 @@ a.track-line:hover { text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 560px) { .target-row { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); } }
 .track-drafts b { font: var(--weight-heavy) var(--text-2xl)/1.1 var(--font-display); margin-right: var(--space-1); }
 .month-panel { --cc-h: 160px; }
-.month-plot { padding: 0 var(--space-6) var(--space-4); }
+.month-plot { padding: 0 var(--space-6) var(--space-4); align-items: start; } /* a two-line name must not lift its bar */
+.month-plot .cc-year { display: block; font-size: var(--text-xs); font-weight: normal; }
 .month-table th[scope="row"] { font-weight: var(--weight-semibold); text-align: left; text-transform: none; letter-spacing: normal; background: none; color: var(--ink); }
 .month-table tbody th { padding: var(--space-3) var(--space-6); border-bottom: 1px solid var(--line); font-size: var(--text-sm); }
 .month-table tbody tr:last-child th { border-bottom: 0; }
@@ -1113,6 +1117,7 @@ a.track-line:hover { text-decoration: underline; text-underline-offset: 3px; }
     .month-plot { gap: 0; padding-inline: var(--space-2); }
     .month-plot .cc-col { padding-inline: 0; }
     .month-plot .cc-val { font-size: var(--text-xs); }
+    .month-plot .cc-year { font-size: 10px; }
     .month-table tbody th { padding-inline: var(--space-4); }
 }
 

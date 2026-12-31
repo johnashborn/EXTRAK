@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\UserManagerGuard;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class UpdateUser
@@ -39,7 +40,8 @@ class UpdateUser
         }
 
         $target->name = $data['name'];
-        if (isset($data['email']) && $target->isNewInvite()) {
+        // Capitals alone do not make another email: the stored one stays, and with it the link already sent.
+        if (isset($data['email']) && $target->isNewInvite() && Str::lower($data['email']) !== Str::lower($target->email)) {
             $target->email = $data['email'];
         }
         $target->role = $role;

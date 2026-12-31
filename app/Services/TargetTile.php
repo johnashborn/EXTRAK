@@ -33,7 +33,8 @@ final class TargetTile
         $year = SchoolYear::current();
         if ($year === null) {
             return [
-                'label' => $label, 'shown' => 'Not set', 'note' => 'No school year set yet', 'percent' => null,
+                'label' => $label, 'shown' => 'Not set', 'percent' => null,
+                'note' => SchoolYear::query()->exists() ? 'No current school year' : 'No school year set yet',
                 'url' => $campus === null ? route('targets.index') : route('services.index', $scope),
             ];
         }
@@ -66,21 +67,22 @@ final class TargetTile
 
     /**
      * Every campus against its target. `hasTargets` is false while neither the university nor any campus has one;
-     * department shares alone do not count.
+     * department shares alone do not count. `anyYear` tells "none current" from "none at all".
      *
-     * @return array{year: ?SchoolYear, hasTargets: bool, rows: list<array{campus: Campus, progress: Progress}>}
+     * @return array{year: ?SchoolYear, anyYear: bool, hasTargets: bool, rows: list<array{campus: Campus, progress: Progress}>}
      */
     public function campusPanel(): array
     {
         $year = SchoolYear::current();
         if ($year === null) {
-            return ['year' => null, 'hasTargets' => false, 'rows' => []];
+            return ['year' => null, 'anyYear' => SchoolYear::query()->exists(), 'hasTargets' => false, 'rows' => []];
         }
 
         $progress = $this->progress->campuses($year);
 
         return [
             'year' => $year,
+            'anyYear' => true,
             'hasTargets' => $this->progress->university($year)->target !== null
                 || collect($progress)->contains(fn (Progress $p) => $p->target !== null),
             'rows' => Campus::orderBy('name')->get()

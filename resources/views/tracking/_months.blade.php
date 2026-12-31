@@ -2,6 +2,8 @@
 {{-- Services completed in each month of the school year: columns, then the same numbers as a table whose counts open the
      repository for that month. $months: `Y-m` => count. --}}
 @php($max = max(1, ...[...array_values($months), 1]))
+{{-- A school year can start and end in the same month: those two columns carry their year. --}}
+@php($repeated = array_count_values(array_map(fn (string $month) => substr($month, 5), array_keys($months))))
 <section class="panel panel-flush month-panel" aria-labelledby="months-title">
     <header class="panel-head dash-head">
         <h2 id="months-title">Month by month</h2>
@@ -15,7 +17,7 @@
                     <span class="cc-track">
                         <span class="cc-bar {{ $count === 0 ? 'is-zero' : '' }}" data-grow="up" style="height: {{ round($count / $max * 100, 2) }}%"></span>
                     </span>
-                    <span class="cc-name">{{ CarbonImmutable::parse($month.'-01')->format('M') }}</span>
+                    <span class="cc-name">{{ CarbonImmutable::parse($month.'-01')->format('M') }}@if ($repeated[substr($month, 5)] > 1) <span class="cc-year">{{ substr($month, 0, 4) }}</span>@endif</span>
                 </span>
             </li>
         @endforeach

@@ -102,4 +102,16 @@ class DashboardTargetTileTest extends TestCase
             ->assertSeeInOrder(['Campus target', 'Not set', 'No school year set yet'])
             ->assertSee('href="'.e(route('services.index', ['campus_id' => $this->balilihan->id])).'" class="tile"', false);
     }
+
+    public function test_school_years_that_do_not_cover_today_are_not_called_unset(): void
+    {
+        // Before the first one starts, then after the newest one ends.
+        foreach (['2026-08-01 09:00:00', '2027-08-11 09:00:00'] as $today) {
+            $this->travelTo($today);
+
+            $this->actingAs(User::factory()->president()->create())->get('/dashboard')->assertOk()
+                ->assertSeeInOrder(['tile is-lead', 'University target', 'Not set', 'No current school year'], false)
+                ->assertDontSee('No school year set yet');
+        }
+    }
 }

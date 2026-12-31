@@ -53,7 +53,7 @@
                 whole="campus"
                 part="department"
                 shares-heading="Department shares"
-                :rows="$departments->map(fn ($department) => ['id' => $department->id, 'name' => $department->code, 'note' => $department->is_hidden ? 'hidden' : null, 'saved' => $shares->get($department->id), 'progress' => $progress[$department->id]])"
+                :rows="$departments->map(fn ($department) => ['id' => $department->id, 'name' => $department->code, 'note' => $department->is_hidden ? 'hidden' : null, 'skip' => (bool) $department->is_hidden, 'saved' => $shares->get($department->id), 'progress' => $progress[$department->id]])"
                 :empty="$campus->name.' has no departments to divide the target among.'"
                 :saved-note="$savedNote"
                 save-label="Save department targets" />

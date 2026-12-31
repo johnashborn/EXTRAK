@@ -185,6 +185,25 @@ class ReferenceDataTest extends TestCase
         $this->get('/settings/unknown')->assertNotFound();
     }
 
+    public function test_an_action_on_a_later_page_returns_to_that_page_and_filter(): void
+    {
+        $this->actingAs($this->president);
+        $department = $this->baseDepartment();
+        $page = route('settings.list', ['type' => 'departments', 'campus_id' => $department->campus_id, 'page' => 2]);
+
+        $this->from($page)->patch(route('settings.hide', ['departments', $department->id]), ['is_hidden' => 1])->assertRedirect($page);
+        $this->from($page)->patch(route('settings.update', ['departments', $department->id]), ['code' => 'NEW', 'name' => 'Renamed'])
+            ->assertRedirect($page);
+        $this->from($page)->post(route('settings.store', 'departments'), ['campus_id' => $department->campus_id, 'code' => 'ZZ', 'name' => 'Zed'])
+            ->assertRedirect($page);
+
+        // Another list's address, or another site, is not followed.
+        foreach ([route('settings.list', 'categories').'?page=2', 'https://evil.example/settings/departments?page=2'] as $elsewhere) {
+            $this->from($elsewhere)->patch(route('settings.hide', ['departments', $department->id]), ['is_hidden' => 0])
+                ->assertRedirect(route('settings.list', ['type' => 'departments']));
+        }
+    }
+
     public function test_barangay_list_needs_a_municipality_and_is_paginated(): void
     {
         foreach (range(1, 60) as $i) {

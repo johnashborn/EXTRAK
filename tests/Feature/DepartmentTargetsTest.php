@@ -10,6 +10,7 @@ use App\Models\Target;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Js;
 use Tests\TestCase;
 
 class DepartmentTargetsTest extends TestCase
@@ -55,6 +56,16 @@ class DepartmentTargetsTest extends TestCase
         foreach ([$this->president, User::factory()->campusDirector($this->balilihan)->create()] as $other) {
             $this->actingAs($other)->get('/dashboard')->assertOk()->assertDontSee($link, false);
         }
+    }
+
+    public function test_a_hidden_department_is_left_out_of_the_even_split(): void
+    {
+        $this->campusShare(17);
+        $this->save([$this->ccis->id => 6, $this->cte->id => 6])->assertSessionHasNoErrors();
+        $this->cte->update(['is_hidden' => true]);
+
+        $this->page()->assertOk()->assertSeeInOrder(['CCIS', 'CTE', 'hidden'])
+            ->assertSee('skip: '.Js::from([false, true])->toHtml(), false);
     }
 
     private function campusShare(?int $number): void

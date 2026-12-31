@@ -120,4 +120,49 @@ class BisuEmailTest extends TestCase
         // An account that already exists keeps its email: handing over to it needs no check.
         $this->artisan('extrack:president', ['email' => $this->president->email, '--force' => true])->assertSuccessful();
     }
+
+    public function test_an_unchanged_outside_email_saves_without_the_special_case_box(): void
+    {
+        $this->invite(['email' => 'guest@partner.org', 'outside_email' => '1', 'outside_reason' => 'Visiting researcher'])
+            ->assertSessionHasNoErrors();
+        $user = User::where('email', 'guest@partner.org')->firstOrFail();
+        $base = ['name' => 'Dee C. Cruz', 'role' => 'extension_director', 'campus_id' => $this->campus->id];
+
+        $this->get(route('users.edit', $user))->assertOk()
+            ->assertSee('name="outside_email"', false)->assertDontSee('checked', false);
+
+        $this->put(route('users.update', $user), $base + ['email' => 'Guest@Partner.org', 'outside_reason' => ''])
+            ->assertSessionHasNoErrors()->assertRedirect(route('users.index'))
+            ->assertSessionHas('status', 'User updated.')->assertSessionMissing('invite_url');
+        // Only the capitals differ, so it is the same email: nothing is corrected and the link sent before still stands.
+        $this->assertSame('guest@partner.org', $user->fresh()->email);
+        $this->assertSame(0, ActivityLog::where('action', 'sign_in_link_made')->count());
+        $this->assertArrayNotHasKey('email', ActivityLog::where('action', 'user_updated')->sole()->changes);
+        $this->assertSame('Dee C. Cruz', $user->fresh()->name);
+        $this->assertSame('extension_director', $user->fresh()->role->value);
+
+        $this->put(route('users.update', $user), $base + ['email' => 'guest@partner.org'])->assertSessionHasNoErrors();
+    }
+
+    public function test_changing_one_outside_email_for_another_needs_the_box_and_reason_and_logs_it(): void
+    {
+        $this->invite(['email' => 'guest@partner.org', 'outside_email' => '1', 'outside_reason' => 'Visiting researcher'])
+            ->assertSessionHasNoErrors();
+        $user = User::where('email', 'guest@partner.org')->firstOrFail();
+        $base = ['name' => 'Dee Cruz', 'role' => 'campus_director', 'campus_id' => $this->campus->id];
+
+        $this->put(route('users.update', $user), $base + ['email' => 'other@partner.org'])->assertSessionHasErrors('email');
+        $this->put(route('users.update', $user), $base + ['email' => 'other@partner.org', 'outside_email' => '1'])
+            ->assertSessionHasErrors('outside_reason');
+        $this->assertSame('guest@partner.org', $user->fresh()->email);
+
+        $this->put(route('users.update', $user), $base + ['email' => 'other@partner.org', 'outside_email' => '1', 'outside_reason' => 'New partner address'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('New partner address', ActivityLog::where('action', 'user_updated')->latest('id')->firstOrFail()->changes['outside_email']);
+
+        // Back to a BISU account: no box, no reason.
+        $this->put(route('users.update', $user), $base + ['email' => 'dee_9@bisu.edu.ph'])->assertSessionHasNoErrors();
+        $this->assertSame('dee_9@bisu.edu.ph', $user->fresh()->email);
+        $this->assertArrayNotHasKey('outside_email', ActivityLog::where('action', 'user_updated')->latest('id')->firstOrFail()->changes);
+    }
 }

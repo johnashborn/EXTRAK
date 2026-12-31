@@ -182,9 +182,6 @@ class ActivityPresenter
         return Role::tryFrom($role)?->label() ?? 'a user';
     }
 
-    /**
-     * @param  list<string|int>  $fields
-     */
     /** The President's reason for letting in an email that is not a BISU account, when there is one. */
     private function outsideEmail(array $changes): string
     {
@@ -193,6 +190,9 @@ class ActivityPresenter
         return $reason === '' ? '' : ' Not a BISU email: '.$reason.(preg_match('/[.!?]$/', $reason) ? '' : '.');
     }
 
+    /**
+     * @param  list<string|int>  $fields
+     */
     private function fieldList(array $fields): string
     {
         $names = collect($fields)->map(fn ($field) => match ((string) $field) {

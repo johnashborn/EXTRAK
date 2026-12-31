@@ -3,6 +3,7 @@
      the first render and by targetSplit (app.js) while typing.
 
      rows: list of ['id', 'name', 'note' => ?string, 'saved' => ?int, 'progress' => Progress]; `id` keys shares[...].
+     A row with 'skip' => true is left out of the even split and keeps what its box has.
      totalName: the field name of an editable total, or null when the total is fixed (then totalNote says who set it).
      action: where the form saves, or null to show the numbers only. --}}
 @props([
@@ -24,13 +25,14 @@
     $gap = (is_numeric($total) ? $total + 0 : 0) - $sum;
     // No total yet means there is nothing to disagree with.
     $mismatch = is_numeric($total) && $gap != 0;
-    $canSplit = is_numeric($total) && $total > 0 && $rows->isNotEmpty();
+    $skip = $rows->map(fn ($row) => (bool) ($row['skip'] ?? false));
+    $canSplit = is_numeric($total) && $total > 0 && $skip->contains(false);
     // A refused save leaves typed numbers in the boxes, which are not the saved ones.
     $refused = $errors->hasAny(array_filter([$totalName, 'shares', 'shares.*']));
 @endphp
 
 <section id="targets-form" class="panel panel-flush target-panel" aria-labelledby="targets-heading" tabindex="-1"
-         @if ($editable) x-data="targetSplit({ total: @js($total), shares: @js($boxes), saved: { total: @js($savedTotal), shares: @js($savedBoxes) } })" @endif>
+         @if ($editable) x-data="targetSplit({ total: @js($total), shares: @js($boxes), saved: { total: @js($savedTotal), shares: @js($savedBoxes) }, skip: @js($skip) })" @endif>
     <div class="panel-head dash-head">
         <h2 id="targets-heading">{{ $heading }}</h2>
     </div>
@@ -118,8 +120,8 @@
 
     @if ($editable)
             <p class="sr-only" role="status" x-text="dirty ? 'Unsaved changes' : ''"></p>
-            {{-- Hidden by CSS while nothing differs, only where scripts run: without them Save is always there. --}}
-            <div class="save-bar" data-dirty="{{ $refused ? 'true' : 'false' }}" x-bind:data-dirty="String(dirty)">
+            {{-- Hidden by CSS while nothing differs, only once the script has started: without it Save is always there. --}}
+            <div class="save-bar" data-dirty="{{ $refused ? 'true' : 'false' }}" x-bind:data-dirty="String(dirty)" x-init="$el.setAttribute('data-ready', '')">
                 <div class="save-bar-inner">
                     <p class="unsaved-note" x-show="dirty" x-cloak>Unsaved changes</p>
                     <button type="button" class="btn btn-secondary" x-on:click="discard()" x-show="dirty" x-cloak>Discard changes</button>

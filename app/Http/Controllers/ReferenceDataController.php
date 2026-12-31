@@ -10,6 +10,7 @@ use App\Http\Requests\ReferenceListRequest;
 use App\Http\Requests\SaveReferenceItemRequest;
 use App\Models\Campus;
 use App\Models\Municipality;
+use App\Services\ListReturn;
 use App\Services\ReferenceTypes;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
@@ -72,7 +73,10 @@ class ReferenceDataController extends Controller
         return $this->back($type, $model, $request->hidden() ? 'Hidden from new records.' : 'Shown again.');
     }
 
-    /** Back to the list the person was on (a barangay list needs its municipality, a department list can keep its campus). */
+    /**
+     * Back to the list the person was on, with its page and filters. Otherwise the list from the start (a barangay list
+     * needs its municipality).
+     */
     private function back(string $type, Model $item, string $status): RedirectResponse
     {
         $scope = match ($type) {
@@ -80,6 +84,9 @@ class ReferenceDataController extends Controller
             default => [],
         };
 
-        return redirect()->route('settings.list', ['type' => $type] + $scope)->with('status', $status);
+        $list = route('settings.list', ['type' => $type]);
+        $from = ListReturn::url($list, url()->previous());
+
+        return redirect()->to($from === $list ? route('settings.list', ['type' => $type] + $scope) : $from)->with('status', $status);
     }
 }

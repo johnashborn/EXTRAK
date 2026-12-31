@@ -72,6 +72,19 @@ class CampusTargetsTest extends TestCase
             ->assertDontSee('Not saved yet');
     }
 
+    public function test_the_save_bar_is_only_hidden_once_the_script_has_started(): void
+    {
+        $this->page()
+            ->assertSee('x-init="$el.setAttribute(\'data-ready\', \'\')"', false)
+            ->assertDontSee('data-ready=', false);
+
+        $css = file_get_contents(resource_path('css/app.css'));
+        $this->assertStringContainsString('.save-bar[data-ready][data-dirty="false"] { display: none; }', $css);
+        // Before the script starts the bar waits unseen, so it does not flash; if it never starts, the bar comes back.
+        $this->assertMatchesRegularExpression('~@media \(scripting: enabled\) \{\s*\.save-bar\[data-dirty="false"\]:not\(\[data-ready\]\) \{ visibility: hidden; animation: save-bar-fallback 0s linear 3s forwards; \}~', $css);
+        $this->assertStringContainsString('@keyframes save-bar-fallback { to { visibility: visible; } }', $css);
+    }
+
     public function test_president_sets_university_and_campus_targets(): void
     {
         $this->save('120', [$this->balilihan->id => '70', $this->bilar->id => '50'])

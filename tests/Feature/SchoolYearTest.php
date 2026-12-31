@@ -138,6 +138,30 @@ class SchoolYearTest extends TestCase
         $this->assertSame(0, ActivityLog::count());
     }
 
+    public function test_a_start_date_cannot_move_past_a_neighbouring_school_year(): void
+    {
+        $first = $this->year('2025-08-04');
+        $second = $this->year('2026-08-11');
+        $third = $this->year('2027-08-09');
+        $this->actingAs($this->president);
+
+        $cases = [
+            [$first, '2028-08-02', "The new start date must be before SY 2026\u{2013}2027 starts (11 Aug 2026)."],
+            [$second, '2028-08-07', "The new start date must be after SY 2025\u{2013}2026 starts (4 Aug 2025) and before SY 2027\u{2013}2028 starts (9 Aug 2027)."],
+            [$third, '2024-08-05', "The new start date must be after SY 2026\u{2013}2027 starts (11 Aug 2026)."],
+        ];
+        foreach ($cases as [$year, $date, $message]) {
+            $before = $year->starts_on->toDateString();
+            $this->patch(route('school_years.update', $year), ['starts_on' => $date])->assertSessionHasErrors(['starts_on' => $message]);
+            $this->assertSame($before, $year->fresh()->starts_on->toDateString());
+        }
+        $this->assertSame(0, ActivityLog::count());
+
+        // A move that stays between the neighbours is still fine.
+        $this->patch(route('school_years.update', $second), ['starts_on' => '2026-08-03'])->assertSessionHasNoErrors();
+        $this->assertSame('2026-08-03', $second->fresh()->starts_on->toDateString());
+    }
+
     public function test_a_school_year_with_targets_cannot_be_removed(): void
     {
         $year = $this->year('2026-08-11');

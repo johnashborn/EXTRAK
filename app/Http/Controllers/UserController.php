@@ -11,6 +11,7 @@ use App\Http\Requests\UpdateUserRequest;
 use App\Models\Campus;
 use App\Models\Department;
 use App\Models\User;
+use App\Services\ListReturn;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,7 +32,7 @@ class UserController extends Controller
     {
         Gate::authorize('create', User::class);
 
-        return view('users.form', ['user' => new User, 'campuses' => Campus::orderBy('name')->get(), 'departments' => Department::forFilter()]);
+        return view('users.form', ['user' => new User, 'campuses' => Campus::orderBy('name')->get(), 'departments' => Department::forFilter(), 'return' => route('users.index')]);
     }
 
     public function store(InviteUserRequest $request, InviteUser $invite): RedirectResponse
@@ -49,7 +50,12 @@ class UserController extends Controller
     {
         Gate::authorize('update', $user);
 
-        return view('users.form', ['user' => $user, 'campuses' => Campus::orderBy('name')->get(), 'departments' => Department::forFilter($user->department_id)]);
+        return view('users.form', [
+            'user' => $user,
+            'campuses' => Campus::orderBy('name')->get(),
+            'departments' => Department::forFilter($user->department_id),
+            'return' => ListReturn::url(route('users.index'), old('return', url()->previous())),
+        ]);
     }
 
     public function update(UpdateUserRequest $request, User $user, UpdateUser $update, MakeSignInLink $link): RedirectResponse
@@ -58,21 +64,23 @@ class UserController extends Controller
 
         $update->handle($request->user(), $user, $request->safe()->except(['outside_email', 'outside_reason']) + ['outside_reason' => $request->outsideReason()]);
 
+        $list = ListReturn::url(route('users.index'), $request->input('return'));
+
         // The first link may have gone to the wrong address, so a corrected email gets a new one and the old one stops.
         if ($user->wasChanged('email')) {
-            return redirect()->route('users.index')
+            return redirect()->to($list)
                 ->with('status', 'Email corrected. Send the new link.')
                 ->with('invite_url', $link->handle($request->user(), $user));
         }
 
-        return redirect()->route('users.index')->with('status', 'User updated.');
+        return redirect()->to($list)->with('status', 'User updated.');
     }
 
     public function makeLink(Request $request, User $user, MakeSignInLink $link): RedirectResponse
     {
         Gate::authorize('makeLink', $user);
 
-        return redirect()->route('users.index')
+        return redirect()->to($this->listCameFrom())
             ->with('status', "New link made for {$user->name}.")
             ->with('invite_url', $link->handle($request->user(), $user));
     }
@@ -84,6 +92,12 @@ class UserController extends Controller
         $data = $request->validate(['is_active' => ['required', 'boolean']]);
         $setActive->handle($request->user(), $user, (bool) $data['is_active']);
 
-        return redirect()->route('users.index')->with('status', 'User updated.');
+        return redirect()->to($this->listCameFrom())->with('status', 'User updated.');
+    }
+
+    /** The users list, on the page a row's button was pressed on. */
+    private function listCameFrom(): string
+    {
+        return ListReturn::url(route('users.index'), url()->previous());
     }
 }

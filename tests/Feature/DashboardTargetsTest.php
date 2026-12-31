@@ -178,6 +178,17 @@ class DashboardTargetsTest extends TestCase
         $this->assertStringNotContainsString('SY 20', $panel);
     }
 
+    public function test_president_panel_says_when_no_school_year_is_current(): void
+    {
+        $this->travelTo('2027-08-11 09:00:00');
+
+        $panel = $this->panel($this->dashboard(User::factory()->president()->create()));
+
+        $this->assertStringContainsString('No current school year', $panel);
+        $this->assertStringNotContainsString('No school year set yet', $panel);
+        $this->assertMatchesRegularExpression('~href="'.preg_quote(route('targets.index'), '~').'" class="btn[^"]*">.*Add the next school year~s', $panel);
+    }
+
     public function test_the_calendar_year_picker_does_not_change_the_panel(): void
     {
         $this->target(10, $this->balilihan);

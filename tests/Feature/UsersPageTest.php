@@ -40,6 +40,43 @@ class UsersPageTest extends TestCase
         $this->get('/users?page=2')->assertOk()->assertSee('Person 10')->assertSee('Person 11')->assertDontSee('Person 09');
     }
 
+    public function test_an_action_on_a_later_page_returns_to_that_page(): void
+    {
+        config(['extrack.per_page' => 2]);
+        $president = User::factory()->president()->create(['name' => 'Aaron Boss']);
+        $campus = Campus::factory()->create();
+        User::factory()->campusDirector($campus)->create(['name' => 'Bea']);
+        $user = User::factory()->campusDirector($campus)->create(['name' => 'Cara']);
+        $page = route('users.index', ['page' => 2]);
+        $this->actingAs($president);
+
+        $this->from($page)->patch(route('users.active', $user), ['is_active' => 0])->assertRedirect($page);
+        $this->from($page)->patch(route('users.active', $user), ['is_active' => 1])->assertRedirect($page);
+        $this->from($page)->post(route('users.link', $user))->assertRedirect($page)->assertSessionHas('invite_url');
+
+        // The edit page remembers which page it was opened from.
+        $this->from($page)->get(route('users.edit', $user))->assertOk()
+            ->assertSee('name="return" value="'.$page.'"', false)->assertSee('href="'.$page.'">Cancel', false);
+        $this->put(route('users.update', $user), [
+            'name' => 'Cara Lim', 'role' => 'campus_director', 'campus_id' => $campus->id, 'return' => $page,
+        ])->assertRedirect($page);
+    }
+
+    public function test_the_way_back_is_only_ever_the_users_list(): void
+    {
+        $president = User::factory()->president()->create();
+        $user = User::factory()->campusDirector(Campus::factory()->create())->create();
+        $this->actingAs($president);
+        $list = route('users.index');
+
+        foreach (['https://evil.example/users?page=2', $list.'.evil.example/?page=2', $list.'/create', '//evil.example/users', route('dashboard')] as $elsewhere) {
+            $this->from($elsewhere)->patch(route('users.active', $user), ['is_active' => 1])->assertRedirect($list);
+            $this->put(route('users.update', $user), [
+                'name' => $user->name, 'role' => 'campus_director', 'campus_id' => $user->campus_id, 'return' => $elsewhere,
+            ])->assertRedirect($list);
+        }
+    }
+
     public function test_president_cannot_deactivate_self(): void
     {
         $president = User::factory()->president()->create();

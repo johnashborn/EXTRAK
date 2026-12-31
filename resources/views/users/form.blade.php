@@ -25,6 +25,7 @@
         @csrf
         @if ($editing)
             @method('PUT')
+            <input type="hidden" name="return" value="{{ $return }}">
         @endif
         <div class="field">
             <label for="name">Name</label>
@@ -76,7 +77,7 @@
             <x-department-select :departments="$departments" :selected="old('department_id', $user->department_id)" all="Choose a department" />
         </div>
         <div class="form-actions">
-            <a class="btn btn-ghost" href="{{ route('users.index') }}">Cancel</a>
+            <a class="btn btn-ghost" href="{{ $return }}">Cancel</a>
             <button type="submit" class="btn btn-primary">{{ $editing ? 'Save' : 'Create invite' }}</button>
         </div>
     </form>

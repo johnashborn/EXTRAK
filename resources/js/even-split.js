@@ -15,3 +15,10 @@ export function evenSplit(total, count) {
 
     return Array.from({ length: count }, (_, i) => base + (i < extra ? 1 : 0));
 }
+
+/** The shares after an even split: rows marked in `skip` keep what they have, and the total goes to the others. */
+export function splitShares(total, shares, skip = []) {
+    const split = evenSplit(total, shares.filter((_, i) => !skip[i]).length);
+
+    return shares.map((share, i) => (skip[i] ? share : split.shift()));
+}
